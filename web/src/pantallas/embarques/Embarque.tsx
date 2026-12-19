@@ -1,7 +1,7 @@
 import { Ban, Copy, Download, ExternalLink, Lock, PackagePlus, PencilLine, Truck, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { estaRetenido, HUMEDAD_MAXIMA, VARIEDADES, type Comprobacion, type EmbarqueDetalle, type LoteResumen } from '@tendal/nucleo';
+import { escribirGuia, estaRetenido, HUMEDAD_MAXIMA, PUERTOS_DESTINO, PUERTOS_SALIDA, VARIEDADES, type Comprobacion, type EmbarqueDetalle, type LoteResumen } from '@tendal/nucleo';
 import { pedir, useAccion, useActual, useDatos } from '../../api.ts';
 import { cuantos, decimal, escribirNumero, fechaHora, hectareas, kg, leerNumero, masa, porciento } from '../../formato.ts';
 import { avisar } from '../../piezas/avisos.tsx';
@@ -11,7 +11,9 @@ import {
 import { CampoArea, CampoLista, CampoTexto, VentanaFormulario } from '../../piezas/formulario.tsx';
 import { ClaveMapa, Mapa } from '../../piezas/Mapa.tsx';
 import { Qr } from '../../piezas/Qr.tsx';
+import { EnviarPorWhatsApp } from '../../piezas/Viaje.tsx';
 import { CamposComprador } from './Embarques.tsx';
+import { CodigoDeEntrega, Viaje } from './Viaje.tsx';
 
 type Abierta = 'editar' | 'cargar' | 'cerrar' | 'despachar' | 'anular';
 
@@ -24,6 +26,7 @@ function Detalle({ e }: { e: EmbarqueDetalle }) {
   useTitulo(`Embarque ${e.codigo}`);
   const { permite } = useActual();
   const [abierta, setAbierta] = useState<Abierta | null>(null);
+  const [codigoEntrega, setCodigoEntrega] = useState<string | null>(null);
   const preparar = permite('embarque.preparar') && e.estado === 'BORRADOR';
   const cerrar = permite('embarque.cerrar');
   const quitar = useAccion((loteId: string) => pedir('DELETE', `/api/embarques/${e.id}/lotes/${loteId}`), () => avisar('El lote volvió a la bodega'));
@@ -51,6 +54,7 @@ function Detalle({ e }: { e: EmbarqueDetalle }) {
         {e.referenciaDds && <div><dt>Declaración europea</dt><dd>{e.referenciaDds}</dd></div>}
       </dl>
 
+      {e.viaje && <Viaje e={{ ...e, viaje: e.viaje }} alTenerCodigo={setCodigoEntrega} />}
       {e.huella && <Expediente e={e} />}
       <div className={e.revision ? 'dos-columnas bloque' : 'bloque'}>
         <section className="pila-corta">
@@ -89,7 +93,8 @@ function Detalle({ e }: { e: EmbarqueDetalle }) {
           </div>
         </section>
       )}
-      {abierta && <Ventanas e={e} abierta={abierta} alCerrar={() => setAbierta(null)} />}
+      {abierta && <Ventanas e={e} abierta={abierta} alCerrar={() => setAbierta(null)} alTenerCodigo={setCodigoEntrega} />}
+      {codigoEntrega && <CodigoDeEntrega e={e} codigo={codigoEntrega} alCerrar={() => setCodigoEntrega(null)} />}
     </>
   );
 }
@@ -107,28 +112,33 @@ function Punto({ p }: { p: Comprobacion }) {
 
 function Expediente({ e }: { e: EmbarqueDetalle }) {
   const { permite } = useActual();
-  const publico = `${location.origin}/o/${e.codigoPublico}`;
+  const guia = escribirGuia(e.codigoPublico!);
+  const publico = `${location.origin}/o/${guia}`;
   return (
-    <section className="expediente surcos">
-      <Qr texto={publico} rotulo="Código QR del origen público" lado={136} />
+    <section className="expediente surcos bloque-corto">
+      <Qr texto={publico} rotulo={`Código QR de la guía ${guia}`} lado={136} />
       <div className="pila-corta">
-        <h2>Expediente cerrado</h2>
-        <p>Sellado el {fechaHora(e.cerradoEn!)}. Si cambia una sola letra del archivo, su huella deja de coincidir.</p>
+        <h2>Guía <span className="codigo">{guia}</span></h2>
+        <p>Con ella, cualquiera sigue el viaje y comprueba el origen sin tener cuenta. El expediente quedó sellado el {fechaHora(e.cerradoEn!)}. Si cambia una sola letra del archivo, su huella deja de coincidir.</p>
         <code className="huella">{e.huella}</code>
         <div className="grupo">
           {permite('ver.expediente') && <>
             <BotonDescarga chico href={`/api/embarques/${e.id}/expediente`}><Download aria-hidden />Expediente</BotonDescarga>
             <BotonDescarga chico href={`/api/embarques/${e.id}/geojson`}><Download aria-hidden />Fincas en GeoJSON</BotonDescarga>
           </>}
-          <Boton chico onClick={() => { navigator.clipboard.writeText(publico).then(() => avisar('Enlace copiado'), () => avisar('No se pudo copiar el enlace', true)); }}><Copy aria-hidden />Copiar enlace público</Boton>
-          <BotonEnlace chico to={`/o/${e.codigoPublico}`} target="_blank"><ExternalLink aria-hidden />Ver página pública</BotonEnlace>
+          <Boton chico onClick={() => { navigator.clipboard.writeText(publico).then(() => avisar('Enlace copiado'), () => avisar('No se pudo copiar el enlace', true)); }}><Copy aria-hidden />Copiar enlace</Boton>
+          <BotonEnlace chico to={`/o/${guia}`} target="_blank"><ExternalLink aria-hidden />Ver la guía</BotonEnlace>
+          <EnviarPorWhatsApp mensaje={`Sigue el cacao de ${e.codigo} en ${publico}`} />
         </div>
       </div>
     </section>
   );
 }
 
-function Ventanas({ e, abierta, alCerrar }: { e: EmbarqueDetalle; abierta: Abierta; alCerrar: () => void }) {
+/** El puerto más probable según el país del comprador. Se puede cambiar. */
+const puertoDe = (pais: string | null): string => Object.entries(PUERTOS_DESTINO).find(([, p]) => p.pais.toLowerCase() === pais?.trim().toLowerCase())?.[0] ?? '';
+
+function Ventanas({ e, abierta, alCerrar, alTenerCodigo }: { e: EmbarqueDetalle; abierta: Abierta; alCerrar: () => void; alTenerCodigo: (codigo: string) => void }) {
   const ruta = `/api/embarques/${e.id}`;
   const lotes = useDatos<LoteResumen[]>(abierta === 'cargar' ? '/api/lotes' : null);
   if (abierta === 'editar') {
@@ -169,10 +179,15 @@ function Ventanas({ e, abierta, alCerrar }: { e: EmbarqueDetalle; abierta: Abier
   }
   if (abierta === 'despachar') {
     return (
-      <VentanaFormulario titulo={`Despachar ${e.codigo}`} boton="Confirmar despacho" exito="Embarque despachado" alCerrar={alCerrar} inicial={{ contenedor: '', referenciaDds: '' }} enviar={(v) => pedir('POST', `${ruta}/despacho`, v)}>
+      <VentanaFormulario titulo={`Despachar ${e.codigo}`} boton="Confirmar despacho" exito="Embarque despachado" alCerrar={alCerrar} inicial={{ contenedor: '', puertoSalida: e.destino === 'UE' ? 'GUAYAQUIL' : '', puertoDestino: puertoDe(e.paisDestino), referenciaDds: '' }}
+        enviar={(v) => pedir<{ codigoEntrega: string }>('POST', `${ruta}/despacho`, v)} alTerminar={(r) => alTenerCodigo(r.codigoEntrega)}>
         {(f) => <>
-          <p>Al despachar, el cacao sale de la organización. Este paso no se puede deshacer.</p>
+          <p>El cacao sale de la bodega y empieza el viaje. Este paso no se puede deshacer.</p>
           <CampoTexto etiqueta="Contenedor o placa" {...f.campo('contenedor')} maxLength={40} />
+          {e.destino === 'UE' && <div className="fila-campos">
+            <CampoLista etiqueta="Puerto de salida" {...f.campo('puertoSalida')} vacia="Elige el puerto" opciones={Object.entries(PUERTOS_SALIDA).map(([k, p]) => [k, p.nombre])} />
+            <CampoLista etiqueta="Puerto de destino" {...f.campo('puertoDestino')} vacia="Elige el puerto" opciones={Object.entries(PUERTOS_DESTINO).map(([k, p]) => [k, `${p.nombre}, ${p.pais}`])} />
+          </div>}
           {e.destino === 'UE' && <CampoTexto etiqueta="Referencia de la declaración europea" opcional {...f.campo('referenciaDds')} maxLength={60} ayuda="La entrega el sistema de la Unión Europea a quien presenta la declaración." />}
         </>}
       </VentanaFormulario>

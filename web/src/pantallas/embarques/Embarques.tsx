@@ -1,7 +1,7 @@
 import { Plus, Ship } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import type { Destino, EmbarqueResumen } from '@tendal/nucleo';
+import { ETAPAS_VIAJE, type Destino, type EmbarqueResumen } from '@tendal/nucleo';
 import { pedir, useActual, useDatos } from '../../api.ts';
 import { cuantos, fecha, masa } from '../../formato.ts';
 import { Boton, Codigo, Datos, Encabezado, FilaEnlace, NOMBRE_DESTINO, Sello, SelloEmbarque, useTitulo, Vacio } from '../../piezas/basicas.tsx';
@@ -16,7 +16,7 @@ export default function Embarques() {
   const nuevo = permite('embarque.preparar') && <Boton tono="principal" onClick={() => setCreando(true)}><Plus aria-hidden />Preparar embarque</Boton>;
   return (
     <>
-      <Encabezado titulo="Embarques" acciones={nuevo}>Arma la carga, resuelve lo que falte y cierra con un expediente que nadie puede alterar.</Encabezado>
+      <Encabezado titulo="Embarques" acciones={nuevo}>Arma la carga, ciérrala con un expediente que nadie puede alterar y síguela hasta que el comprador la reciba.</Encabezado>
       <Datos de={lista}>{(todos) => todos.length === 0
         ? <Vacio icono={<Ship aria-hidden />} titulo="Todavía no hay embarques" accion={nuevo}>Cuando tengas cacao seco y listo, prepara aquí la carga.</Vacio>
         : (
@@ -29,7 +29,7 @@ export default function Embarques() {
                     <td><Codigo a={`/embarques/${e.id}`}>{e.codigo}</Codigo></td>
                     <td>{e.comprador ? <strong>{e.comprador}</strong> : <span className="nada">Por definir</span>}</td>
                     <td>{e.paisDestino ?? NOMBRE_DESTINO[e.destino]}</td><td>{fecha(e.creadoEn)}</td><td className="derecha">{masa(e.gramos)}</td><td className="derecha" data-rotulo="Fincas">{e.fincas}</td>
-                    <td><SelloEmbarque estado={e.estado} />{e.fincasEnRiesgo > 0 && <div><Sello tono="rojo">{cuantos(e.fincasEnRiesgo, 'finca observada', 'fincas observadas')}</Sello></div>}</td>
+                    <td><SelloEmbarque estado={e.estado} />{e.estado === 'DESPACHADO' && e.etapa && <div className="menor suave">{ETAPAS_VIAJE[e.etapa]}</div>}{e.fincasEnRiesgo > 0 && <div><Sello tono="rojo">{cuantos(e.fincasEnRiesgo, 'finca observada', 'fincas observadas')}</Sello></div>}</td>
                   </FilaEnlace>
                 ))}
               </tbody>

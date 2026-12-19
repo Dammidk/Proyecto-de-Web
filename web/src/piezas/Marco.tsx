@@ -1,4 +1,4 @@
-import { ChevronDown, LayoutDashboard, LogOut, MapPinned, Scale, Search, Settings, Ship, Warehouse } from 'lucide-react';
+import { ChevronDown, LayoutDashboard, LogOut, MapPinned, Scale, Search, Settings, Ship, UserRound, Warehouse } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { puede, ROLES } from '@tendal/nucleo';
@@ -46,7 +46,8 @@ function MenuPersona() {
         <div className="menu-hoja">
           <div className="menu-titulo"><strong>{organizacion.nombre}</strong><div className="menor suave">{usuario.correo}</div></div>
           <Link to="/rastreo"><Search aria-hidden />Rastrear un código</Link>
-          <Link to="/ajustes"><Settings aria-hidden />Ajustes</Link>
+          <Link to="/ajustes/cuenta"><UserRound aria-hidden />Mi cuenta</Link>
+          {puede(usuario.rol, 'ver.compras') && <Link to="/ajustes"><Settings aria-hidden />Ajustes</Link>}
           <button type="button" onClick={() => salir.mutate(undefined)}><LogOut aria-hidden />Salir</button>
         </div>
       )}
@@ -62,7 +63,7 @@ export function Marco() {
   const estaciones = ESTACIONES.filter(([ruta]) => ruta !== '/acopio' || (rol && puede(rol, 'ver.compras')));
   return (
     <Datos de={sesion}>
-      {(s) => !s ? <Navigate to={`/entrar?volver=${encodeURIComponent(pathname + search)}`} replace /> : (
+      {(s) => !s || s.paso ? <Navigate to={`/entrar?volver=${encodeURIComponent(pathname + search)}`} replace /> : (
         <>
           <a className="salto" href="#contenido">Saltar al contenido</a>
           <header className="cabecera">

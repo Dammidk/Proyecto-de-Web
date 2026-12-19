@@ -1,4 +1,4 @@
-import { QueryCache, QueryClient, useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient, useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { puede, type Accion, type SesionActual } from '@tendal/nucleo';
 
 export class ErrorApi extends Error {
@@ -37,12 +37,15 @@ export async function pedir<T = null>(metodo: Metodo, ruta: string, cuerpo?: unk
 
 export const CLAVE_SESION = ['/api/sesion'];
 
+/** La sesión puede terminar, o empezar a pedir un paso, en medio de cualquier tarea: el marco lleva a la entrada. */
+const revisarSesion = (error: unknown) => {
+  if (!(error instanceof ErrorApi)) return;
+  if (error.codigo === 'SIN_SESION') cliente.setQueryData(CLAVE_SESION, null);
+  if (error.codigo === 'PASO_PENDIENTE') void cliente.invalidateQueries({ queryKey: CLAVE_SESION });
+};
 export const cliente = new QueryClient({
-  queryCache: new QueryCache({
-    onError: (error, consulta) => {
-      if (error instanceof ErrorApi && error.estado === 401 && consulta.queryKey[0] !== CLAVE_SESION[0]) cliente.setQueryData(CLAVE_SESION, null);
-    },
-  }),
+  queryCache: new QueryCache({ onError: (error, consulta) => { if (consulta.queryKey[0] !== CLAVE_SESION[0]) revisarSesion(error); } }),
+  mutationCache: new MutationCache({ onError: revisarSesion }),
   defaultOptions: {
     queries: {
       staleTime: 15_000,

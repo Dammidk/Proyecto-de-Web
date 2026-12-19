@@ -26,10 +26,10 @@ export function Equipo() {
     <div className="pila">
       <div className="seccion-cabeza"><p className="suave">Quien compra no evalúa fincas, y quien las evalúa no compra. Así nadie se aprueba a sí mismo.</p><Boton tono="principal" onClick={() => setAbierta('nuevo')}><UserPlus aria-hidden />Dar acceso</Boton></div>
       <Datos de={usuarios}>{(lista) => (
-        <div className="tabla-marco"><table className="tabla">
+        <div className="tabla-marco"><table className="tabla tabla-apilada">
           <thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Acceso</th><th><span className="oculto">Cambiar</span></th></tr></thead>
           <tbody>{lista.map((u) => (
-            <tr key={u.id}><td><strong>{u.nombre}</strong>{u.id === sesion.usuario.id && <span className="suave"> (tú)</span>}</td><td className="suave">{u.correo}</td><td>{ROLES[u.rol]}</td><td><Sello tono={u.activo ? 'verde' : 'neutro'}>{u.activo ? 'Activo' : 'Sin acceso'}</Sello></td>
+            <tr key={u.id}><td className="entera"><strong>{u.nombre}</strong>{u.id === sesion.usuario.id && <span className="suave"> (tú)</span>}</td><td className="suave entera">{u.correo}</td><td>{ROLES[u.rol]}</td><td><Sello tono={u.activo ? 'verde' : 'neutro'}>{u.activo ? 'Activo' : 'Sin acceso'}</Sello></td>
               <td className="derecha"><Boton chico onClick={() => setAbierta(u)}>Cambiar</Boton></td></tr>
           ))}</tbody></table></div>
       )}</Datos>

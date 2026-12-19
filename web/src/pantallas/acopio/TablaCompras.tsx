@@ -8,7 +8,7 @@ export function TablaCompras({ compras, vacio, sinFinca }: { compras: readonly R
   if (compras.length === 0) return <p className="suave">{vacio}</p>;
   return (
     <div className="tabla-marco">
-      <table className="tabla">
+      <table className="tabla tabla-apilada">
         <thead>
           <tr><th>Compra</th><th>Fecha</th>{!sinFinca && <th>Productor</th>}<th>Grano</th><th>Lote</th><th className="derecha">Peso neto</th><th className="derecha">Total</th><th>Pago</th></tr>
         </thead>

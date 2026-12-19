@@ -1,10 +1,10 @@
-import { AlertTriangle, Ban, Check, CircleDashed, Info, TriangleAlert } from 'lucide-react';
+import { AlertTriangle, Ban, Check, CircleDashed, Info, Lock, TriangleAlert } from 'lucide-react';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { useEffect } from 'react';
 import { Link, useNavigate, type LinkProps } from 'react-router';
-import type { EstadoEmbarque, EstadoFinca, EstadoPago, NivelCupo } from '@tendal/nucleo';
+import { ROLES, type Accion, type EstadoEmbarque, type EstadoFinca, type EstadoPago, type NivelCupo } from '@tendal/nucleo';
 import type { UseQueryResult } from '@tanstack/react-query';
-import type { ErrorApi } from '../api.ts';
+import { useActual, type ErrorApi } from '../api.ts';
 
 type Estilo = { tono?: 'principal' | 'fuerte' | 'peligro' | 'ligero' | undefined; chico?: boolean | undefined; ancho?: boolean | undefined };
 const claseBoton = ({ tono, chico, ancho }: Estilo) => ['boton', tono && `boton-${tono}`, chico && 'boton-chico', ancho && 'boton-ancho'].filter(Boolean).join(' ');
@@ -52,6 +52,12 @@ export function Medidor({ uso, previo, nivel = 'HOLGADO', rotulo }: { uso: numbe
 
 export function Vacio({ icono, titulo, children, accion }: { icono?: ReactNode; titulo: string; children?: ReactNode; accion?: ReactNode }) {
   return <div className="vacio">{icono}<strong>{titulo}</strong>{children && <p>{children}</p>}{accion}</div>;
+}
+/** Pantallas a las que se puede llegar escribiendo la dirección. El servidor vuelve a comprobar el permiso al guardar. */
+export function Solo({ con, children }: { con: Accion; children: ReactNode }) {
+  const { sesion, permite } = useActual();
+  if (permite(con)) return <>{children}</>;
+  return <Vacio icono={<Lock aria-hidden />} titulo="Tu rol no hace esta tarea" accion={<BotonEnlace to="/">Ir al panorama</BotonEnlace>}>Entraste como {ROLES[sesion.usuario.rol].toLowerCase()}. Si te corresponde, pide a Gerencia que cambie tu acceso.</Vacio>;
 }
 export const Cargando = () => <div className="cargando" role="status" aria-label="Cargando"><i /><i /><i /><i /></div>;
 

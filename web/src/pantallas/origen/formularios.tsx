@@ -26,20 +26,20 @@ export function VentanaProductor({ productor, alCerrar, alTerminar }: { producto
   );
 }
 
-export function VentanaFinca({ finca, productorId, alCerrar, alTerminar }: { finca?: FincaDetalle; productorId?: string; alCerrar: () => void; alTerminar?: (id: string) => void }) {
-  const productores = useDatos<ProductorResumen[]>(finca ? null : '/api/productores');
+export function VentanaFinca({ finca, dueno, alCerrar, alTerminar }: { finca?: FincaDetalle; dueno?: Pick<ProductorResumen, 'id' | 'canton' | 'sector'>; alCerrar: () => void; alTerminar?: (id: string) => void }) {
+  const productores = useDatos<ProductorResumen[]>(finca || dueno ? null : '/api/productores');
   const medida = finca?.geometria?.type === 'Polygon';
   return (
     <VentanaFormulario titulo={finca ? 'Editar finca' : 'Registrar finca'} alCerrar={alCerrar} boton="Guardar finca" exito={finca ? 'Finca actualizada' : 'Finca registrada. Ahora ubícala en el mapa.'}
       inicial={{
-        productorId: productorId ?? finca?.productor.id ?? '', nombre: finca?.nombre ?? '', canton: finca?.canton ?? '', sector: finca?.sector ?? '', variedad: finca?.variedad ?? 'NACIONAL',
+        productorId: dueno?.id ?? finca?.productor.id ?? '', nombre: finca?.nombre ?? '', canton: finca?.canton ?? dueno?.canton ?? '', sector: finca?.sector ?? dueno?.sector ?? '', variedad: finca?.variedad ?? 'NACIONAL',
         anioSiembra: escribirNumero(finca?.anioSiembra), hectareas: escribirNumero(finca?.hectareas), tenencia: finca?.tenencia ?? '', referenciaTenencia: finca?.referenciaTenencia ?? '',
       }}
-      enviar={({ productorId: dueno, ...v }) => pedir<{ id: string } | null>(finca ? 'PUT' : 'POST', `/api/fincas${finca ? `/${finca.id}` : ''}`, {
-        ...v, ...(finca ? {} : { productorId: dueno }), hectareas: leerNumero(v.hectareas), anioSiembra: leerNumero(v.anioSiembra), tenencia: v.tenencia || null,
+      enviar={({ productorId, ...v }) => pedir<{ id: string } | null>(finca ? 'PUT' : 'POST', `/api/fincas${finca ? `/${finca.id}` : ''}`, {
+        ...v, ...(finca ? {} : { productorId }), hectareas: leerNumero(v.hectareas), anioSiembra: leerNumero(v.anioSiembra), tenencia: v.tenencia || null,
       })} alTerminar={(r) => r && alTerminar?.(r.id)}>
       {(f) => <>
-        {!finca && !productorId && (
+        {!finca && !dueno && (
           <Buscador etiqueta="Productor" ayuda="Si no aparece, regístralo primero en la pestaña Productores." valor={f.valores.productorId} error={f.errores.productorId} alElegir={(id) => {
             const p = productores.data?.find((x) => x.id === id);
             f.poner({ productorId: id, ...(p ? { canton: p.canton, sector: p.sector } : {}) });
@@ -54,7 +54,7 @@ export function VentanaFinca({ finca, productorId, alCerrar, alTerminar }: { fin
         </div>
         <div className="fila-campos">
           <CampoLista etiqueta="Tenencia de la tierra" opcional vacia="Sin documento todavía" opciones={pares(TENENCIAS)} {...f.campo('tenencia')} />
-          {f.valores.tenencia && <CampoTexto etiqueta="Número o referencia" {...f.campo('referenciaTenencia')} />}
+          {f.valores.tenencia && <CampoTexto etiqueta="Número o referencia" ayuda="Sin él, la finca no queda habilitada para Europa." {...f.campo('referenciaTenencia')} />}
         </div>
       </>}
     </VentanaFormulario>

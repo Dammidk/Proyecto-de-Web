@@ -89,7 +89,6 @@ function Ficha({ l, elegible, elegido, alAlternar }: { l: LoteResumen; elegible:
         <span className="codigo">{l.codigo}</span><strong>{masa(l.saldoGramos)}</strong>
         <span className="menor suave">{VARIEDADES[l.variedad]}, {cuantos(l.fincas, 'finca')}</span>
         <span className="menor">{l.estado === 'BABA' ? (tarde ? <Sello tono="rojo">{dias} días en baba</Sello> : dias === 0 ? 'Entró hoy' : cuantos(dias, 'día')) : l.humedad === null ? <Sello tono="ambar">Sin medir</Sello> : `${decimal(l.humedad)} % hum.`}</span>
-        {l.destino === 'NACIONAL' && l.estado === 'BABA' && <span className="menor suave ficha-destino">Mercado nacional</span>}
         {l.destino === 'NACIONAL' && etapaDeLote(l) !== 'LISTO_NACIONAL' && <span className="menor suave ficha-destino">Mercado nacional</span>}
         {estaRetenido(l) && <span className="menor ficha-destino"><Sello tono="ambar">Retenido: {cuantos(l.fincasSinHabilitar, 'finca observada', 'fincas observadas')}</Sello></span>}
       </Link>
@@ -101,14 +100,14 @@ function Ficha({ l, elegible, elegido, alAlternar }: { l: LoteResumen; elegible:
 function Listado({ lotes }: { lotes: LoteResumen[] }) {
   return (
     <div className="tabla-marco">
-      <table className="tabla">
+      <table className="tabla tabla-apilada">
         <thead><tr><th>Lote</th><th>Cacao</th><th>Destino</th><th>Abierto</th><th className="derecha">Humedad</th><th className="derecha">Fincas</th><th className="derecha">En bodega</th></tr></thead>
         <tbody>
           {lotes.map((l) => (
             <FilaEnlace key={l.id} a={`/bodega/${l.id}`}>
               <td><Codigo a={`/bodega/${l.id}`}>{l.codigo}</Codigo></td><td>{VARIEDADES[l.variedad]}, {l.estado === 'BABA' ? 'en baba' : 'seco'}</td><td>{NOMBRE_DESTINO[l.destino]}</td><td>{fecha(l.creadoEn)}</td>
-              <td className="derecha">{l.humedad === null ? <span className="nada">Sin medir</span> : `${decimal(l.humedad)} %`}</td><td className="derecha">{l.fincas || <span className="nada">0</span>}</td>
-              <td className="derecha">{l.saldoGramos > 0 ? kg(l.saldoGramos) : <span className="nada">Agotado</span>}</td>
+              <td className="derecha" data-rotulo="Humedad">{l.humedad === null ? <span className="nada">Sin medir</span> : `${decimal(l.humedad)} %`}</td><td className="derecha" data-rotulo="Fincas">{l.fincas || <span className="nada">0</span>}</td>
+              <td className="derecha" data-rotulo="En bodega">{l.saldoGramos > 0 ? kg(l.saldoGramos) : <span className="nada">Agotado</span>}</td>
             </FilaEnlace>
           ))}
         </tbody>

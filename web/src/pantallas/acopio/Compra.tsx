@@ -61,7 +61,7 @@ function Detalle({ r }: { r: RecepcionDetalle }) {
           )}
         </div>
         <div className="pila-seccion">
-          <Boleta d={{ estado: r.estadoGrano, brutoGramos: r.brutoGramos, taraGramos: r.taraGramos, l: r.liquidacion, precioBaseCentavos: r.precioBaseCentavos, grado: r.conAnalisis ? r.grado : undefined, humedad: r.analisis?.humedad ?? null }} />
+          <Boleta d={{ estado: r.estadoGrano, brutoGramos: r.brutoGramos, taraGramos: r.taraGramos, l: r.liquidacion, precioBaseCentavos: r.precioBaseCentavos, grado: r.conAnalisis ? r.grado : undefined, humedad: r.analisis?.humedad ?? null, pagada: r.estadoPago === 'PAGADA' }} />
           <section className="recibo-enlace">
             <Qr texto={recibo} rotulo="Código QR del recibo" lado={116} />
             <div className="pila-corta"><h2>Recibo del productor</h2><p className="menor suave">Escanéalo con un teléfono. Se abre sin cuenta y se puede imprimir.</p><Link to={`/r/${r.recibo}`} target="_blank" className="menor">Abrir recibo <ExternalLink size={13} aria-hidden className="en-linea" /></Link></div>

@@ -7,7 +7,7 @@ import {
 import { pedir, useAccion, useActual, useDatos, type ErrorApi } from '../../api.ts';
 import { diasDesde, leerNumero, masa, porciento } from '../../formato.ts';
 import { avisar } from '../../piezas/avisos.tsx';
-import { Boton, Datos, Encabezado, Medidor, Nota, SelloFinca, useTitulo } from '../../piezas/basicas.tsx';
+import { Boton, Datos, Encabezado, Medidor, Nota, SelloFinca, Solo, useTitulo } from '../../piezas/basicas.tsx';
 import { Buscador } from '../../piezas/Buscador.tsx';
 import { CampoArea, CampoLista, CampoOpciones, CampoTexto, useFormulario } from '../../piezas/formulario.tsx';
 import { Boleta } from './Boleta.tsx';
@@ -24,6 +24,10 @@ const KILOS_POR_SACO = 0.7;
 
 export default function Bascula() {
   useTitulo('Nueva compra');
+  return <Solo con="acopio.recibir"><Mesa /></Solo>;
+}
+
+function Mesa() {
   const fincas = useDatos<FincaResumen[]>('/api/fincas');
   const precios = useDatos<Precio[]>('/api/precios/vigentes');
   const lotes = useDatos<LoteResumen[]>('/api/lotes');

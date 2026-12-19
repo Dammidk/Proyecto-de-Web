@@ -31,18 +31,18 @@ export default function Productores() {
             </div>
             {visibles.length === 0 ? <Vacio titulo="Nadie coincide">Prueba con otra parte del nombre.</Vacio> : (
               <div className="tabla-marco">
-                <table className="tabla">
+                <table className="tabla tabla-apilada">
                   <thead><tr><th>Código</th><th>Nombre</th><th>Sector</th><th className="derecha">Fincas</th><th className="derecha">Superficie</th><th className="derecha">Entregado en la campaña</th><th className="derecha">Por pagar</th></tr></thead>
                   <tbody>
                     {visibles.map((p) => (
                       <FilaEnlace key={p.id} a={`/origen/productores/${p.id}`}>
                         <td><Codigo a={`/origen/productores/${p.id}`}>{p.codigo}</Codigo></td>
                         <td><strong>{p.nombre}</strong></td>
-                        <td className="suave">{p.sector}, {p.canton}</td>
-                        <td className="derecha">{p.fincas}</td>
+                        <td className="suave entera">{p.sector}, {p.canton}</td>
+                        <td className="derecha" data-rotulo="Fincas">{p.fincas}</td>
                         <td className="derecha">{hectareas(p.hectareas)}</td>
-                        <td className="derecha">{masa(p.entregadoGramos)}</td>
-                        <td className="derecha">{p.porPagarCentavos > 0 ? <strong>{dinero(p.porPagarCentavos)}</strong> : <span className="nada">Nada</span>}</td>
+                        <td className="derecha" data-rotulo="Entregado">{masa(p.entregadoGramos)}</td>
+                        <td className="derecha" data-rotulo="Por pagar">{p.porPagarCentavos > 0 ? <strong>{dinero(p.porPagarCentavos)}</strong> : <span className="nada">Nada</span>}</td>
                       </FilaEnlace>
                     ))}
                   </tbody>

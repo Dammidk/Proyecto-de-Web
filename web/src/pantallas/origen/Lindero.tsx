@@ -9,13 +9,14 @@ import {
 import { pedir, useAccion, useDatos } from '../../api.ts';
 import { cuantos, hectareas } from '../../formato.ts';
 import { avisar } from '../../piezas/avisos.tsx';
-import { Boton, BotonEnlace, Codigo, Datos, Nota, useTitulo } from '../../piezas/basicas.tsx';
+import { Boton, BotonEnlace, Codigo, Datos, Nota, Solo, useTitulo } from '../../piezas/basicas.tsx';
 import { aLatLng, encuadrar, TRAZOS, useMapa } from '../../piezas/Mapa.tsx';
 import { leerTrazado } from './importar.ts';
 
 export default function Lindero() {
   const { id } = useParams();
-  return <Datos de={useDatos<FincaDetalle>(`/api/fincas/${id}`)}>{(f) => <Editor key={f.versionTrazado} f={f} />}</Datos>;
+  const finca = useDatos<FincaDetalle>(`/api/fincas/${id}`);
+  return <Solo con="origen.editar"><Datos de={finca}>{(f) => <Editor key={f.versionTrazado} f={f} />}</Datos></Solo>;
 }
 
 const PRECISION_BUENA_M = 12;

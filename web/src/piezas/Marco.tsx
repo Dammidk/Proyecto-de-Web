@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { ROLES } from '@tendal/nucleo';
 import { cliente, pedir, useAccion, useSesion } from '../api.ts';
-import { BotonEnlace, Datos } from './basicas.tsx';
+import { BotonEnlace, Datos, useTitulo } from './basicas.tsx';
 
 /** Las cuatro estaciones por las que pasa el cacao, en orden. */
 const ESTACIONES = [['/origen', 'Origen', MapPinned], ['/acopio', 'Acopio', Scale], ['/bodega', 'Bodega', Warehouse], ['/embarques', 'Embarques', Ship]] as const;
@@ -86,5 +86,6 @@ export function Marco() {
 }
 
 export function NoEncontrada() {
-  return <main className="contenido"><div className="vacio"><strong>Esta página no existe</strong><p>Puede que el enlace esté incompleto.</p><BotonEnlace to="/">Ir al panorama</BotonEnlace></div></main>;
+  useTitulo('No encontrada');
+  return <main className="contenido"><div className="vacio"><h1>Esta página no existe</h1><p>Puede que el enlace esté incompleto.</p><BotonEnlace to="/">Ir al panorama</BotonEnlace></div></main>;
 }

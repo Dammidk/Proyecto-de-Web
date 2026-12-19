@@ -21,14 +21,14 @@ export default function Embarques() {
         ? <Vacio icono={<Ship aria-hidden />} titulo="Todavía no hay embarques" accion={nuevo}>Cuando tengas cacao seco y listo, prepara aquí la carga.</Vacio>
         : (
           <div className="tabla-marco">
-            <table className="tabla">
+            <table className="tabla tabla-apilada">
               <thead><tr><th>Embarque</th><th>Comprador</th><th>Destino</th><th>Abierto</th><th className="derecha">Peso</th><th className="derecha">Fincas</th><th>Estado</th></tr></thead>
               <tbody>
                 {todos.map((e) => (
                   <FilaEnlace key={e.id} a={`/embarques/${e.id}`} className={e.estado === 'ANULADO' ? 'anulada' : undefined}>
                     <td><Codigo a={`/embarques/${e.id}`}>{e.codigo}</Codigo></td>
                     <td>{e.comprador ? <strong>{e.comprador}</strong> : <span className="nada">Por definir</span>}</td>
-                    <td>{e.paisDestino ?? NOMBRE_DESTINO[e.destino]}</td><td>{fecha(e.creadoEn)}</td><td className="derecha">{masa(e.gramos)}</td><td className="derecha">{e.fincas}</td>
+                    <td>{e.paisDestino ?? NOMBRE_DESTINO[e.destino]}</td><td>{fecha(e.creadoEn)}</td><td className="derecha">{masa(e.gramos)}</td><td className="derecha" data-rotulo="Fincas">{e.fincas}</td>
                     <td><SelloEmbarque estado={e.estado} />{e.fincasEnRiesgo > 0 && <div><Sello tono="rojo">{cuantos(e.fincasEnRiesgo, 'finca observada', 'fincas observadas')}</Sello></div>}</td>
                   </FilaEnlace>
                 ))}

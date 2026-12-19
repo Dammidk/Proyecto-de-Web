@@ -253,6 +253,7 @@
 .nodo-linea b { font-weight: 600; font-size: 0.875rem; }
 .nodo-texto { display: flex; align-items: center; gap: 5px; font-size: 0.8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0.86; }
 .nodo-texto svg { position: static; flex: none; }
+.rastreo-buscar > .buscar { flex-shrink: 1; min-width: 0; }
 .rastreo-buscar { display: flex; gap: 10px; margin-bottom: 28px; }
 .rastreo-buscar .buscar input { font-family: var(--sello); font-size: 1.25rem; text-transform: uppercase; letter-spacing: 0.04em; }
 
@@ -353,6 +354,15 @@
   .registro li { grid-template-columns: 36px 1fr; }
   .registro code { display: none; }
   .rastro { margin: 0 calc(-1 * var(--margen)); border-radius: 0; }
+  /* En el teléfono cada fila se lee de corrido, sin arrastrar la tabla para encontrar el peso o el total. */
+  .tabla-apilada, .tabla-apilada tbody { display: block; }
+  .tabla-apilada thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tabla-apilada tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; align-items: start; padding: 14px 0; border-bottom: 1px solid var(--linea); }
+  .tabla-apilada tr:first-child { border-top: 1px solid var(--linea); }
+  .tabla.tabla-apilada tbody td { display: block; padding: 0; border: 0; text-align: left; min-width: 0; overflow-wrap: anywhere; }
+  .tabla.tabla-apilada tbody td:nth-child(even of :not(.entera)) { text-align: right; }
+  .tabla.tabla-apilada tbody td.entera { grid-column: 1 / -1; text-align: left; }
+  .tabla-apilada td[data-rotulo]::before { content: attr(data-rotulo) ' '; color: var(--tinta-2); font-weight: 400; }
   .requisitos > li { grid-template-columns: 22px 1fr; }
   .requisitos > li > .boton { grid-column: 2; justify-self: start; }
   .cantones li { grid-template-columns: 90px 1fr auto; }

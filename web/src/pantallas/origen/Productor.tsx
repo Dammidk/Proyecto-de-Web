@@ -34,13 +34,13 @@ function Detalle({ p }: { p: ProductorDetalle }) {
         <div className="seccion-cabeza"><h2>Fincas</h2>{editar && <Boton chico onClick={() => setVentana('finca')}><Plus aria-hidden />Registrar finca</Boton>}</div>
         {p.listaFincas.length === 0 ? <Vacio icono={<MapPinned aria-hidden />} titulo="Sin fincas registradas">Para comprarle cacao hay que saber de qué finca viene.</Vacio> : (
           <div className="tabla-marco">
-            <table className="tabla">
+            <table className="tabla tabla-apilada">
               <thead><tr><th>Código</th><th>Finca</th><th>Estado</th><th>Variedad</th><th className="derecha">Superficie</th><th className="derecha">Cupo usado</th></tr></thead>
               <tbody>
                 {p.listaFincas.map((f) => (
                   <FilaEnlace key={f.id} a={`/origen/fincas/${f.id}`}>
                     <td><Codigo a={`/origen/fincas/${f.id}`}>{f.codigo}</Codigo></td><td><strong>{f.nombre}</strong></td><td><SelloFinca estado={f.habilitacion.estado} /></td>
-                    <td>{VARIEDADES[f.variedad]}</td><td className="derecha">{hectareas(f.hectareas)}</td><td className="derecha">{porciento(f.cupo.uso)}</td>
+                    <td>{VARIEDADES[f.variedad]}</td><td className="derecha">{hectareas(f.hectareas)}</td><td className="derecha" data-rotulo="Cupo">{porciento(f.cupo.uso)}</td>
                   </FilaEnlace>
                 ))}
               </tbody>
@@ -50,7 +50,7 @@ function Detalle({ p }: { p: ProductorDetalle }) {
       </section>
       <section className="bloque"><h2>Compras</h2><TablaCompras compras={p.entregas} vacio="Todavía no ha entregado cacao." /></section>
       {ventana === 'editar' && <VentanaProductor productor={p} alCerrar={() => setVentana(null)} />}
-      {ventana === 'finca' && <VentanaFinca productorId={p.id} alCerrar={() => setVentana(null)} alTerminar={(id) => void ir(`/origen/fincas/${id}`)} />}
+      {ventana === 'finca' && <VentanaFinca dueno={p} alCerrar={() => setVentana(null)} alTerminar={(id) => void ir(`/origen/fincas/${id}`)} />}
     </>
   );
 }

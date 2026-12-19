@@ -41,7 +41,8 @@ export function evaluarFinca(f: DatosFinca): Habilitacion {
     agregar('BOSQUE', 'La última revisión de bosque no fue concluyente. Hace falta una visita.');
   }
 
-  if (!f.tenencia || !f.referenciaTenencia?.trim()) agregar('TENENCIA', 'Falta el documento que respalda la tenencia de la tierra.');
+  if (!f.tenencia) agregar('TENENCIA', 'Falta el documento que respalda la tenencia de la tierra.');
+  else if (!f.referenciaTenencia?.trim()) agregar('TENENCIA', 'Falta el número o la referencia del documento de tenencia.');
 
   for (const s of f.solapes) {
     if (s.proporcion > TOLERANCIA_SOLAPE) {

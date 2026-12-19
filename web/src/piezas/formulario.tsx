@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { Eye, EyeOff, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ErrorApi, useAccion } from '../api.ts';
 import { avisar } from './avisos.tsx';
@@ -46,14 +46,23 @@ const atributos = (id: string, p: Comun) => ({
   id, name: p.nombre, value: p.valor ?? '', className: 'entrada', 'aria-invalid': p.error ? true : undefined, 'aria-describedby': p.error || p.ayuda ? `${id}-nota` : undefined,
 });
 
-export function CampoTexto({ tipo = 'text', sufijo, numerico, autoComplete, placeholder, maxLength, max, ...p }: Comun & {
-  tipo?: 'text' | 'email' | 'password' | 'tel' | 'date' | 'search'; sufijo?: string; numerico?: boolean; autoComplete?: string; placeholder?: string; maxLength?: number; max?: string;
+export function CampoTexto({ tipo = 'text', sufijo, numerico, autoComplete, placeholder, maxLength, max, min, ...p }: Comun & {
+  tipo?: 'text' | 'email' | 'password' | 'tel' | 'date' | 'search'; sufijo?: string; numerico?: boolean; autoComplete?: string; placeholder?: string; maxLength?: number; max?: string; min?: string;
 }) {
   const id = useId();
+  const [visible, setVisible] = useState(false);
+  const secreta = tipo === 'password';
   const entrada = (
-    <input {...atributos(id, p)} type={tipo} {...(numerico ? { inputMode: 'decimal' } : {})} autoComplete={autoComplete ?? 'off'} placeholder={placeholder} maxLength={maxLength} max={max}
+    <input {...atributos(id, p)} type={secreta && visible ? 'text' : tipo} {...(numerico ? { inputMode: 'decimal' } : {})} autoComplete={autoComplete ?? 'off'} placeholder={placeholder} maxLength={maxLength} max={max} min={min}
       onChange={(e) => p.alCambiar?.(e.target.value)} />
   );
+  if (secreta) {
+    return (
+      <Marco id={id} {...p}><span className="con-ojo">{entrada}
+        <button type="button" aria-label={visible ? 'Ocultar la contraseña' : 'Ver la contraseña'} aria-pressed={visible} onClick={() => setVisible(!visible)}>{visible ? <EyeOff aria-hidden size={19} /> : <Eye aria-hidden size={19} />}</button>
+      </span></Marco>
+    );
+  }
   return <Marco id={id} {...p}>{sufijo ? <span className="con-sufijo">{entrada}<span aria-hidden>{sufijo}</span></span> : entrada}</Marco>;
 }
 export function CampoArea(p: Comun & { maxLength?: number }) {

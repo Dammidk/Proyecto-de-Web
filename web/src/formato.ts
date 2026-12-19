@@ -15,6 +15,17 @@ export const fechaHora = (t: string) => conHora.format(leer(t));
 export const hoy = () => isoLocal.format(new Date());
 export const diasDesde = (t: string) => Math.floor((Date.now() - leer(t).getTime()) / 86_400_000);
 
+const relativo = new Intl.RelativeTimeFormat('es-EC', { numeric: 'auto' });
+/** "hace 5 minutos", "ayer". Pasada una semana dice más la fecha. */
+export function hace(t: string): string {
+  const minutos = Math.round((leer(t).getTime() - Date.now()) / 60_000);
+  if (Math.abs(minutos) < 1) return 'hace un momento';
+  if (Math.abs(minutos) < 60) return relativo.format(minutos, 'minute');
+  if (Math.abs(minutos) < 24 * 60) return relativo.format(Math.round(minutos / 60), 'hour');
+  const dias = Math.round(minutos / (24 * 60));
+  return Math.abs(dias) <= 7 ? relativo.format(dias, 'day') : fecha(t);
+}
+
 /** Acepta coma o punto como separador decimal. Devuelve null si no es un número. */
 export function leerNumero(texto: string): number | null {
   const limpio = texto.trim().replace(/\s/g, '');

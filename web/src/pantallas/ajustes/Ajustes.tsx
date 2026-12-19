@@ -3,7 +3,7 @@ import type { Accion } from '@tendal/nucleo';
 import type { ComponentType } from 'react';
 import { useActual } from '../../api.ts';
 import { Encabezado, Nota, useTitulo } from '../../piezas/basicas.tsx';
-import { Clave } from './Clave.tsx';
+import { Cuenta } from './Cuenta.tsx';
 import { Equipo } from './Equipo.tsx';
 import { Historial } from './Historial.tsx';
 import { Politica } from './Politica.tsx';
@@ -14,7 +14,7 @@ const SECCIONES: { ruta: string; nombre: string; accion?: Accion; Pantalla: Comp
   { ruta: 'politica', nombre: 'Política de compra', accion: 'ver.compras', Pantalla: Politica },
   { ruta: 'equipo', nombre: 'Equipo', accion: 'ajustes.usuarios', Pantalla: Equipo },
   { ruta: 'historial', nombre: 'Historial', accion: 'ver.historial', Pantalla: Historial },
-  { ruta: 'clave', nombre: 'Mi contraseña', Pantalla: Clave },
+  { ruta: 'cuenta', nombre: 'Mi cuenta', Pantalla: Cuenta },
 ];
 
 export default function Ajustes() {

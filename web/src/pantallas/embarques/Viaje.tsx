@@ -96,14 +96,17 @@ function RegistrarEntrega({ e, alCerrar }: { e: EmbarqueDetalle; alCerrar: () =>
   );
 }
 
-/** El código se muestra una sola vez: el servidor guarda una huella, no el código. */
+/**
+ * El código se muestra una sola vez: el servidor guarda una huella, no el código.
+ * El mensaje no lleva la guía a propósito: quien reciba solo uno de los dos no puede cerrar el viaje.
+ */
 export function CodigoDeEntrega({ e, codigo, alCerrar }: { e: EmbarqueDetalle; codigo: string; alCerrar: () => void }) {
   const escrito = escribirGuia(codigo);
-  const mensaje = `${e.codigo} va en camino. Sigue el viaje en ${location.origin}/o/${escribirGuia(e.codigoPublico!)}\n\nCuando recibas la carga, confírmalo en esa misma página con este código: ${escrito}`;
+  const mensaje = `Código de entrega de ${e.codigo}: ${escrito}\n\nCuando recibas la carga, escríbelo en la página de la guía para confirmar el peso. No lo reenvíes: quien lo tenga puede cerrar el viaje.`;
   return (
     <Ventana titulo="Código de entrega" alCerrar={alCerrar}>
       <div className="ventana-cuerpo">
-        <p>Envíaselo solo a {e.comprador ?? 'quien va a recibir'}. Con él confirma la entrega, sin necesidad de una cuenta.</p>
+        <p>Envíaselo solo a {e.comprador ?? 'quien va a recibir'}. Con él confirma la entrega, sin necesidad de una cuenta. La guía va en otro mensaje.</p>
         <p className="codigo codigo-grande codigo-entrega">{escrito}</p>
         <div className="grupo">
           <Boton chico onClick={() => void navigator.clipboard.writeText(mensaje).then(() => avisar('Mensaje copiado'), () => avisar('No se pudo copiar', true))}><Copy aria-hidden />Copiar mensaje</Boton>

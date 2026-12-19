@@ -78,6 +78,6 @@ export const FICHA_DE_ROL: Record<Rol, { quien: string; hace: string; limite: st
   },
   CONSULTA: {
     quien: 'La directiva, una certificadora o un auditor externo', hace: 'Mira todo, descarga expedientes y verifica el historial',
-    limite: 'No cambia nada. Conviene ponerle fecha de salida',
+    limite: 'No cambia nada',
   },
 };

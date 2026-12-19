@@ -1,3 +1,4 @@
+export * from './acceso.ts';
 export * from './calidad.ts';
 export * from './catalogos.ts';
 export * from './contratos.ts';

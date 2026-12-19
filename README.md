@@ -41,7 +41,7 @@ Necesitas [Node.js](https://nodejs.org) 22.18 o posterior. La base de datos se d
 ```bash
 npm install
 npm run bd      # PostgreSQL local. Déjalo abierto y sigue en otra terminal
-npm run demo    # Una asociación ficticia con 35 fincas y 222 compras. Muestra la contraseña al terminar
+npm run demo    # Una asociación ficticia con 35 fincas y más de 200 compras. Muestra la contraseña al terminar
 npm run dev     # Abre http://localhost:5173
 ```
 

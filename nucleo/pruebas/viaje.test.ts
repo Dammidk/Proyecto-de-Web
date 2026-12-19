@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  escribirGuia, estaSellado, etapaAlcanzada, etapasPosibles, leerGuia, nuevaGuia, nuevoCodigoDeEntrega, puedePasar, PUERTOS_DESTINO, PUERTOS_SALIDA, revisarEntrega, revisarHito, rutaMaritima,
+  avanceEnElMar, escribirGuia, estaSellado, etapaAlcanzada, etapasPosibles, leerGuia, llegadaEstimada, nuevaGuia, nuevoCodigoDeEntrega, partirRuta, puedePasar, PUERTOS_DESTINO, PUERTOS_SALIDA, revisarEntrega, revisarHito, rutaMaritima,
   type EtapaViaje, type PuertoDeDestino, type PuertoDeSalida,
 } from '../src/index.ts';
 
@@ -59,6 +59,22 @@ describe('guías', () => {
 });
 
 describe('rutas marítimas', () => {
+  it('estima el avance por los días desde el zarpe, sin dar por llegado a nadie', () => {
+    const zarpo = { etapa: 'ZARPE' as const, ocurridoEn: dia(1) };
+    const al = (n: number) => new Date(Date.parse(dia(1)) + n * 86_400_000);
+    expect(avanceEnElMar([salio], al(10))).toBe(0);
+    expect(avanceEnElMar([salio, zarpo], al(10.5))).toBeCloseTo(0.5);
+    expect(avanceEnElMar([salio, zarpo], al(60))).toBe(0.95);
+    expect(avanceEnElMar([salio, zarpo, { etapa: 'ARRIBO', ocurridoEn: dia(20) }], al(60))).toBe(1);
+    expect(llegadaEstimada([salio, zarpo])).toBe(dia(22));
+    expect(llegadaEstimada([salio])).toBeNull();
+  });
+  it('parte la ruta en un punto sin perder ni repetir tramos', () => {
+    const recta: [number, number][] = [[0, 0], [1, 0], [4, 0]];
+    expect(partirRuta(recta, 0.5)).toEqual([[[0, 0], [1, 0], [2, 0]], [[2, 0], [4, 0]]]);
+    expect(partirRuta(recta, 0)[0]).toEqual([[0, 0], [0, 0]]);
+    expect(partirRuta(recta, 1)[1]).toEqual([[4, 0], [4, 0]]);
+  });
   it('unen cada puerto con cada destino por el canal de Panamá', () => {
     for (const s of Object.keys(PUERTOS_SALIDA) as PuertoDeSalida[]) for (const d of Object.keys(PUERTOS_DESTINO) as PuertoDeDestino[]) {
       const ruta = rutaMaritima(s, d);

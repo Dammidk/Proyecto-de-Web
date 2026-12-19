@@ -56,5 +56,21 @@ export function revisarEntrega(enviado: Gramos, recibido: Gramos, observacion: s
   return { diferencia };
 }
 
-/** Días sin saber nada de un embarque que sigue en camino. Cruzar el océano toma unas tres semanas. */
-export const DIAS_SIN_NOTICIAS = 25;
+/** De Ecuador a Europa, unas tres semanas. Solo orienta: nadie sigue al buque por satélite. */
+export const DIAS_EN_EL_MAR = 21;
+const DIA = 86_400_000;
+/** Qué parte de la ruta marítima lleva, entre 0 y 1. Sin noticia del arribo nunca se da por llegado. */
+export function avanceEnElMar(hitos: readonly HitoMinimo[], ahora: Date): number {
+  if (hitos.some((h) => h.etapa === 'ARRIBO' || h.etapa === 'ENTREGA')) return 1;
+  const zarpe = hitos.find((h) => h.etapa === 'ZARPE');
+  return zarpe ? Math.min(0.95, Math.max(0, (ahora.getTime() - Date.parse(zarpe.ocurridoEn)) / DIA / DIAS_EN_EL_MAR)) : 0;
+}
+/** Fecha aproximada de llegada al puerto de destino, o null si no ha zarpado o ya llegó. */
+export function llegadaEstimada(hitos: readonly HitoMinimo[]): string | null {
+  const zarpe = hitos.find((h) => h.etapa === 'ZARPE');
+  if (!zarpe || hitos.some((h) => h.etapa === 'ARRIBO' || h.etapa === 'ENTREGA')) return null;
+  return new Date(Date.parse(zarpe.ocurridoEn) + DIAS_EN_EL_MAR * DIA).toISOString();
+}
+
+/** Días sin saber nada de un embarque que sigue en camino: lo que dura el cruce y un margen. */
+export const DIAS_SIN_NOTICIAS = DIAS_EN_EL_MAR + 4;

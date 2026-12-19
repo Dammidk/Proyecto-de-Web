@@ -39,6 +39,18 @@ const MARES: Record<PuertoLlegada['mar'], readonly Posicion[]> = {
   MEDITERRANEO: [[-38, 31.5], [-11, 35.9], [-5.6, 35.95], [-2, 36.45]],
 };
 
+/** Divide una ruta en lo recorrido y lo que falta. El último punto de una parte es el primero de la otra. */
+export function partirRuta(ruta: readonly Posicion[], fraccion: number): [hecho: Posicion[], falta: Posicion[]] {
+  const largos = ruta.slice(1).map(([x, y], i) => Math.hypot((x - ruta[i]![0]) * Math.cos((y * Math.PI) / 180), y - ruta[i]![1]));
+  let queda = largos.reduce((s, l) => s + l, 0) * Math.min(1, Math.max(0, fraccion));
+  let i = 0;
+  while (i < largos.length - 1 && queda > largos[i]!) queda -= largos[i++]!;
+  const [a, b] = [ruta[i]!, ruta[i + 1]!];
+  const t = largos[i]! === 0 ? 0 : Math.min(1, queda / largos[i]!);
+  const corte: Posicion = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  return [[...ruta.slice(0, i + 1), corte], [corte, ...ruta.slice(i + 1)]];
+}
+
 export function rutaMaritima(salida: PuertoDeSalida, destino: PuertoDeDestino): Posicion[] {
   const s = PUERTOS_SALIDA[salida], d = PUERTOS_DESTINO[destino];
   return [s.lugar, ...s.salida, ...HASTA_EL_ATLANTICO, ...MARES[d.mar], ...d.llegada, d.lugar];

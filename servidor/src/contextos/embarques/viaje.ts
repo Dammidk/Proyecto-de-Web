@@ -11,7 +11,8 @@ import { registrar } from '../../plataforma/registro.ts';
 import { cifrarClave, claveCorrecta } from '../../plataforma/sesion.ts';
 
 const opcional = (max: number) => z.string().trim().max(max).nullish().transform((v) => v || null);
-const momento = z.iso.datetime({ offset: true, message: 'Indica la fecha y la hora.' }).transform((v) => new Date(v));
+/** Sin fecha significa ahora mismo, según el reloj del servidor. */
+const momento = z.iso.datetime({ offset: true, message: 'Indica la fecha y la hora.' }).nullish().transform((v) => (v ? new Date(v) : null));
 const claves = <T extends object>(o: T) => Object.keys(o) as [keyof T & string, ...(keyof T & string)[]];
 const puerto = <T extends object>(catalogo: T) => z.union([z.literal('').transform(() => null), z.enum(claves(catalogo), 'Elige el puerto.'), z.null()]).default(null);
 
@@ -83,7 +84,8 @@ const LUGAR = {
   PUERTO: (s: PuertoDeSalida | null) => (s ? PUERTOS_SALIDA[s].nombre : null),
   ARRIBO: (d: PuertoDeDestino | null) => (d ? PUERTOS_DESTINO[d].nombre : null),
 };
-export async function reportarHito(c: Contexto, id: string, { buque, ...d }: z.output<typeof DatosHito>) {
+export async function reportarHito(c: Contexto, id: string, { buque, ...dato }: z.output<typeof DatosHito>) {
+  const d = { ...dato, ocurridoEn: dato.ocurridoEn ?? c.ahora };
   const e = await bloquear(c, id);
   revisarHito({ destino: e.destino, hitos: e.hitos, etapa: d.etapa, ocurridoEn: d.ocurridoEn, ahora: c.ahora });
   if (d.etapa === 'NOVEDAD' && !d.nota) throw new ErrorHttp(400, 'DATOS_INVALIDOS', 'Cuenta qué pasó.', { nota: 'Cuenta qué pasó.' });
@@ -112,7 +114,7 @@ async function entregar(c: Contexto, e: Fila & { hitos: Hito[] }, d: { ocurridoE
 }
 
 export async function registrarEntrega(c: Contexto, id: string, d: z.output<typeof DatosEntrega>) {
-  await entregar(c, await bloquear(c, id), d, 'ORGANIZACION');
+  await entregar(c, await bloquear(c, id), { ...d, ocurridoEn: d.ocurridoEn ?? c.ahora }, 'ORGANIZACION');
 }
 
 const MAXIMO_INTENTOS = 5;

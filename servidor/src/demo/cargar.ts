@@ -5,7 +5,7 @@
  */
 import { randomBytes, randomUUID } from 'node:crypto';
 import { areaHectareas, completarCedula, POLITICA_INICIAL, type AnalisisCalidad, type GeometriaPoligono, type Rol, type Variedad } from '@tendal/nucleo';
-import { crearOrganizacion } from '../contextos/acceso/rutas.ts';
+import { crearOrganizacion } from '../contextos/acceso/casos.ts';
 import { pagar, recibir } from '../contextos/acopio/casos.ts';
 import { mezclarLotes, registrarMerma, secarLote } from '../contextos/bodega/casos.ts';
 import { cargarLote, cerrarEmbarque, crearEmbarque, despacharEmbarque } from '../contextos/embarques/casos.ts';

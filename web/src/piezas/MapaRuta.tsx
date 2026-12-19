@@ -40,8 +40,10 @@ export function MapaRuta({ d, alto = 420 }: { d: DatosRuta; alto?: number }) {
       const [hecho, falta] = partirRuta(rutaMaritima(d.puertoSalida, d.puertoDestino), avance);
       if (avance < 1) tramo(falta, false);
       if (avance > 0) tramo(hecho, true);
-      marca(salida.lugar, salida.nombre, 'left', enPuerto);
-      marca(llegada.lugar, llegada.nombre, llegada.mar === 'CANAL' ? 'right' : 'bottom', avance === 1);
+      // En el teléfono los puertos quedan pegados al borde: el rótulo va hacia adentro para que no se corte.
+      const angosto = mapa.getSize().x < 480;
+      marca(salida.lugar, salida.nombre, angosto ? 'right' : 'left', enPuerto);
+      marca(llegada.lugar, llegada.nombre, llegada.mar !== 'CANAL' ? 'bottom' : angosto ? 'top' : 'right', avance === 1);
       if (avance > 0 && avance < 1) {
         L.marker(alReves(hecho.at(-1)!), { icon: L.divIcon({ className: 'barco', html: BARCO, iconSize: [36, 36] }), keyboard: false, zIndexOffset: 500 })
           .bindTooltip('Posición estimada por los días de viaje', { direction: 'top', offset: [0, -16] }).addTo(grupo);

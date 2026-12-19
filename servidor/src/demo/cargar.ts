@@ -51,7 +51,7 @@ const { organizacionId: org, usuarioId } = await crearOrganizacion(base, {
 }, momento(0, 7));
 const equipo: Record<Rol, { id: string; nombre: string; rol: Rol }> = { GERENCIA: { id: usuarioId, nombre: 'Marlene Cedeño', rol: 'GERENCIA' } } as never;
 const claveHash = await cifrarClave(clave);
-for (const [rol, nombre] of [['CAMPO', 'Wilson Angulo'], ['ACOPIO', 'Yadira Mina'], ['BODEGA', 'Segundo Quiñónez'], ['CONSULTA', 'Paola Intriago']] as const) {
+for (const [rol, nombre] of [['CAMPO', 'Wilson Angulo'], ['ACOPIO', 'Yadira Mina'], ['CAJA', 'Lorena Perea'], ['BODEGA', 'Segundo Quiñónez'], ['CONSULTA', 'Paola Intriago']] as const) {
   const [u] = await base<{ id: string }[]>`insert into usuarios ${base({ organizacionId: org, nombre, correo: `${rol.toLowerCase()}@demo.tendal.ec`, claveHash, rol })} returning id`;
   equipo[rol] = { id: u!.id, nombre, rol };
 }
@@ -208,7 +208,7 @@ async function embarcar(dia: number, variedad: Variedad, datos: { comprador: str
     const e = await como('BODEGA', momento(d, 17.2), (c) => crearEmbarque(c, { destino: 'UE', ...datos }));
     await como('BODEGA', momento(d, 17.4), (c) => cargarLote(c, e.id, { loteId: id, kilos: carga }));
     await como('GERENCIA', momento(d, 17.8), (c) => cerrarEmbarque(c, e.id));
-    if (despacho) agenda.push({ dia: d + 1, hacer: (x) => como('GERENCIA', momento(x, 17.5), (c) => despacharEmbarque(c, e.id, { contenedor: despacho, referenciaDds: null })) });
+    if (despacho) agenda.push({ dia: d + 1, hacer: (x) => como('BODEGA', momento(x, 17.5), (c) => despacharEmbarque(c, e.id, { contenedor: despacho, referenciaDds: null })) });
   } });
 }
 
@@ -241,7 +241,7 @@ for (let dia = 8; dia <= ultimoDia; dia++) {
   if (dia === 66) await comprar(pequena, dia, 14, 260, 'Incluye cosecha represada de septiembre, comprobada en visita del 2 de diciembre.');
 
   for (const [i, p] of porPagar.filter((x) => dia - x.dia >= 3).entries()) {
-    await como('ACOPIO', momento(dia, 16 + i * 0.08), (c) => pagar(c, p.id, azar() < 0.4 ? { metodo: 'TRANSFERENCIA', referencia: String(entero(1_000_000, 9_999_999)) } : { metodo: 'EFECTIVO', referencia: null }));
+    await como('CAJA', momento(dia, 16 + i * 0.08), (c) => pagar(c, p.id, azar() < 0.4 ? { metodo: 'TRANSFERENCIA', referencia: String(entero(1_000_000, 9_999_999)) } : { metodo: 'EFECTIVO', referencia: null }));
     porPagar.splice(porPagar.indexOf(p), 1);
   }
   if (dia === 36) await embarcar(dia, 'NACIONAL', { comprador: 'Chocolaterie Val-Dumont', paisDestino: 'Bélgica', contrato: 'CD-2026-041' }, 'MSKU 704218-3');
@@ -267,5 +267,5 @@ await como('CAMPO', momento(ultimoDia, 14), (c) => revisarBosque(c, alcanzada!.i
 
 const [r] = await base<Record<string, number>[]>`select (select count(*) from fincas) as fincas, (select count(*) from recepciones) as compras, (select count(*) from lotes) as lotes, (select count(*) from eventos) as eventos`;
 console.log(`Demostración lista: ${r!.fincas} fincas, ${r!.compras} compras, ${r!.lotes} lotes y ${r!.eventos} registros.`);
-console.log(`Entra con gerencia@demo.tendal.ec, campo@, acopio@, bodega@ o consulta@demo.tendal.ec. Contraseña: ${clave}`);
+console.log(`Entra con gerencia@demo.tendal.ec, campo@, acopio@, caja@, bodega@ o consulta@demo.tendal.ec. Contraseña: ${clave}`);
 await base.end();

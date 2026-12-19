@@ -33,7 +33,7 @@ npm run demo    # Una asociación ficticia con 35 fincas y 222 compras. Muestra 
 npm run dev     # Abre http://localhost:5173
 ```
 
-Cada rol ve lo suyo: entra con `gerencia@`, `campo@`, `acopio@`, `bodega@` o `consulta@demo.tendal.ec`.
+Cada rol ve lo suyo: entra con `gerencia@`, `campo@`, `acopio@`, `caja@`, `bodega@` o `consulta@demo.tendal.ec`.
 
 Con Docker basta `docker compose up --build` y abrir http://localhost:8400.
 Para un servidor con dominio, sigue [docs/operacion.md](docs/operacion.md).

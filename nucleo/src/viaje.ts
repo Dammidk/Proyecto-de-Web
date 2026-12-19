@@ -51,7 +51,7 @@ export const TOLERANCIA_ENTREGA = 0.01;
 export function revisarEntrega(enviado: Gramos, recibido: Gramos, observacion: string | null): { diferencia: number } {
   const diferencia = recibido / enviado - 1;
   if (Math.abs(diferencia) > TOLERANCIA_ENTREGA && !observacion) {
-    throw new ReglaIncumplida('DIFERENCIA_SIN_EXPLICAR', 'El peso recibido difiere más de 1 % del enviado. Explica la diferencia.');
+    throw new ReglaIncumplida('DIFERENCIA_SIN_EXPLICAR', 'El peso recibido difiere más de 1 % del enviado. Explica la diferencia.', { campos: { observacion: 'Explica la diferencia de peso.' } });
   }
   return { diferencia };
 }

@@ -54,7 +54,7 @@ describe('viaje', () => {
   it('la organización puede registrar la entrega, y una diferencia grande se explica', async () => {
     const { id } = await enCamino();
     const entregar = (extra: object) => bodega('POST', `/api/embarques/${id}/entrega`, { ocurridoEn: ahora(), kilos: 96, recibidoPor: 'Bodega de Amberes', ...extra });
-    expect((await entregar({})).cuerpo.codigo).toBe('DIFERENCIA_SIN_EXPLICAR');
+    expect((await entregar({})).cuerpo).toMatchObject({ codigo: 'DIFERENCIA_SIN_EXPLICAR', detalles: { campos: { observacion: expect.any(String) } } });
     expect((await campo('POST', `/api/embarques/${id}/entrega`, {})).estado).toBe(403);
     expect((await entregar({ observacion: 'Dos sacos rotos en la descarga' })).estado).toBe(200);
     expect(await embarque(id)).toMatchObject({ estado: 'ENTREGADO', etapa: 'ENTREGA', viaje: { entrega: { gramosRecibidos: 96_000, confirmadaPor: 'ORGANIZACION' } } });

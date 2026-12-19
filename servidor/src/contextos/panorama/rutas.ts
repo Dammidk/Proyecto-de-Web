@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { dinero, campanaDe, DIAS_MAXIMOS_EN_BABA, estaRetenido, etapaDeLote, puede, type Accion, type EtapaLote, type Panorama, type Pendiente } from '@tendal/nucleo';
+import { dinero, campanaDe, DIAS_MAXIMOS_EN_BABA, DIAS_SIN_NOTICIAS, estaRetenido, etapaDeLote, puede, type Accion, type EtapaLote, type Panorama, type Pendiente } from '@tendal/nucleo';
 import { hoy, type Base, type Contexto } from '../../plataforma/base.ts';
 import { enrutador } from '../../plataforma/http.ts';
 import { preciosVigentes } from '../acopio/consultas.ts';
@@ -39,10 +39,20 @@ async function panorama(c: Contexto): Promise<Panorama> {
   const excedidas = fincas.filter((f) => f.cupo.nivel !== 'HOLGADO');
   const conEntregas = fincas.filter((f) => f.habilitacion.estado === 'PENDIENTE' && f.cupo.entregado > 0);
 
+  const viajando = embarques.filter((e) => e.estado === 'DESPACHADO');
+  const noticias = new Map((viajando.length === 0 ? [] : await c.sql<{ id: string; ultima: string }[]>`
+    select embarque_id as id, max(ocurrido_en) as ultima from hitos where embarque_id in ${c.sql(viajando.map((e) => e.id))} group by 1`).map((n) => [n.id, n.ultima]));
+  const enCamino = viajando.map(({ id, codigo, destino, paisDestino, gramos, etapa, despachadoEn }) => ({ id, codigo, destino, paisDestino, gramos, etapa, despachadoEn: despachadoEn!, ultimaNoticia: noticias.get(id)! }));
+  const limiteNoticias = new Date(c.ahora.getTime() - DIAS_SIN_NOTICIAS * 86_400_000).toISOString();
+  const sinNoticias = enCamino.filter((e) => e.ultimaNoticia < limiteNoticias);
+  const porSalir = embarques.filter((e) => e.estado === 'CERRADO');
+
   const ve = (a: Accion) => puede(c.usuario.rol, a);
   // A cada quien lo que puede resolver. Quien audita ve todo.
   const pendientes: (Pendiente & { para: Accion[] })[] = [
     { para: ['embarque.despachar', 'origen.evaluar'], clave: 'RIESGO', cantidad: enRiesgo.length, urgente: true, ruta: '/embarques', titulo: 'Embarques con origen observado', detalle: 'Una de sus fincas dejó de estar habilitada después del cierre.' },
+    { para: ['embarque.despachar'], clave: 'SIN_NOTICIAS', cantidad: sinNoticias.length, urgente: true, ruta: '/embarques', titulo: `Embarques sin noticias hace más de ${DIAS_SIN_NOTICIAS} días`, detalle: 'Pregunta a la naviera y reporta en qué etapa van.' },
+    { para: ['embarque.despachar'], clave: 'POR_SALIR', cantidad: porSalir.length, urgente: false, ruta: '/embarques', titulo: 'Embarques cerrados por despachar', detalle: 'El expediente está listo y la carga sigue en la bodega.' },
     { para: ['origen.editar'], clave: 'FINCAS', cantidad: conEntregas.length, urgente: true, ruta: '/origen?estado=PENDIENTE', titulo: 'Fincas que venden sin estar habilitadas', detalle: 'Su cacao no puede ir a Europa hasta completar los requisitos.' },
     { para: ['bodega.mover', 'origen.evaluar'], clave: 'RETENIDOS', cantidad: retenidos, urgente: false, ruta: '/bodega', titulo: 'Lotes retenidos', detalle: 'Una de sus fincas dejó de estar habilitada. No van a Europa ni se mezclan.' },
     { para: ['origen.editar', 'acopio.recibir'], clave: 'CUPO', cantidad: excedidas.length, urgente: false, ruta: '/origen?cupo=1', titulo: 'Fincas cerca o por encima de su cupo', detalle: 'Entregaron el 80 % o más de lo que pueden producir.' },
@@ -61,9 +71,10 @@ async function panorama(c: Contexto): Promise<Panorama> {
     existencias: { baba: enEtapa('BABA'), porSecar: enEtapa('POR_SECAR'), listoUe: enEtapa('LISTO_UE'), listoNacional: enEtapa('LISTO_NACIONAL'), enEmbarques: activos.reduce((s, e) => s + e.gramos, 0) },
     campanaTotales: {
       ...compras!, pagadoCentavos: ve('ver.compras') ? compras!.pagadoCentavos : null,
-      despachado: embarques.filter((e) => e.estado === 'DESPACHADO' && e.despachadoEn! >= campana.desde).reduce((s, e) => s + e.gramos, 0),
+      despachado: embarques.filter((e) => e.despachadoEn !== null && e.despachadoEn >= campana.desde).reduce((s, e) => s + e.gramos, 0),
     },
     fincas: { habilitadas: cuenta('HABILITADA'), pendientes: cuenta('PENDIENTE'), bloqueadas: cuenta('BLOQUEADA') },
+    enCamino,
     pendientes: pendientes.filter((p) => p.cantidad > 0 && (ve('ver.historial') || p.para.some(ve))).map(({ para: _, ...p }) => p),
   };
 }

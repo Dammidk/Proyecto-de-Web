@@ -224,7 +224,8 @@ El paso a paso está en [operacion.md](operacion.md).
 - **Miles de fincas por organización:** el panorama y las listas cargan todas las fincas. Hará falta paginar.
 - **Historial muy largo:** la verificación lo recorre entero. Puede guardarse un punto de control sellado.
 - **Acopio en zonas sin señal:** una cola local de compras. El identificador generado en la pantalla ya lo permite.
-- **Más de un servidor:** el límite de peticiones se cuenta en la memoria de cada proceso. Habría que compartirlo.
+- **Más de un servidor:** los límites de uso se cuentan en la memoria de cada proceso. Habría que compartirlos
+  ([decisión 0014](decisiones/0014-limites-de-uso.md)).
 
 ## Mantener los diagramas
 

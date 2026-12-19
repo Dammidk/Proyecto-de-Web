@@ -1,10 +1,11 @@
 import { ArrowRight, Check, CircleAlert, CircleCheckBig, Scale } from 'lucide-react';
 import { Link } from 'react-router';
-import { VARIEDADES, type Panorama as DatosPanorama } from '@tendal/nucleo';
+import { ETAPAS_VIAJE, VARIEDADES, type Panorama as DatosPanorama } from '@tendal/nucleo';
 import { useActual, useDatos } from '../api.ts';
-import { cifra, cuantos, dinero, fecha, masa, porciento, toneladas } from '../formato.ts';
-import { BotonEnlace, Datos, Encabezado, Medidor, Vacio, useTitulo } from '../piezas/basicas.tsx';
+import { cifra, cuantos, dinero, fecha, hace, masa, porciento, toneladas } from '../formato.ts';
+import { BotonEnlace, Codigo, Datos, Encabezado, Medidor, Vacio, useTitulo } from '../piezas/basicas.tsx';
 import { GraficoSemanas } from '../piezas/GraficoSemanas.tsx';
+import { BarraViaje } from '../piezas/Viaje.tsx';
 
 export default function Panorama() {
   useTitulo('Panorama');
@@ -53,6 +54,7 @@ function Contenido({ d }: { d: DatosPanorama }) {
   return (
     <div className="panorama">
       <Existencias e={d.existencias} />
+      {d.enCamino.length > 0 && <EnCamino lista={d.enCamino} />}
       <section className="panorama-atender">
         <h2>Qué atender</h2>
         {d.pendientes.length === 0 ? <Vacio icono={<CircleCheckBig aria-hidden />} titulo="Todo al día">No hay nada que requiera atención ahora.</Vacio> : (
@@ -74,7 +76,7 @@ function Contenido({ d }: { d: DatosPanorama }) {
         <h2>En esta campaña</h2>
         <dl className="cuentas">
           <div><dt>Recibido, en grano seco</dt><dd>{toneladas(t.recibidoSeco)}</dd></div>
-          <div><dt>Despachado</dt><dd>{toneladas(t.despachado)}</dd></div>
+          <div><dt>Enviado a compradores</dt><dd>{toneladas(t.despachado)}</dd></div>
           {t.pagadoCentavos !== null && <div><dt>Comprado a productores</dt><dd>{dinero(t.pagadoCentavos)}</dd></div>}
           <div><dt>Compras</dt><dd>{cifra(t.compras)}</dd></div>
         </dl>
@@ -96,6 +98,24 @@ function Contenido({ d }: { d: DatosPanorama }) {
         )}
       </section>}
     </div>
+  );
+}
+
+/** Lo que ya salió de la bodega y todavía no llega a su comprador. */
+function EnCamino({ lista }: { lista: DatosPanorama['enCamino'] }) {
+  return (
+    <section className="en-camino">
+      <div className="seccion-cabeza"><h2>En camino</h2><Link to="/embarques" className="menor">Ver embarques</Link></div>
+      <ul>
+        {lista.map((e) => (
+          <li key={e.id}>
+            <div><Codigo a={`/embarques/${e.id}`}>{e.codigo}</Codigo><strong>{masa(e.gramos)} a {e.paisDestino}</strong></div>
+            <BarraViaje destino={e.destino} etapa={e.etapa} compacta />
+            <p className="menor suave">{e.etapa && ETAPAS_VIAJE[e.etapa]}. Última noticia {hace(e.ultimaNoticia)}.</p>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

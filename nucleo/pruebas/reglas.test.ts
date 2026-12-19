@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   aGramos, areaHectareas, campanaDe, canonico, cedulaValida, clasificar, completarCedula, comprobarMezcla,
-  cupoDeFinca, evaluarCupo, evaluarFinca, extraer, geojsonEuropeo, hectareasComunes, humedadConjunta,
-  identificacionValida, liquidar, mezclar, normalizar, pesoTotal, POLITICA_INICIAL, puede, puedePasar,
-  repartir, revisarEmbarque, revisarTrazado, secar,
+  cupoDeFinca, etapaDeLote, evaluarCupo, evaluarFinca, extraer, geojsonEuropeo, hectareasComunes, humedadConjunta,
+  identificacionValida, LIMITES_POR_GRADO, liquidar, mezclar, normalizar, pesoTotal, POLITICA_INICIAL, puede, puedePasar,
+  repartir, revisarConteo, revisarEmbarque, revisarTrazado, secar,
   type AnalisisCalidad, type DatosFinca, type DatosRevision, type GeometriaPoligono, type Posicion,
 } from '../src/index.ts';
 
@@ -69,13 +69,19 @@ describe('geometría de la finca', () => {
 });
 
 describe('calidad NTE INEN 176', () => {
-  const grano: AnalisisCalidad = { humedad: 7, fermentados: 80, violetas: 12, pizarrosos: 6, mohosos: 1, defectuosos: 0.5, materialExtrano: 0.5, infestado: false };
+  const grano: AnalisisCalidad = { humedad: 7, fermentados: 80, violetas: 13, pizarrosos: 6, mohosos: 1, defectuosos: 0.5, materialExtrano: 0.5, infestado: false };
   it('asigna el grado por el peor de sus valores', () => {
     expect(clasificar(grano).grado).toBe(1);
     expect(clasificar({ ...grano, mohosos: 2 })).toEqual({ grado: 2, limitantes: ['mohosos 2 % (máximo 1 %)'] });
     expect(clasificar({ ...grano, fermentados: 55, violetas: 25 }).grado).toBe(3);
     expect(clasificar({ ...grano, fermentados: 40 }).grado).toBeNull();
     expect(clasificar({ ...grano, infestado: true }).grado).toBeNull();
+  });
+  it('exige contar los cien granos', () => {
+    expect(revisarConteo(grano)).toBeNull();
+    expect(revisarConteo({ ...grano, fermentados: 75 })).toContain('suma 95');
+    expect(revisarConteo({ ...grano, fermentados: 81 })).toContain('suma 101');
+    for (const l of Object.values(LIMITES_POR_GRADO)) expect(l.fermentados + l.violetas + l.pizarrosos + l.mohosos).toBe(100);
   });
 });
 
@@ -149,10 +155,19 @@ describe('lotes', () => {
   });
   it('no entrega más de lo que hay', () => expect(() => extraer(lote, 100_002)).toThrow(regla('SALDO_INSUFICIENTE')));
   it('impide mezclar destinos o estados distintos', () => {
-    const l = { codigo: 'L-1', estado: 'SECO' as const, destino: 'UE' as const, gramos: 1, humedad: 7 };
+    const l = { codigo: 'L-1', estado: 'SECO' as const, destino: 'UE' as const, humedad: 7, fincasSinHabilitar: 0 };
     expect(() => comprobarMezcla([l, { ...l, codigo: 'L-2', destino: 'NACIONAL' }])).toThrow(regla('MEZCLA_DESTINOS'));
     expect(() => comprobarMezcla([l, { ...l, estado: 'BABA' }])).toThrow(regla('MEZCLA_ESTADOS'));
     expect(() => comprobarMezcla([l])).toThrow(regla('MEZCLA_INCOMPLETA'));
+    expect(() => comprobarMezcla([l, { ...l, codigo: 'L-2' }])).not.toThrow();
+  });
+  it('retiene el lote europeo cuando una de sus fincas pierde la habilitación', () => {
+    const l = { codigo: 'L-1', estado: 'SECO' as const, destino: 'UE' as const, humedad: 7, fincasSinHabilitar: 0 };
+    const retenido = { ...l, codigo: 'L-2', fincasSinHabilitar: 1 };
+    expect(() => comprobarMezcla([l, retenido])).toThrow(regla('MEZCLA_RETENIDA'));
+    expect([l, retenido, { ...l, humedad: 7.1 }, { ...l, humedad: null }, { ...l, estado: 'BABA' as const }].map(etapaDeLote)).toEqual(['LISTO_UE', 'LISTO_NACIONAL', 'POR_SECAR', 'POR_SECAR', 'BABA']);
+    // En mercado nacional la habilitación no limita las mezclas.
+    expect(() => comprobarMezcla([{ ...retenido, destino: 'NACIONAL' }, { ...l, destino: 'NACIONAL' }])).not.toThrow();
   });
   it('pondera la humedad por peso', () => {
     expect(humedadConjunta([{ gramos: 300, humedad: 6 }, { gramos: 100, humedad: 8 }])).toBe(6.5);

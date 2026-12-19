@@ -1,6 +1,7 @@
 import { HUMEDAD_MAXIMA } from './calidad.ts';
 import { ReglaIncumplida } from './errores.ts';
-import { aKilos, repartir, type Gramos } from './masa.ts';
+import { kg } from './formato.ts';
+import { repartir, type Gramos } from './masa.ts';
 import type { EstadoGrano, PoliticaCompra } from './precio.ts';
 
 /** Gramos que aporta cada recepción a un lote. Es la respuesta a "¿de quién es este cacao?". */
@@ -8,8 +9,6 @@ export type Composicion = ReadonlyMap<string, Gramos>;
 export type Destino = 'UE' | 'NACIONAL';
 
 export const pesoTotal = (c: Composicion): Gramos => [...c.values()].reduce((a, b) => a + b, 0);
-
-const kg = (g: Gramos) => `${aKilos(g).toLocaleString('es-EC', { maximumFractionDigits: 1 })} kg`;
 
 /** Saca una parte del lote. Al ser grano mezclado, cada origen aporta en proporción a su presencia. */
 export function extraer(lote: Composicion, gramos: Gramos): { sale: Map<string, Gramos>; queda: Map<string, Gramos> } {
@@ -34,7 +33,22 @@ export function mezclar(lotes: readonly Composicion[]): Map<string, Gramos> {
   return total;
 }
 
-export type DatosMezcla = { codigo: string; estado: EstadoGrano; destino: Destino; gramos: Gramos; humedad: number | null };
+/** Pasados estos días en baba, el grano se sobrefermenta. */
+export const DIAS_MAXIMOS_EN_BABA = 8;
+
+export type EtapaLote = 'BABA' | 'POR_SECAR' | 'LISTO_UE' | 'LISTO_NACIONAL';
+export type SituacionLote = { estado: EstadoGrano; destino: Destino; humedad: number | null; fincasSinHabilitar: number };
+
+/** Un lote europeo con una finca que perdió la habilitación queda retenido: no se exporta ni se junta con otros. */
+export const estaRetenido = (l: Pick<SituacionLote, 'destino' | 'fincasSinHabilitar'>) => l.destino === 'UE' && l.fincasSinHabilitar > 0;
+
+export function etapaDeLote(l: SituacionLote): EtapaLote {
+  if (l.estado === 'BABA') return 'BABA';
+  if (l.humedad === null || l.humedad > HUMEDAD_MAXIMA) return 'POR_SECAR';
+  return l.destino === 'UE' && !estaRetenido(l) ? 'LISTO_UE' : 'LISTO_NACIONAL';
+}
+
+export type DatosMezcla = SituacionLote & { codigo: string };
 
 /**
  * Comprueba que unos lotes se puedan juntar. El reglamento europeo no acepta el balance de masas
@@ -49,6 +63,11 @@ export function comprobarMezcla(lotes: readonly DatosMezcla[]): void {
     const nacionales = lotes.filter((l) => l.destino === 'NACIONAL').map((l) => l.codigo).join(', ');
     throw new ReglaIncumplida('MEZCLA_DESTINOS',
       `Mezclar con ${nacionales} dejaría todo el cacao fuera de la Unión Europea. Si es lo que quieres, pasa primero los demás lotes a mercado nacional.`);
+  }
+  const retenidos = lotes.filter(estaRetenido).map((l) => l.codigo);
+  if (retenidos.length > 0) {
+    throw new ReglaIncumplida('MEZCLA_RETENIDA',
+      `${retenidos.join(', ')} tiene cacao de una finca que dejó de estar habilitada. Mezclarlo dejaría también a los demás fuera de la Unión Europea.`);
   }
 }
 

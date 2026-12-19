@@ -5,6 +5,7 @@ export * from './cupo.ts';
 export * from './embarque.ts';
 export * from './errores.ts';
 export * from './expediente.ts';
+export * from './formato.ts';
 export * from './geometria.ts';
 export * from './habilitacion.ts';
 export * from './identidad.ts';

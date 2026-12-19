@@ -60,9 +60,8 @@ export function clasificar(a: AnalisisCalidad): Clasificacion {
   return { grado: null, limitantes };
 }
 
+/** Cada grano cortado cae en una sola clase: por eso los límites de cada grado suman 100 en la norma. */
 export function revisarConteo(a: Pick<AnalisisCalidad, 'fermentados' | 'violetas' | 'pizarrosos' | 'mohosos'>): string | null {
   const suma = a.fermentados + a.violetas + a.pizarrosos + a.mohosos;
-  return suma > GRANOS_PRUEBA_DE_CORTE
-    ? `La prueba de corte suma ${suma} granos y debe ser sobre ${GRANOS_PRUEBA_DE_CORTE}.`
-    : null;
+  return Math.abs(suma - GRANOS_PRUEBA_DE_CORTE) < 0.001 ? null : `La prueba de corte suma ${suma} granos y debe ser sobre ${GRANOS_PRUEBA_DE_CORTE}.`;
 }

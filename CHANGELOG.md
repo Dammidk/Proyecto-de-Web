@@ -17,7 +17,9 @@ que no reutiliza el código ni los datos del anterior. Las razones están en la
 - **Rastreo público:** una guía con dígito de comprobación para embarques y recibos, con mapa de la ruta y posición
   estimada.
 - **Acceso:** seis roles con tareas incompatibles separadas, contraseñas temporales que vencen, pausa por intentos, código
-  del teléfono con respaldos, sesiones visibles, fecha de salida y registro de ingresos.
+  del teléfono opcional con respaldos, sesiones visibles, fecha de salida y registro de ingresos.
+- **Límites de uso:** por dirección de internet y por persona, con aviso de cuánto esperar, y tiempo máximo por petición y
+  por consulta.
 - Rastreo interno en ambos sentidos, historial encadenado y puesta en marcha guiada.
 - Documentación de casos de uso, arquitectura, decisiones, seguridad y diseño, con pruebas que impiden que se separe del
   código.

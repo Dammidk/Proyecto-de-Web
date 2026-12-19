@@ -33,8 +33,8 @@ Seis roles con cuenta propia, cada uno con su límite: **Gerencia**, **Técnico 
 despacho**, y **Consulta y auditoría**. Quien pesa el cacao no lo paga, y quien arma la carga no la sella. El comprador y
 el productor participan sin cuenta, con una guía.
 
-El acceso usa contraseñas temporales que vencen, pausa por intentos fallidos, código del teléfono, sesiones que se
-pueden cerrar y fecha de salida para quien está de paso. El detalle está en [docs/seguridad.md](docs/seguridad.md).
+El acceso usa contraseñas temporales que vencen, pausa por intentos fallidos, límites de uso por dirección y por
+persona, sesiones que se pueden cerrar, código del teléfono opcional y fecha de salida para quien está de paso. El detalle está en [docs/seguridad.md](docs/seguridad.md).
 
 ## Cómo se ve
 

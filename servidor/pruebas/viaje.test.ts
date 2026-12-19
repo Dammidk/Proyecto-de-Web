@@ -66,6 +66,18 @@ describe('viaje', () => {
     const { enCamino: lista } = (await bodega<Panorama>('GET', '/api/panorama')).cuerpo;
     expect(lista.find((e) => e.id === id)).toMatchObject({ etapa: 'SALIDA', gramos: 100_000, paisDestino: 'Bélgica' });
   });
+  it('a los 25 días sin noticias pide averiguar', async () => {
+    const pendiente = async () => (await bodega<Panorama>('GET', '/api/panorama')).cuerpo.pendientes.find((p) => p.clave === 'SIN_NOTICIAS');
+    const { id } = await enCamino();
+    expect(await pendiente()).toBeUndefined();
+    // La base no deja cambiar un hito: para adelantar el tiempo hay que saltarse esa protección.
+    await base.begin(async (sql) => {
+      await sql`alter table hitos disable trigger hitos_inmutables`;
+      await sql`update hitos set ocurrido_en = now() - interval '26 days' where embarque_id = ${id}`;
+      await sql`alter table hitos enable trigger hitos_inmutables`;
+    });
+    expect(await pendiente()).toMatchObject({ cantidad: 1, urgente: true });
+  });
 });
 
 describe('confirmación del comprador', () => {

@@ -96,7 +96,7 @@ Si nadie de Gerencia puede entrar:
 docker compose exec tendal node servidor/src/contextos/acceso/rescatar.ts correo@ejemplo.ec
 ```
 
-Entrega una contraseña temporal que vence a las 72 horas, quita el segundo factor, cierra las sesiones de esa persona y lo
+Entrega una contraseña temporal que vence a las 72 horas, quita el código del teléfono, cierra las sesiones de esa persona y lo
 deja anotado en el historial.
 
 ## Problemas frecuentes
@@ -104,7 +104,9 @@ deja anotado en el historial.
 | Qué pasa | Por qué | Qué hacer |
 |---|---|---|
 | Entras y vuelve a pedir la contraseña | El sitio se abrió sin HTTPS | Usa `https://` o revisa el certificado |
-| «Demasiados intentos» a todo el equipo a la vez | `PROXIES_DE_CONFIANZA` no coincide con los proxies reales | Ajústalo |
+| «Son demasiados intentos seguidos» a todo el equipo a la vez | `PROXIES_DE_CONFIANZA` no coincide con los proxies reales, y todos parecen la misma dirección | Ajústalo |
+| «límite alcanzado» muchas veces en el registro del servidor, con la misma `ip` | Alguien está probando contraseñas o recorriendo direcciones | Los límites ya lo frenan. Si insiste, bloquea esa dirección en el proxy |
+| Nadie puede entrar desde la oficina por errores repetidos | Treinta contraseñas equivocadas en una hora | Espera lo que dice el aviso, entra desde otra red o reinicia `tendal`, que olvida la cuenta |
 | El contenedor se reinicia y habla de la contraseña | Cambió la variable, pero no la base | Restaura la anterior o cámbiala con `alter role` |
 | «Configuración inválida: en producción define CLAVE_DE_CIFRADO» | Falta la variable | Genérala y despliega otra vez |
 | «Tu teléfono dejó de estar vinculado» | Cambió `CLAVE_DE_CIFRADO` | Restaura la anterior, o entra con un código de respaldo y activa el teléfono de nuevo |

@@ -1,0 +1,27 @@
+{
+  "name": "tendal",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Trazabilidad de cacao desde la finca hasta el embarque",
+  "type": "module",
+  "workspaces": [
+    "nucleo",
+    "servidor",
+    "web"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "bd": "node scripts/base-local.mjs",
+    "migrar": "npm run migrar -w servidor",
+    "demo": "npm run demo -w servidor",
+    "dev": "node scripts/desarrollo.mjs",
+    "tipos": "npm run tipos --workspaces --if-present",
+    "pruebas": "npm run pruebas -w nucleo && npm run pruebas -w servidor",
+    "construir": "npm run construir -w web && npm run construir -w servidor"
+  },
+  "devDependencies": {
+    "embedded-postgres": "^17.12.0-beta.19"
+  }
+}

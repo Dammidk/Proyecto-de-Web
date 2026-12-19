@@ -3,12 +3,15 @@
 **/.env
 !.env.example
 
-# Dependencias y compilados
+# Dependencias, compilados y base de datos local
 node_modules/
 dist/
+.datos/
+coverage/
 
-# Archivos subidos por los usuarios (comprobantes)
-Backend/uploads/
+# Restos locales de la versión anterior (viven en la rama archivo/transporte-de-carga)
+/Backend/
+/Frontend/
 
 # Sistema operativo y editores
 .DS_Store

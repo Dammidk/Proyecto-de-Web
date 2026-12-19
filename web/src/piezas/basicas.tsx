@@ -1,4 +1,4 @@
-import { AlertTriangle, Ban, Check, CircleDashed, Info, Lock, TriangleAlert } from 'lucide-react';
+import { AlertTriangle, Ban, Check, CircleDashed, Info, Lock, Ship, TriangleAlert } from 'lucide-react';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { useEffect } from 'react';
 import { Link, useNavigate, type LinkProps } from 'react-router';
@@ -19,8 +19,8 @@ export function Codigo({ children, a }: { children: string; a?: string }) {
   return a ? <Link to={a} className="codigo" onClick={(e) => e.stopPropagation()}>{children}</Link> : <span className="codigo">{children}</span>;
 }
 
-export type Tono = 'verde' | 'ambar' | 'rojo' | 'neutro';
-const ICONOS = { verde: Check, ambar: TriangleAlert, rojo: Ban, neutro: CircleDashed };
+export type Tono = 'verde' | 'ambar' | 'rojo' | 'neutro' | 'viaje';
+const ICONOS = { verde: Check, ambar: TriangleAlert, rojo: Ban, neutro: CircleDashed, viaje: Ship };
 export function Sello({ tono, children, relleno }: { tono: Tono; children: ReactNode; relleno?: boolean }) {
   const Icono = ICONOS[tono];
   return <span className={`sello sello-${tono}${relleno ? ' sello-relleno' : ''}`}><Icono aria-hidden strokeWidth={2.4} />{children}</span>;
@@ -29,7 +29,7 @@ export function Sello({ tono, children, relleno }: { tono: Tono; children: React
 export const TONO_FINCA: Record<EstadoFinca, Tono> = { HABILITADA: 'verde', PENDIENTE: 'ambar', BLOQUEADA: 'rojo' };
 export const NOMBRE_FINCA: Record<EstadoFinca, string> = { HABILITADA: 'Habilitada', PENDIENTE: 'Le faltan requisitos', BLOQUEADA: 'Bloqueada' };
 export const SelloFinca = ({ estado, relleno }: { estado: EstadoFinca; relleno?: boolean }) => <Sello tono={TONO_FINCA[estado]} {...(relleno ? { relleno } : {})}>{NOMBRE_FINCA[estado]}</Sello>;
-const EMBARQUE: Record<EstadoEmbarque, [Tono, string]> = { BORRADOR: ['neutro', 'En preparación'], CERRADO: ['verde', 'Cerrado'], DESPACHADO: ['verde', 'Despachado'], ANULADO: ['rojo', 'Anulado'] };
+const EMBARQUE: Record<EstadoEmbarque, [Tono, string]> = { BORRADOR: ['neutro', 'En preparación'], CERRADO: ['verde', 'Cerrado'], DESPACHADO: ['viaje', 'En camino'], ENTREGADO: ['verde', 'Entregado'], ANULADO: ['rojo', 'Anulado'] };
 export const SelloEmbarque = ({ estado, relleno }: { estado: EstadoEmbarque; relleno?: boolean }) => <Sello tono={EMBARQUE[estado][0]} {...(relleno ? { relleno } : {})}>{EMBARQUE[estado][1]}</Sello>;
 const PAGO: Record<EstadoPago, [Tono, string]> = { PENDIENTE: ['ambar', 'Por pagar'], PAGADA: ['verde', 'Pagada'], ANULADA: ['rojo', 'Anulada'] };
 export const SelloPago = ({ estado, relleno }: { estado: EstadoPago; relleno?: boolean }) => <Sello tono={PAGO[estado][0]} {...(relleno ? { relleno } : {})}>{PAGO[estado][1]}</Sello>;

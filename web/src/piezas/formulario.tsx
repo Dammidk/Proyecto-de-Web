@@ -47,7 +47,7 @@ const atributos = (id: string, p: Comun) => ({
 });
 
 export function CampoTexto({ tipo = 'text', sufijo, numerico, autoComplete, placeholder, maxLength, max, min, ...p }: Comun & {
-  tipo?: 'text' | 'email' | 'password' | 'tel' | 'date' | 'search'; sufijo?: string; numerico?: boolean; autoComplete?: string; placeholder?: string; maxLength?: number; max?: string; min?: string;
+  tipo?: 'text' | 'email' | 'password' | 'tel' | 'date' | 'datetime-local' | 'search'; sufijo?: string; numerico?: boolean; autoComplete?: string; placeholder?: string; maxLength?: number; max?: string; min?: string;
 }) {
   const id = useId();
   const [visible, setVisible] = useState(false);

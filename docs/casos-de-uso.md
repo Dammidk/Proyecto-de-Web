@@ -128,7 +128,7 @@ Si el código se pierde o se agotan sus intentos, se genera otro y el anterior d
 
 | Si… | entonces |
 |---|---|
-| la persona pierde el teléfono | Gerencia quita su segundo factor, después de comprobar quién es |
+| la persona pierde el teléfono | Gerencia quita el código de su teléfono, después de comprobar quién es |
 | hay intentos que no reconoce | Gerencia ve cuándo y desde dónde, y cierra sus sesiones |
 | la persona se va | se quita el acceso y sus registros permanecen |
 | Gerencia intenta quitarse a sí misma | no puede: la organización quedaría sin nadie al frente |

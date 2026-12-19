@@ -8,9 +8,9 @@ una guía.
 
 1. Entra con tu correo y la contraseña temporal que te dio Gerencia. Vence a las 72 horas.
 2. Pon la tuya. Una frase corta funciona mejor que una palabra con símbolos.
-3. En tu nombre, arriba a la derecha, abre **Mi cuenta** y activa el **código del teléfono**. Sirve cualquier aplicación de
-   autenticación: escanea el QR y escribe los seis números.
-4. Guarda los **diez códigos de respaldo** en papel. Cada uno te deja entrar una vez si pierdes el teléfono.
+3. **Opcional.** En tu nombre, arriba a la derecha, abre **Mi cuenta** y activa el **código del teléfono**. Es como el de la
+   banca por internet: además de la contraseña, escribes seis números. Sirve cualquier aplicación de autenticación. Si lo
+   activas, guarda en papel los **diez códigos de respaldo**: cada uno te deja entrar una vez si pierdes el teléfono.
 
 En **Mi cuenta** ves también dónde tienes sesiones abiertas y los últimos intentos de entrar. Si hay algo que no reconoces,
 ciérralo, cambia la contraseña y avisa a Gerencia.
@@ -18,6 +18,7 @@ ciérralo, cambia la contraseña y avisa a Gerencia.
 | Si aparece | Significa |
 |---|---|
 | El correo o la contraseña no coinciden | Revísalos. A los cinco intentos la cuenta descansa 15 minutos |
+| Son demasiados intentos seguidos | El aviso dice cuánto esperar. Lo que ya guardaste está a salvo |
 | Tu contraseña temporal venció | Pide otra a Gerencia |
 | Tu acceso terminó en la fecha acordada | Gerencia puede ampliarla |
 
@@ -32,13 +33,13 @@ El Panorama muestra los pasos hasta la primera compra.
 3. **Ajustes → Equipo → Dar acceso.** Elige el rol: cada uno explica para quién es y qué no puede hacer. Si es alguien de
    paso, como un auditor, pon la **fecha de salida**. El sistema entrega una contraseña temporal, que se muestra una sola
    vez: compártela en persona.
-4. **Ajustes → Equipo → Segundo factor.** Decide si el código del teléfono es opcional, obligatorio para Gerencia o para
-   todos. Activa primero el tuyo.
+4. **Ajustes → Equipo → Código del teléfono.** Viene como opcional y puede quedarse así. Si quieres exigirlo a Gerencia o a
+   todos, activa primero el tuyo.
 
 Cada día, **Qué atender** reúne lo pendiente, con lo urgente en rojo.
 
 Desde **Equipo**, al abrir a una persona, ves sus ingresos y lo último que hizo, y puedes darle otra contraseña, quitarle la
-pausa, cerrar sus sesiones o quitarle el segundo factor. Esto último, solo después de comprobar que es ella. Cuando
+pausa, cerrar sus sesiones o quitarle el código del teléfono. Esto último, solo después de comprobar que es ella. Cuando
 alguien se va, quita su acceso: se corta en el acto y sus registros permanecen.
 
 ## Campo: registrar una finca

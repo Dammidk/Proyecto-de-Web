@@ -7,7 +7,7 @@ import {
 import { moneda, porcentaje } from '../utils/formato';
 
 const COLORES = {
-    ingresos: '#274f87',
+    ingresos: '#245850',
     costos: '#b8851d',
     texto: '#52514e',
     tenue: '#8a8984',

@@ -3,7 +3,10 @@ import multer from 'multer';
 import path from 'path';
 import crypto from 'crypto';
 import fs from 'fs';
+import { RequestHandler } from 'express';
 import { storageService } from '../services/storage.service';
+import { AppError } from '../utils/errors';
+import { detectarTipoArchivo } from '../utils/tipoArchivo';
 
 // Almacenamiento en disco con streaming directo (cero saturación de memoria RAM)
 const storage = multer.diskStorage({
@@ -55,12 +58,12 @@ const fileFilter = (
     if (Object.hasOwn(EXTENSIONES_PERMITIDAS, file.mimetype)) {
         cb(null, true);
     } else {
-        cb(new Error('Tipo de archivo no permitido. Solo se aceptan imágenes (JPEG, PNG, GIF, WebP) o facturas en PDF.'));
+        cb(new AppError('Tipo de archivo no permitido. Adjunte una imagen JPEG, PNG, GIF, WebP o un PDF.', 415));
     }
 };
 
 // Instancia configurada de Multer
-export const upload = multer({
+const upload = multer({
     storage,
     fileFilter,
     limits: {
@@ -68,4 +71,16 @@ export const upload = multer({
     },
 });
 
-export default upload;
+export const subirComprobante: RequestHandler[] = [
+    upload.single('comprobante'),
+    (req, _res, next) => {
+        const archivo = req.file;
+        if (!archivo) return next();
+        detectarTipoArchivo(archivo.path).then(mime => {
+            if (mime !== archivo.mimetype) {
+                return next(new AppError('El contenido no coincide con un comprobante válido. Adjunte una imagen o un PDF.', 415));
+            }
+            next();
+        }, next);
+    },
+];

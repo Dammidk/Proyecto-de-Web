@@ -1,77 +1,97 @@
+name: fleetmaster-local
+
+x-backend-image: &backend-image
+  image: ${COMPOSE_PROJECT_NAME}-backend:local
+  pull_policy: never
+
+x-database-env: &database-env
+  POSTGRES_USER: ${POSTGRES_USER:-postgres}
+  POSTGRES_DB: ${POSTGRES_DB:-transporte_db}
+
 services:
-  # ==========================================
-  # Base de Datos: PostgreSQL 17 Alpine
-  # ==========================================
+  secrets:
+    <<: *backend-image
+    command: ["node", "dist/prisma/bootstrap-local.js", "--init-secrets"]
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+      JWT_SECRET: ${JWT_SECRET:-}
+    volumes:
+      - local_secrets:/app/local-secrets
+
   db:
     image: postgres:17-alpine
-    container_name: transporte-db
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      POSTGRES_DB: ${POSTGRES_DB:-transporte_db}
+      <<: *database-env
+      POSTGRES_PASSWORD_FILE: /run/local-secrets/db-password
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - local_secrets:/run/local-secrets:ro
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-    networks:
-      - transporte-network
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+      start_period: 10s
 
-  # ==========================================
-  # Backend: Node.js 22 + Express + Prisma ORM
-  # ==========================================
-  backend:
-    build:
-      context: ./Backend
-      dockerfile: Dockerfile
-    container_name: transporte-backend
-    restart: unless-stopped
-    environment:
-      NODE_ENV: production
-      PORT: 3001
-      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-transporte_db}?schema=public
-      # Obligatorio: el backend no arranca en producción sin un secreto de al menos 32 caracteres
-      JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET en el archivo .env}
-      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-12h}
-      # Orígenes permitidos para CORS (el frontend se sirve por el mismo dominio vía Nginx)
-      CORS_ORIGINS: ${CORS_ORIGINS:-}
-      UPLOAD_DIR: /app/uploads
+  bootstrap:
+    <<: *backend-image
+    entrypoint: ["/bin/sh", "/app/docker/local-entrypoint.sh"]
+    command: ["sh", "-ec", "prisma migrate deploy && exec node dist/prisma/bootstrap-local.js"]
+    environment: *database-env
     volumes:
-      - uploads_data:/app/uploads
+      - local_secrets:/app/local-secrets:ro
     depends_on:
       db:
         condition: service_healthy
-    networks:
-      - transporte-network
 
-  # ==========================================
-  # Frontend: React 19 + Vite + Tailwind + Nginx
-  # ==========================================
+  backend:
+    <<: *backend-image
+    build:
+      context: ./Backend
+    entrypoint: ["/bin/sh", "/app/docker/local-entrypoint.sh"]
+    command: ["node", "dist/src/index.js"]
+    restart: unless-stopped
+    environment:
+      <<: *database-env
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-12h}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+    volumes:
+      - uploads_data:/app/uploads
+      - local_secrets:/app/local-secrets:ro
+    depends_on:
+      bootstrap:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
   frontend:
     build:
       context: ./Frontend
-      dockerfile: Dockerfile
+      target: local
       args:
-        VITE_API_URL: /api
-    container_name: transporte-frontend
+        VITE_DEMO_LOCAL: "true"
     restart: unless-stopped
     ports:
-      - "5173:80"
+      - "127.0.0.1:${WEB_PORT:-5173}:8080"
     depends_on:
-      - backend
-    networks:
-      - transporte-network
-      - dokploy-network
-
-networks:
-  transporte-network:
-    driver: bridge
-  dokploy-network:
-    external: true
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO /dev/null http://127.0.0.1:8080/ && wget -qO /dev/null http://127.0.0.1:8080/api/health"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+      start_period: 5s
 
 volumes:
   postgres_data:
   uploads_data:
+  local_secrets:

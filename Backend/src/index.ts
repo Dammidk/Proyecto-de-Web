@@ -25,8 +25,9 @@ import neumaticoRoutes from './routes/neumatico.routes';
 import facturaRoutes from './routes/factura.routes';
 import repuestoRoutes from './routes/repuesto.routes';
 import empresaRoutes from './routes/empresa.routes';
-import { storageService } from './services/storage.service';
+import comprobanteRoutes from './routes/comprobante.routes';
 import { manejadorErrores, rutaNoEncontrada } from './middlewares/error.middleware';
+import { registrarPeticion } from './middlewares/request-logger';
 import prisma from './config/database';
 
 const app = express();
@@ -35,29 +36,21 @@ const app = express();
 app.set('trust proxy', 1);
 
 // Cabeceras de seguridad HTTP. Se permite cargar comprobantes desde otro origen (frontend en dev)
-app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+app.use(registrarPeticion);
+app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-origin' } }));
 
 // CORS: en producción solo los orígenes configurados; en desarrollo, cualquiera
 app.use(cors({
-    origin: env.corsOrigins.length > 0 ? env.corsOrigins : true,
+    origin: (origin, permitir) => permitir(null, Boolean(origin &&
+        (env.corsOrigins.includes(origin) || (!env.esProduccion && env.corsOrigins.length === 0)))),
+    exposedHeaders: ['X-Request-Id'],
 }));
 
 app.use(express.json({ limit: '1mb' }));
 
-// Servir archivos estáticos (comprobantes, vouchers y facturas en VPS)
-app.use('/uploads', express.static(storageService.getUploadsDir(), {
-    maxAge: '30d',
-    etag: true,
-    immutable: true,
-}));
-
-// Middleware para logging de peticiones (en español)
-if (!env.esTest) {
-    app.use((req, res, next) => {
-        console.log(`[${new Date().toLocaleString('es-EC')}] ${req.method} ${req.path}`);
-        next();
-    });
-}
+// Compatibilidad con las URLs ya guardadas. Ambas rutas verifican el permiso.
+app.use('/uploads', comprobanteRoutes);
+app.use('/api/comprobantes', comprobanteRoutes);
 
 // Rutas de la API
 app.use('/api/auth', authRoutes);

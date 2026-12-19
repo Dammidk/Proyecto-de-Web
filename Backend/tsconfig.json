@@ -17,6 +17,7 @@
     },
     "include": [
         "src/**/*",
+        "prisma/bootstrap-local.ts",
         "prisma/seed.ts",
         "prisma/seed_enterprise.ts"
     ],

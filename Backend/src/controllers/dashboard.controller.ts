@@ -7,8 +7,8 @@ export const obtenerResumen = async (req: Request, res: Response): Promise<void>
     try {
         const resumen = await dashboardService.obtenerResumen();
         res.json({ resumen });
-    } catch (error: any) {
-        console.error('[ERROR DASHBOARD]', error);
+    } catch {
+        console.error(JSON.stringify({ event: 'dashboard.summary.error', request_id: res.get('X-Request-Id') }));
         res.status(500).json({ error: 'Error al obtener resumen del dashboard' });
     }
 };

@@ -7,6 +7,7 @@ import { PageHeader, Kpi, Panel, Modal, Cargando, EstadoVacio } from '../compone
 import ConfirmModal from '../components/ConfirmModal';
 import { useAuth } from '../context/AuthContext';
 import { moneda, numero, fecha, fechaHora } from '../utils/formato';
+import { useAccionOperativa } from '../utils/useAccionOperativa';
 
 const ETIQUETA_ESTADO: Record<string, string> = { PENDIENTE: 'Pendiente', PAGADA_PARCIAL: 'Pago parcial', PAGADA: 'Pagada', ANULADA: 'Anulada' };
 const CLASE_ESTADO: Record<string, string> = { PENDIENTE: 'badge-info', PAGADA_PARCIAL: 'badge-warning', PAGADA: 'badge-success', ANULADA: 'badge-neutral' };
@@ -23,7 +24,6 @@ export default function CuentasPorCobrar() {
     const [filtroEstado, setFiltroEstado] = useState('');
     const [filtroCliente, setFiltroCliente] = useState('');
     const [expandida, setExpandida] = useState<number | null>(null);
-    const [guardando, setGuardando] = useState(false);
 
     const [cobrando, setCobrando] = useState<any>(null);
     const [formCobro, setFormCobro] = useState({ monto: '', metodoPago: 'TRANSFERENCIA', referencia: '', observaciones: '' });
@@ -56,18 +56,10 @@ export default function CuentasPorCobrar() {
         })();
     }, [cargar]);
 
-    const ejecutar = async (accion: () => Promise<unknown>, exito: string, cerrar: () => void) => {
-        setGuardando(true);
-        try {
-            await accion();
-            toast.success(exito);
-            cerrar();
-            await cargar();
-        } catch (e) {
-            toast.error(mensajeError(e));
-        } finally {
-            setGuardando(false);
-        }
+    const { ejecutar, guardando } = useAccionOperativa(cargar);
+    const abrirEmision = () => {
+        setFormNueva({ clienteId: clientes[0] ? String(clientes[0].id) : '', viajeId: '', numeroFactura: '', subtotal: '', ivaPorcentaje: '15', diasCredito: '30', observaciones: '' });
+        setEmitiendo(true);
     };
 
     const visibles = useMemo(() => facturas.filter(f =>
@@ -100,10 +92,7 @@ export default function CuentasPorCobrar() {
                     <button
                         id="cxc-emitir"
                         className="btn btn-primary"
-                        onClick={() => {
-                            setFormNueva({ clienteId: clientes[0] ? String(clientes[0].id) : '', viajeId: '', numeroFactura: '', subtotal: '', ivaPorcentaje: '15', diasCredito: '30', observaciones: '' });
-                            setEmitiendo(true);
-                        }}
+                        onClick={abrirEmision}
                     >
                         <Plus /> Emitir factura
                     </button>
@@ -179,7 +168,13 @@ export default function CuentasPorCobrar() {
                     </select>
                 </div>
             }>
-                {visibles.length === 0 ? <EstadoVacio titulo="No hay facturas para los filtros seleccionados" /> : (
+                {visibles.length === 0 ? (
+                    filtroEstado || filtroCliente
+                        ? <EstadoVacio titulo="Ninguna factura coincide" texto="Quita los filtros para volver a toda la cartera."
+                            accion={<button type="button" className="btn btn-secondary" onClick={() => { setFiltroEstado(''); setFiltroCliente(''); }}>Limpiar filtros</button>} />
+                        : <EstadoVacio titulo="Todavía no hay facturas" texto={isAdmin ? 'Emite una factura para registrar el primer saldo por cobrar.' : 'Las facturas emitidas aparecerán aquí.'}
+                            accion={isAdmin && <button type="button" className="btn btn-primary" onClick={abrirEmision}>Emitir primera factura</button>} />
+                ) : (
                     <div className="overflow-x-auto">
                         <table className="table">
                             <thead>
@@ -208,7 +203,7 @@ export default function CuentasPorCobrar() {
                                             </td>
                                             <td className="num">{moneda(f.total)}</td>
                                             <td className="num">{moneda(f.saldoPendiente)}</td>
-                                            <td><span className={`badge ${CLASE_ESTADO[f.estado]}`}>{ETIQUETA_ESTADO[f.estado]}</span></td>
+                                            <td><span className={`badge badge-estado ${CLASE_ESTADO[f.estado]}`}>{ETIQUETA_ESTADO[f.estado]}</span></td>
                                             {isAdmin && (
                                                 <td className="text-right whitespace-nowrap">
                                                     {(f.estado === 'PENDIENTE' || f.estado === 'PAGADA_PARCIAL') && (

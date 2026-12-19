@@ -46,7 +46,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
             { expiresIn: env.jwtExpiresIn as jwt.SignOptions['expiresIn'] }
         );
 
-        console.log(`Login exitoso: ${usuario.nombreUsuario} (${usuario.rol})`);
+        req.usuario = { id: usuario.id, nombreUsuario: usuario.nombreUsuario, rol: usuario.rol };
 
         res.json({
             mensaje: 'Login exitoso',
@@ -60,7 +60,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
             }
         });
     } catch (error: any) {
-        console.error('[ERROR LOGIN]', error);
+        console.error(JSON.stringify({ event: 'auth.login.error', request_id: res.get('X-Request-Id') }));
         res.status(500).json({ error: 'Error en el servidor' });
     }
 };
@@ -89,7 +89,7 @@ export const obtenerPerfil = async (req: Request, res: Response): Promise<void> 
             }
         });
     } catch (error: any) {
-        console.error('[ERROR PERFIL]', error);
+        console.error(JSON.stringify({ event: 'auth.profile.error', request_id: res.get('X-Request-Id') }));
         res.status(500).json({ error: 'Error al obtener perfil' });
     }
 };

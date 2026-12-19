@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import axios, { mantenimientoService, mensajeError } from '../services/api';
 import SelectorComprobante from '../components/SelectorComprobante';
 import { conArchivo } from '../utils/comprobante';
+import VerComprobante from '../components/VerComprobante';
 import { toast } from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import ConfirmModal from '../components/ConfirmModal';
@@ -954,9 +955,7 @@ const Mantenimientos = () => {
                             </div>
 
                             {mantenimientoDetalle.urlComprobante && (
-                                <a href={mantenimientoDetalle.urlComprobante} target="_blank" rel="noopener noreferrer" className="btn btn-secondary text-sm w-full justify-center">
-                                    Ver factura / comprobante del taller
-                                </a>
+                                <VerComprobante url={mantenimientoDetalle.urlComprobante} texto="Ver comprobante del taller" className="btn btn-secondary w-full" />
                             )}
 
                             {mantenimientoDetalle.observaciones && (

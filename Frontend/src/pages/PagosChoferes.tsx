@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import axios, { pagoChoferService, mensajeError } from '../services/api';
 import SelectorComprobante from '../components/SelectorComprobante';
 import { conArchivo } from '../utils/comprobante';
+import VerComprobante from '../components/VerComprobante';
 import { toast } from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import ConfirmModal from '../components/ConfirmModal';
@@ -814,15 +815,7 @@ const PagosChoferes = () => {
 
                             {pagoDetalle.urlComprobante && (
                                 <div className="text-center pt-2">
-                                    <a
-                                        href={pagoDetalle.urlComprobante}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="btn btn-secondary text-xs inline-flex items-center gap-1.5"
-                                    >
-                                        <FileText className="h-3.5 w-3.5" />
-                                        Ver Documento Adjunto / Voucher
-                                    </a>
+                                    <VerComprobante url={pagoDetalle.urlComprobante} texto="Ver comprobante de pago" className="btn btn-secondary" />
                                 </div>
                             )}
                         </div>

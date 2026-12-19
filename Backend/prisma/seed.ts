@@ -11,6 +11,7 @@ import {
     ModalidadPago, AccionAuditoria,
 } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import { materialesIniciales } from './materiales-iniciales';
 
 const prisma = new PrismaClient();
 
@@ -63,17 +64,10 @@ async function crearBase() {
     });
     console.log(`Usuario Auditor creado: ${auditor.nombreUsuario}`);
 
-    const materiales = [
-        { nombre: 'Gasolina', unidadMedida: 'galones', esPeligroso: true },
-        { nombre: 'Diésel', unidadMedida: 'galones', esPeligroso: true },
-        { nombre: 'Asfalto', unidadMedida: 'toneladas', esPeligroso: false },
-        { nombre: 'Arena', unidadMedida: 'toneladas', esPeligroso: false },
-        { nombre: 'Cemento', unidadMedida: 'toneladas', esPeligroso: false },
-    ];
-    for (const material of materiales) {
+    for (const material of materialesIniciales) {
         await prisma.material.upsert({ where: { nombre: material.nombre }, update: {}, create: material });
     }
-    console.log(`Materiales base: ${materiales.length}`);
+    console.log(`Materiales base: ${materialesIniciales.length}`);
 
     return { admin, auditor };
 }

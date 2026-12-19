@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import VerComprobante from '../components/VerComprobante';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { viajeService, gastoService, vehiculoService, choferService, clienteService, materialService } from '../services/api';
@@ -204,9 +205,6 @@ export default function Viajes() {
         kilometrosReales: '',
         fechaLlegadaReal: new Date().toISOString().slice(0, 16),
     });
-
-    // Modal para ver imagen de comprobante
-    const [imagenModalUrl, setImagenModalUrl] = useState<string | null>(null);
 
     // Cargar datos iniciales
     useEffect(() => {
@@ -1007,12 +1005,7 @@ export default function Viajes() {
                                                     <td className="py-3 font-medium text-rose-600">{formatearMoneda(gasto.monto)}</td>
                                                     <td className="py-3 text-right">
                                                         {gasto.comprobante ? (
-                                                            <button
-                                                                onClick={() => setImagenModalUrl(gasto.comprobante.url)}
-                                                                className="inline-flex items-center gap-1 text-xs text-indigo-600 hover:underline cursor-pointer"
-                                                            >
-                                                                <FileText size={12} /> Ver
-                                                            </button>
+                                                            <VerComprobante url={gasto.comprobante.url} texto="Ver" />
                                                         ) : <span className="text-slate-300">-</span>}
                                                     </td>
                                                 </tr>
@@ -1267,53 +1260,6 @@ export default function Viajes() {
                     </div>
                 )}
 
-                {/* Modal para ver imagen de comprobante */}
-                {imagenModalUrl && (
-                    <div className="modal-overlay" onClick={() => setImagenModalUrl(null)}>
-                        <div
-                            className="relative bg-white rounded-md shadow-md max-w-4xl max-h-[90vh] overflow-hidden"
-                            onClick={(e) => e.stopPropagation()}
-                        >
-                            <div className="flex justify-between items-center p-4 border-b border-slate-100">
-                                <h3 className="font-semibold text-slate-800">Comprobante de Gasto</h3>
-                                <button
-                                    onClick={() => setImagenModalUrl(null)}
-                                    className="text-slate-400 hover:text-rose-500 transition-colors"
-                                >
-                                    <X size={24} />
-                                </button>
-                            </div>
-                            <div className="p-4 bg-slate-50 flex items-center justify-center">
-                                {imagenModalUrl?.toLowerCase().endsWith('.pdf') ? (
-                                    <iframe
-                                        src={imagenModalUrl}
-                                        title="Comprobante PDF"
-                                        className="w-[80vw] max-w-3xl h-[70vh] rounded-lg border border-slate-200 bg-white"
-                                    />
-                                ) : (
-                                    <img
-                                        src={imagenModalUrl || ''}
-                                        alt="Comprobante de gasto"
-                                        className="max-w-full max-h-[70vh] object-contain rounded-lg shadow-sm"
-                                    />
-                                )}
-                            </div>
-                            <div className="p-4 border-t border-slate-100 flex justify-end gap-3">
-                                <a
-                                    href={imagenModalUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="btn btn-secondary"
-                                >
-                                    Abrir en Nueva Pestaña
-                                </a>
-                                <button onClick={() => setImagenModalUrl(null)} className="btn btn-primary">
-                                    Cerrar
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                )}
             </div>
         );
     }

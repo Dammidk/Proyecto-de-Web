@@ -1,5 +1,5 @@
 // Repositorio de Clientes - Acceso a BD
-import prisma from '../config/database';
+import prisma, { Db } from '../config/database';
 import { EstadoCliente } from '@prisma/client';
 
 export interface FiltrosCliente {
@@ -20,8 +20,8 @@ export const clienteRepository = {
         return prisma.cliente.findMany({ where, orderBy: { nombreRazonSocial: 'asc' } });
     },
 
-    async findById(id: number) {
-        return prisma.cliente.findUnique({ where: { id } });
+    async findById(id: number, db: Db = prisma) {
+        return db.cliente.findUnique({ where: { id } });
     },
 
     async findByDocumento(documentoId: string) {

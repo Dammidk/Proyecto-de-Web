@@ -1,4 +1,4 @@
-# FleetMaster · Sistema de Control de Transporte de Carga Pesada
+# RutaFirme · Operación de transporte de carga
 
 Mini-ERP web para empresas de transporte pesado: flota, choferes, clientes, viajes, gastos con comprobantes, mantenimientos, pagos, rentabilidad y auditoría.
 
@@ -22,7 +22,33 @@ Mini-ERP web para empresas de transporte pesado: flota, choferes, clientes, viaj
 | Exportación | CSV listos para Excel: viajes, gastos, mantenimientos y pagos. |
 | Seguridad | Roles ADMIN y AUDITOR, JWT, bcrypt, límite de intentos de login, cabeceras de seguridad (helmet), validación con Zod, archivos restringidos a imagen o PDF y auditoría con el antes y el después de cada cambio. |
 
-## Desarrollo local
+## Arranque local con Docker
+
+Desde el directorio raíz, con Docker y Compose disponibles:
+
+```bash
+docker compose up --build
+```
+
+Abre `http://localhost:5173`. Configura `WEB_PORT` si ese puerto está ocupado.
+Compose espera a PostgreSQL, aplica las migraciones y crea las cuentas
+`admin` y `auditor` junto con el catálogo inicial de materiales. Después verifica
+la API y el frontend. El seed conserva las cuentas, contraseñas y registros existentes.
+
+Cada proyecto local genera sus propias contraseñas. Consúltalas en tu terminal:
+
+```bash
+docker compose exec -T backend cat /app/local-secrets/admin-password
+docker compose exec -T backend cat /app/local-secrets/auditor-password
+```
+
+El proyecto Compose local se llama `fleetmaster-local` por defecto y usa
+volúmenes propios para la base, los archivos subidos y los secretos. Si
+configuras `POSTGRES_PASSWORD` o `JWT_SECRET` en `.env`, el
+arranque local los toma al crear el volumen de secretos. Guarda ese volumen
+junto con la base si necesitas restaurar la instalación local.
+
+## Desarrollo local sin Docker
 
 Requisitos: Node.js 22+ y PostgreSQL 17.
 
@@ -47,35 +73,74 @@ Usuarios del seed: `admin / admin123` (administrador) y `auditor / auditor123` (
 
 ```bash
 cd Backend
-npm test        # 61 pruebas: reglas de negocio, finanzas, cumplimiento, CSV e integración de la API
+npm test        # Reglas de negocio, finanzas, cumplimiento, CSV e integración de la API
 ```
 
-## Producción con Docker
+### Verificación TFT con PostgreSQL real
+
+En PowerShell, desde la raíz, prepara un proyecto de prueba con volúmenes propios
+e inicia Compose. Cambia el sufijo del nombre para obtener volúmenes nuevos.
+
+```powershell
+$env:COMPOSE_PROJECT_NAME = 'rutafirme-test-tft'
+$env:COMPOSE_DISABLE_ENV_FILE = '1'
+$env:WEB_PORT = '15174'
+$env:CORS_ORIGINS = 'https://tft.local'
+docker compose up --build
+```
+
+En otra terminal, desde la raíz, repite las variables y ejecuta la verificación:
+
+```powershell
+$env:COMPOSE_PROJECT_NAME = 'rutafirme-test-tft'
+$env:COMPOSE_DISABLE_ENV_FILE = '1'
+$env:WEB_PORT = '15174'
+$env:CORS_ORIGINS = 'https://tft.local'
+docker compose ps --all
+node --test scripts/verificar-fase2.mjs
+```
+
+La prueba crea registros de ejemplo en el proyecto aislado y comprueba el login
+de ambos roles, CORS, firmas de archivo, acceso a comprobantes, emisión única por
+viaje, cobros y anulaciones concurrentes, y costo promedio y conteo del kardex.
+Para retirar esa instalación desechable desde la segunda terminal, usa
+`docker compose down --volumes` con las mismas variables.
+
+## Despliegue en Dokploy
 
 ```bash
 cp .env.example .env    # defina POSTGRES_PASSWORD y JWT_SECRET (mínimo 32 caracteres)
-docker compose up -d --build
-docker compose exec backend npm run seed:prod   # solo la primera vez
+docker compose -f docker-compose.dokploy.yml up -d --build
 ```
 
-El backend ejecuta `prisma migrate deploy` al arrancar y no inicia en producción si `JWT_SECRET` falta o es débil.
+Este despliegue espera la red externa `dokploy-network` y sirve la web por el
+puerto interno 80. El backend ejecuta `prisma migrate deploy` al arrancar.
+Las cuentas locales se crean únicamente con el Compose principal. En instalaciones
+actualizadas desde una imagen que ejecutaba la API como root, comprueba que el
+usuario `node` (UID/GID 1000) tenga escritura en el volumen de archivos subidos.
 
 ### Migrar una instalación existente
 
 Las versiones anteriores creaban las tablas con `prisma db push`, sin historial de migraciones. En una base de datos que ya tiene datos, marque una sola vez como aplicadas las migraciones que ya existen y luego aplique la nueva:
 
 ```bash
-docker compose exec backend prisma migrate resolve --applied 20251206184023_primera_entrega
-docker compose exec backend prisma migrate resolve --applied 20251206193614_add_observaciones
-docker compose exec backend prisma migrate resolve --applied 20251227091421_add_comprobantes
-docker compose exec backend prisma migrate deploy
+docker compose -f docker-compose.dokploy.yml run --rm backend prisma migrate resolve --applied 20251206184023_primera_entrega
+docker compose -f docker-compose.dokploy.yml run --rm backend prisma migrate resolve --applied 20251206193614_add_observaciones
+docker compose -f docker-compose.dokploy.yml run --rm backend prisma migrate resolve --applied 20251227091421_add_comprobantes
+docker compose -f docker-compose.dokploy.yml run --rm backend prisma migrate deploy
 ```
 
 Si esa base ya tenía las tablas de mantenimientos y pagos creadas con `db push`, marque también `20261002120000_mantenimientos_pagos_combustible_cumplimiento` como aplicada y ejecute `prisma db push` una última vez para añadir las columnas nuevas.
 
 ## API
 
-Todas las rutas están bajo `/api` y requieren `Authorization: Bearer <token>`, salvo `POST /auth/login` y `GET /health`.
+Las rutas de negocio están bajo `/api` y requieren `Authorization: Bearer <token>`, salvo `POST /api/auth/login` y `GET /api/health`.
+Los comprobantes se consultan en `/api/comprobantes/:carpeta/:archivo` y la
+ruta histórica `/uploads/:carpeta/:archivo` conserva la misma autorización.
+La respuesta de comprobantes usa `Cache-Control: private, no-store`. En
+producción, `CORS_ORIGINS` admite únicamente los orígenes declarados; la web
+servida por Nginx usa el mismo origen. El proxy limita el cuerpo completo de
+una carga a 15 MiB, incluido el encabezado multipart.
 
 | Ruta | Descripción |
 | --- | --- |

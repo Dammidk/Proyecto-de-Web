@@ -3,7 +3,7 @@ import { Router } from 'express';
 import { viajesController } from '../controllers/viajes.controller';
 import { gastosController } from '../controllers/gastos.controller';
 import { verificarToken, soloAdmin } from '../middlewares/auth.middleware';
-import { upload } from '../config/multer.config';
+import { subirComprobante } from '../config/multer.config';
 
 const router = Router();
 
@@ -46,7 +46,7 @@ router.get('/:viajeId/gastos', gastosController.listar);
 router.post(
     '/:viajeId/gastos',
     soloAdmin,
-    upload.single('comprobante'),
+    subirComprobante,
     gastosController.crear
 );
 

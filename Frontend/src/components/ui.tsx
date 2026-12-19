@@ -1,6 +1,6 @@
 // Componentes de interfaz compartidos del sistema de diseño institucional
 import { ReactNode } from 'react';
-import { X } from 'lucide-react';
+import { Layers, X } from 'lucide-react';
 
 export function PageHeader({ kicker, titulo, descripcion, acciones }: {
     kicker?: string;
@@ -22,16 +22,20 @@ export function PageHeader({ kicker, titulo, descripcion, acciones }: {
 
 type TonoKpi = 'neutral' | 'primary' | 'success' | 'warning' | 'danger';
 
-export function Kpi({ etiqueta, valor, nota, tono = 'neutral' }: {
+export function Kpi({ etiqueta, valor, nota, icono, tono = 'neutral' }: {
     etiqueta: string;
     valor: ReactNode;
     nota?: ReactNode;
+    icono?: ReactNode;
     tono?: TonoKpi;
 }) {
     const clase = tono === 'neutral' ? '' : `kpi-${tono}`;
     return (
         <div className={`kpi ${clase}`}>
-            <p className="kpi-label">{etiqueta}</p>
+            <div className="flex items-center justify-between gap-1.5">
+                <p className="kpi-label">{etiqueta}</p>
+                {icono && <span className="kpi-icono" aria-hidden="true">{icono}</span>}
+            </div>
             <p className="kpi-value">{valor}</p>
             {nota && <p className="kpi-note">{nota}</p>}
         </div>
@@ -86,11 +90,13 @@ export function Modal({ titulo, onCerrar, children, pie, ancho = 'md' }: {
     );
 }
 
-export function EstadoVacio({ titulo, texto }: { titulo: string; texto?: string }) {
+export function EstadoVacio({ titulo, texto, accion }: { titulo: string; texto?: string; accion?: ReactNode }) {
     return (
         <div className="empty-state">
+            <Layers className="empty-state-icon" aria-hidden="true" />
             <p className="empty-state-title">{titulo}</p>
             {texto && <p className="empty-state-text">{texto}</p>}
+            {accion && <div className="mt-4">{accion}</div>}
         </div>
     );
 }

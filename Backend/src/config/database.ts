@@ -7,9 +7,7 @@ declare global {
     var prisma: PrismaClient | undefined;
 }
 
-export const prisma = global.prisma || new PrismaClient({
-    log: ['error', 'warn'],
-});
+export const prisma = global.prisma || new PrismaClient();
 
 if (process.env.NODE_ENV !== 'production') {
     global.prisma = prisma;
@@ -30,8 +28,8 @@ if (process.env.NODE_ENV !== 'test') {
         .then(() => {
             console.log('Conexión a base de datos establecida');
         })
-        .catch((error) => {
-            console.error('Error al conectar con la base de datos:', error.message);
+        .catch(() => {
+            console.error(JSON.stringify({ event: 'db.connection.error' }));
         });
 }
 

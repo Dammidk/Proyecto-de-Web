@@ -36,7 +36,7 @@ ENV PORT=3001
 ENV UPLOAD_DIR=/app/uploads
 
 # Crear directorio para persistencia de archivos subidos
-RUN mkdir -p /app/uploads
+RUN mkdir -p /app/uploads /app/local-secrets && chown node:node /app/uploads /app/local-secrets
 
 # Copiar manifiestos
 COPY package*.json ./
@@ -51,10 +51,12 @@ COPY --from=builder /app/node_modules/@prisma/client ./node_modules/@prisma/clie
 
 # Copiar código compilado (incluye dist/prisma/seed.js para "npm run seed:prod")
 COPY --from=builder /app/dist ./dist
+COPY docker/local-entrypoint.sh ./docker/local-entrypoint.sh
 
 # Puerto expuesto
 EXPOSE 3001
+USER node
 
 # Script de arranque: aplica las migraciones versionadas pendientes y levanta el servidor.
 # "migrate deploy" solo ejecuta migraciones ya revisadas: nunca borra columnas por diferencias de esquema.
-CMD ["sh", "-c", "prisma migrate deploy && node dist/src/index.js"]
+CMD ["sh", "-c", "prisma migrate deploy && exec node dist/src/index.js"]

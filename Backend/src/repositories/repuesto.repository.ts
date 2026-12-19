@@ -8,6 +8,10 @@ export interface FiltrosRepuesto {
 }
 
 export const repuestoRepository = {
+    async bloquear(id: number, tx: Db) {
+        await tx.$queryRaw`SELECT id FROM repuestos WHERE id = ${id} FOR UPDATE`;
+    },
+
     async findAll(filtros: FiltrosRepuesto = {}, db: Db = prisma) {
         const where: Prisma.RepuestoWhereInput = {};
         if (filtros.categoria) where.categoria = filtros.categoria;

@@ -1,6 +1,7 @@
 // Panel de control: indicadores operativos, alertas consolidadas y balance del mes
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowUpRight, Building2, Truck, Users, Wallet } from 'lucide-react';
 import axios, { analiticaService, facturaService, neumaticoService, repuestoService } from '../services/api';
 import { GraficoIngresosCostos, PuntoMensual } from '../components/Graficos';
 import Semaforo, { NivelAlerta } from '../components/Semaforo';
@@ -112,17 +113,18 @@ const Dashboard = () => {
     return (
         <div className="space-y-6">
             <PageHeader
-                kicker="Resumen"
-                titulo="Panel de control"
-                descripcion="Estado operativo de la flota, alertas que requieren atención y resultado económico del mes en curso."
+                titulo="Centro de control"
+                descripcion="Consulta la disponibilidad de la flota, atiende las alertas y revisa el cierre del mes."
+                acciones={<Link className="btn btn-primary" to="/viajes">Abrir despacho <ArrowUpRight /></Link>}
             />
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <Kpi etiqueta="Vehículos activos" valor={stats?.vehiculos.activos ?? 0} nota={`${stats?.vehiculos.total ?? 0} registrados`} tono="primary" />
-                <Kpi etiqueta="Conductores activos" valor={stats?.choferes.activos ?? 0} nota={`${stats?.choferes.total ?? 0} registrados`} tono="primary" />
-                <Kpi etiqueta="Clientes activos" valor={stats?.clientes.activos ?? 0} nota={`${stats?.clientes.total ?? 0} registrados`} tono="primary" />
+                <Kpi etiqueta="Unidades activas" icono={<Truck />} valor={stats?.vehiculos.activos ?? 0} nota={`${stats?.vehiculos.total ?? 0} registradas`} tono="primary" />
+                <Kpi etiqueta="Conductores activos" icono={<Users />} valor={stats?.choferes.activos ?? 0} nota={`${stats?.choferes.total ?? 0} registrados`} tono="primary" />
+                <Kpi etiqueta="Clientes activos" icono={<Building2 />} valor={stats?.clientes.activos ?? 0} nota={`${stats?.clientes.total ?? 0} registrados`} tono="primary" />
                 <Kpi
                     etiqueta="Saldo por cobrar"
+                    icono={<Wallet />}
                     valor={cartera ? moneda(cartera.aging.totalPendiente, 0) : '—'}
                     tono={cartera?.aging.totalVencido > 0 ? 'warning' : 'primary'}
                     nota={cartera ? `${moneda(cartera.aging.totalVencido, 0)} vencido` : 'No disponible'}
@@ -131,7 +133,10 @@ const Dashboard = () => {
 
             <Panel titulo="Atención requerida" sinRelleno acciones={<span className="text-xs text-slate-500">{pendientes.length} asunto(s)</span>}>
                 {pendientes.length === 0 ? (
-                    <EstadoVacio titulo="Sin asuntos pendientes" texto="No hay alertas operativas, de inventario ni de cartera." />
+                    stats?.vehiculos.total === 0
+                        ? <EstadoVacio titulo="Aún no hay unidades en la flota" texto="Las alertas aparecen cuando hay unidades, documentos o movimientos por revisar."
+                            accion={<Link to="/vehiculos" className="btn btn-secondary">Ir a unidades de flota</Link>} />
+                        : <EstadoVacio titulo="Operación al día" texto="No hay alertas activas de documentos, taller, inventario ni cartera." />
                 ) : (
                     <table className="table">
                         <thead><tr><th style={{ width: 90 }}>Prioridad</th><th style={{ width: 150 }}>Área</th><th>Detalle</th><th /></tr></thead>

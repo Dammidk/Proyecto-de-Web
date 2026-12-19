@@ -2,6 +2,7 @@
 // Sustituto de alta eficiencia para almacenamiento de comprobantes y facturas
 import fs from 'fs';
 import path from 'path';
+import { detectarTipoArchivo } from '../utils/tipoArchivo';
 
 // Directorio base de subidas configurable (por defecto ./uploads en la raíz del backend o /app/uploads en Docker)
 const UPLOADS_DIR = process.env.UPLOAD_DIR
@@ -26,9 +27,9 @@ export const ensureUploadDirs = () => {
                 fs.mkdirSync(folderPath, { recursive: true });
             }
         }
-        console.log(`[STORAGE] Directorio de uploads listo en: ${UPLOADS_DIR}`);
-    } catch (error) {
-        console.error('[STORAGE] Error inicializando directorios de almacenamiento:', error);
+        console.log(JSON.stringify({ event: 'storage.ready' }));
+    } catch {
+        console.error(JSON.stringify({ event: 'storage.init.error' }));
     }
 };
 
@@ -36,7 +37,7 @@ export const ensureUploadDirs = () => {
 ensureUploadDirs();
 
 export interface StorageUploadResult {
-    url: string;        // Ruta pública relativa para el cliente (ej. /uploads/gastos/1740-abc.pdf)
+    url: string;        // Ruta relativa autenticada para el cliente
     publicId: string;   // Identificador interno / ruta relativa en disco (ej. gastos/1740-abc.pdf)
     nombreOriginal: string;
     filename: string;
@@ -45,6 +46,24 @@ export interface StorageUploadResult {
 }
 
 export const storageService = {
+    claveComprobante(carpeta: string, archivo: string) {
+        if (!(SUBFOLDERS as readonly string[]).includes(carpeta) || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,240}$/.test(archivo)) return undefined;
+        return `${carpeta}/${archivo}`;
+    },
+
+    async abrirComprobante(ruta: string) {
+        try {
+            const raiz = await fs.promises.realpath(UPLOADS_DIR);
+            const archivo = await fs.promises.realpath(path.join(raiz, ruta));
+            if (!archivo.startsWith(raiz + path.sep) || !(await fs.promises.stat(archivo)).isFile()) return undefined;
+            const mime = await detectarTipoArchivo(archivo);
+            return mime ? { archivo, mime } : undefined;
+        } catch (error) {
+            if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+            throw error;
+        }
+    },
+
     /**
      * Obtiene la ruta física absoluta de uploads
      */
@@ -93,19 +112,18 @@ export const storageService = {
             // Asegurar que la ruta final esté estrictamente dentro de UPLOADS_DIR
             // (se compara contra UPLOADS_DIR + separador para que "/app/uploads-otro" no pase el filtro)
             if (!resolvedPath.startsWith(UPLOADS_DIR + path.sep)) {
-                console.error(`[STORAGE] Intento de acceso inseguro / path traversal bloqueado: ${publicIdOrPath}`);
+                console.error(JSON.stringify({ event: 'storage.path.denied' }));
                 return false;
             }
 
             if (fs.existsSync(resolvedPath)) {
                 await fs.promises.unlink(resolvedPath);
-                console.log(`[STORAGE] Archivo eliminado: ${cleanedRelative}`);
                 return true;
             }
 
             return false;
-        } catch (error: any) {
-            console.error(`[STORAGE] Error al eliminar archivo (${publicIdOrPath}):`, error.message);
+        } catch {
+            console.error(JSON.stringify({ event: 'storage.delete.error' }));
             return false;
         }
     },

@@ -27,7 +27,7 @@ const mantenimientoSchema = z.object({
     urlComprobante: z.string().optional(),
 });
 
-// Si se adjuntó un archivo, su ruta pública reemplaza a la URL escrita a mano
+// El archivo adjunto tiene prioridad sobre la URL ingresada.
 const conComprobante = (req: Request, datos: Record<string, unknown>) => {
     if (req.file) {
         datos.urlComprobante = storageService.procesarArchivoSubido(req.file, 'mantenimientos').url;

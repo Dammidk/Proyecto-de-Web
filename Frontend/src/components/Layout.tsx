@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import ConfirmModal from './ConfirmModal';
+import Marca from './Marca';
 import {
     LayoutDashboard,
     Truck,
@@ -40,35 +41,35 @@ const ETIQUETA_ROL: Record<string, string> = { ADMIN: 'Administrador', AUDITOR: 
 
 const GRUPOS: GrupoMenu[] = [
     {
-        titulo: 'Resumen',
+        titulo: 'Puesto de mando',
         items: [
-            { path: '/dashboard', icon: LayoutDashboard, label: 'Panel de control', roles: ['ADMIN', 'AUDITOR'] },
-            { path: '/analitica', icon: BarChart3, label: 'Analítica operativa', roles: ['ADMIN', 'AUDITOR'] },
+            { path: '/dashboard', icon: LayoutDashboard, label: 'Centro de control', roles: ['ADMIN', 'AUDITOR'] },
+            { path: '/analitica', icon: BarChart3, label: 'Rendimiento operativo', roles: ['ADMIN', 'AUDITOR'] },
         ],
     },
     {
-        titulo: 'Operación',
+        titulo: 'Despacho',
         items: [
-            { path: '/viajes', icon: Route, label: 'Viajes', roles: ['ADMIN', 'AUDITOR'] },
+            { path: '/viajes', icon: Route, label: 'Viajes de carga', roles: ['ADMIN', 'AUDITOR'] },
             { path: '/clientes', icon: BriefcaseBusiness, label: 'Clientes', roles: ['ADMIN', 'AUDITOR'] },
             { path: '/materiales', icon: Package, label: 'Materiales', roles: ['ADMIN', 'AUDITOR'] },
             { path: '/choferes', icon: Users, label: 'Conductores', roles: ['ADMIN', 'AUDITOR'] },
         ],
     },
     {
-        titulo: 'Flota y taller',
+        titulo: 'Activos y taller',
         items: [
-            { path: '/vehiculos', icon: Truck, label: 'Vehículos', roles: ['ADMIN', 'AUDITOR'] },
-            { path: '/documentos', icon: FileCheck2, label: 'Cumplimiento documental', roles: ['ADMIN', 'AUDITOR'] },
+            { path: '/vehiculos', icon: Truck, label: 'Unidades de flota', roles: ['ADMIN', 'AUDITOR'] },
+            { path: '/documentos', icon: FileCheck2, label: 'Control documental', roles: ['ADMIN', 'AUDITOR'] },
             { path: '/neumaticos', icon: CircleDot, label: 'Neumáticos', roles: ['ADMIN', 'AUDITOR'] },
             { path: '/mantenimientos', icon: Wrench, label: 'Mantenimientos', roles: ['ADMIN', 'AUDITOR'] },
             { path: '/repuestos', icon: Boxes, label: 'Repuestos e inventario', roles: ['ADMIN', 'AUDITOR'] },
         ],
     },
     {
-        titulo: 'Finanzas',
+        titulo: 'Cierre financiero',
         items: [
-            { path: '/cuentas-cobrar', icon: Receipt, label: 'Cuentas por cobrar', roles: ['ADMIN', 'AUDITOR'] },
+            { path: '/cuentas-cobrar', icon: Receipt, label: 'Facturación y cartera', roles: ['ADMIN', 'AUDITOR'] },
             { path: '/pagos-choferes', icon: Banknote, label: 'Pagos a conductores', roles: ['ADMIN', 'AUDITOR'] },
         ],
     },
@@ -86,6 +87,7 @@ const Layout = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+    const [menuMovil, setMenuMovil] = useState(false);
     const [showLogoutModal, setShowLogoutModal] = useState(false);
 
     const handleLogout = () => {
@@ -101,35 +103,28 @@ const Layout = () => {
     const actual = GRUPOS.flatMap(g => g.items.map(i => ({ ...i, grupo: g.titulo })))
         .find(i => location.pathname.startsWith(i.path));
     const esLiquidacion = location.pathname.endsWith('/liquidacion');
-    const tituloPagina = esLiquidacion ? 'Liquidación de viaje' : actual?.label ?? 'Panel de control';
-    const seccion = esLiquidacion ? 'Operación' : actual?.grupo ?? 'Resumen';
+    const tituloPagina = esLiquidacion ? 'Liquidación de viaje' : actual?.label ?? 'Centro de control';
+    const seccion = esLiquidacion ? 'Despacho' : actual?.grupo ?? 'Puesto de mando';
 
     const ahora = new Date().toLocaleDateString('es-EC', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
 
     return (
         <div className="min-h-screen bg-slate-50 flex">
-            {isSidebarOpen && (
-                <div
-                    className="fixed inset-0 bg-slate-900/40 z-20 lg:hidden"
-                    onClick={() => setIsSidebarOpen(false)}
-                />
+            {menuMovil && (
+                <button type="button" aria-label="Cerrar menú" className="fixed inset-0 bg-slate-900/40 z-20 lg:hidden"
+                    onClick={() => setMenuMovil(false)} />
             )}
 
             <aside
-                className={`print:hidden fixed lg:sticky top-0 left-0 z-30 h-screen sidebar-dark transition-all duration-200 ${
-                    isSidebarOpen ? 'w-64 translate-x-0' : '-translate-x-full lg:translate-x-0 lg:w-[4.25rem]'
-                }`}
+                id="menu-rutafirme"
+                className={`print:hidden fixed lg:sticky top-0 left-0 z-30 h-dvh sidebar-dark w-64 lg:visible lg:translate-x-0 transition-all duration-200
+                    ${menuMovil ? 'visible translate-x-0' : 'invisible -translate-x-full'} ${isSidebarOpen ? '' : 'lg:w-[4.75rem]'}`}
             >
                 <div className="h-full flex flex-col">
-                    <div className="h-16 flex items-center px-5 border-b" style={{ borderColor: '#1c2f4d' }}>
+                    <div className="sidebar-marca">
                         <div className={`flex items-center gap-3 ${!isSidebarOpen ? 'lg:justify-center w-full' : ''}`}>
-                            <img src="/favicon.svg" alt="" className="h-8 w-8 shrink-0" />
-                            <div className={!isSidebarOpen ? 'lg:hidden' : ''}>
-                                <p className="text-[0.95rem] font-semibold text-white leading-tight">FleetMaster</p>
-                                <p className="text-[0.6875rem] uppercase leading-tight" style={{ color: '#6f84a6', letterSpacing: '0.1em' }}>
-                                    Gestión de flota
-                                </p>
-                            </div>
+                            <div className={isSidebarOpen ? '' : 'lg:hidden'}><Marca /></div>
+                            {!isSidebarOpen && <div className="hidden lg:block"><Marca compacta /></div>}
                         </div>
                     </div>
 
@@ -137,11 +132,14 @@ const Layout = () => {
                         {grupos.map(grupo => (
                             <div key={grupo.titulo}>
                                 <p className={`sidebar-group ${!isSidebarOpen ? 'lg:hidden' : ''}`}>{grupo.titulo}</p>
-                                {!isSidebarOpen && <div className="hidden lg:block mx-4 mt-3 border-t" style={{ borderColor: '#1c2f4d' }} />}
+                                {!isSidebarOpen && <div className="sidebar-separador hidden lg:block" />}
                                 {grupo.items.map(item => (
                                     <NavLink
                                         key={item.path}
-                                        to={item.path}
+                                        to={item.path === '/dashboard' && location.pathname === '/' ? '/' : item.path}
+                                        end={item.path === '/dashboard'}
+                                        onClick={() => setMenuMovil(false)}
+                                        aria-label={item.label}
                                         title={!isSidebarOpen ? item.label : ''}
                                         className={({ isActive }) =>
                                             `sidebar-link ${isActive ? 'active' : ''} ${!isSidebarOpen ? 'lg:justify-center lg:px-0' : ''}`
@@ -155,18 +153,17 @@ const Layout = () => {
                         ))}
                     </nav>
 
-                    <div className="border-t px-5 py-4" style={{ borderColor: '#1c2f4d' }}>
+                    <div className="sidebar-cuenta">
                         <div className={`flex items-center justify-between gap-3 ${!isSidebarOpen ? 'lg:flex-col' : ''}`}>
                             <div className={`min-w-0 ${!isSidebarOpen ? 'lg:hidden' : ''}`}>
                                 <p className="text-sm font-medium text-white truncate">{usuario?.nombreCompleto || 'Usuario'}</p>
-                                <p className="text-xs truncate" style={{ color: '#6f84a6' }}>{ETIQUETA_ROL[rol] ?? rol}</p>
+                                <p className="text-xs truncate text-amber-300">{ETIQUETA_ROL[rol] ?? rol}</p>
                             </div>
                             <button
                                 onClick={() => setShowLogoutModal(true)}
                                 title="Cerrar sesión"
                                 aria-label="Cerrar sesión"
                                 className="p-1.5 rounded-md hover:bg-white/10 transition-colors"
-                                style={{ color: '#b4c2d8' }}
                             >
                                 <LogOut className="h-4 w-4" />
                             </button>
@@ -179,9 +176,11 @@ const Layout = () => {
                 <header className="print:hidden glass-header h-16">
                     <div className="flex items-center gap-3 min-w-0">
                         <button
-                            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+                            onClick={() => setMenuMovil(!menuMovil)}
                             className="p-2 -ml-2 text-slate-600 hover:bg-slate-100 rounded-md lg:hidden"
-                            aria-label="Abrir menú"
+                            aria-label={menuMovil ? 'Cerrar menú' : 'Abrir menú'}
+                            aria-controls="menu-rutafirme"
+                            aria-expanded={menuMovil}
                         >
                             <Menu className="h-5 w-5" />
                         </button>
@@ -189,6 +188,8 @@ const Layout = () => {
                             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
                             className="hidden lg:flex items-center justify-center p-2 -ml-2 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-100"
                             aria-label={isSidebarOpen ? 'Contraer menú' : 'Expandir menú'}
+                            aria-controls="menu-rutafirme"
+                            aria-expanded={isSidebarOpen}
                         >
                             {isSidebarOpen ? <PanelLeftClose className="h-5 w-5" /> : <PanelLeftOpen className="h-5 w-5" />}
                         </button>
@@ -198,7 +199,7 @@ const Layout = () => {
                             <h2 className="font-semibold text-slate-900 truncate">{tituloPagina}</h2>
                         </nav>
                     </div>
-                    <p className="hidden md:block text-xs text-slate-500 capitalize">{ahora}</p>
+                    <p className="fecha-turno hidden md:block">{ahora}</p>
                 </header>
 
                 <div className="flex-1 px-6 py-6 lg:px-10 lg:py-8 max-w-[88rem] mx-auto w-full print:p-0 print:max-w-none">

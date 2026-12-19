@@ -1,7 +1,7 @@
 // Servicio de Facturación y Cuentas por Cobrar (CxC)
 import { z } from 'zod';
 import { AccionAuditoria, EstadoFactura, MetodoPago } from '@prisma/client';
-import { enTransaccion } from '../config/database';
+import { Db, enTransaccion } from '../config/database';
 import { facturaRepository, FiltrosFactura } from '../repositories/factura.repository';
 import { clienteRepository } from '../repositories/cliente.repository';
 import { auditoriaRepository } from '../repositories/auditoria.repository';
@@ -53,8 +53,8 @@ const presentar = (f: FacturaDb, hoy = new Date()) => {
     };
 };
 
-const obtenerOFallar = async (id: number) => {
-    const f = await facturaRepository.findById(id);
+const obtenerOFallar = async (id: number, tx?: Db) => {
+    const f = await facturaRepository.findById(id, tx);
     if (!f) throw new NotFoundError('Factura no encontrada');
     return f;
 };
@@ -70,30 +70,29 @@ export const facturaService = {
     },
 
     async crear(datos: z.infer<typeof facturaSchema>, usuarioId: number, ip?: string) {
-        const cliente = await clienteRepository.findById(datos.clienteId);
-        if (!cliente) throw new ValidationError('El cliente no existe');
-
-        let subtotal = datos.subtotal ?? null;
-        if (datos.viajeId) {
-            const viaje = await facturaRepository.viajeParaFacturar(datos.viajeId);
-            if (!viaje) throw new ValidationError('El viaje no existe');
-            if (viaje.clienteId !== datos.clienteId) throw new ValidationError('El viaje pertenece a otro cliente');
-            if (viaje.estado !== 'COMPLETADO') throw new BusinessRuleError('Solo se facturan viajes completados');
-            if (await facturaRepository.findPorViaje(viaje.id)) {
-                throw new ConflictError('El viaje ya tiene una factura vigente');
-            }
-            subtotal = subtotal ?? Number(viaje.tarifa);
-        }
-        if (subtotal === null) throw new ValidationError('Indique el subtotal o seleccione un viaje');
-
         if (datos.numeroFactura && !esNumeroFacturaValido(datos.numeroFactura)) {
             throw new ValidationError('El número debe tener el formato 001-001-000000001');
         }
 
         const fechaEmision = datos.fechaEmision ?? new Date();
-        const totales = calcularTotalesFactura(subtotal, datos.ivaPorcentaje);
-
         return enTransaccion(async tx => {
+            const cliente = await clienteRepository.findById(datos.clienteId, tx);
+            if (!cliente) throw new ValidationError('El cliente no existe');
+            let subtotal = datos.subtotal;
+            if (datos.viajeId) {
+                await facturaRepository.bloquearViaje(datos.viajeId, tx);
+                const viaje = await facturaRepository.viajeParaFacturar(datos.viajeId, tx);
+                if (!viaje) throw new ValidationError('El viaje no existe');
+                if (viaje.clienteId !== datos.clienteId) throw new ValidationError('El viaje pertenece a otro cliente');
+                if (viaje.estado !== 'COMPLETADO') throw new BusinessRuleError('Solo se facturan viajes completados');
+                if (await facturaRepository.findPorViaje(viaje.id, tx)) {
+                    throw new ConflictError('El viaje ya tiene una factura vigente');
+                }
+                subtotal ??= Number(viaje.tarifa);
+            }
+            if (subtotal == null) throw new ValidationError('Indique el subtotal o seleccione un viaje');
+            const totales = calcularTotalesFactura(subtotal, datos.ivaPorcentaje);
+            await facturaRepository.bloquearNumeracion(tx);
             const numeroFactura = datos.numeroFactura ?? siguienteNumeroFactura(await facturaRepository.ultimoNumero(tx));
             if (await facturaRepository.findByNumero(numeroFactura, tx)) {
                 throw new ConflictError(`Ya existe la factura ${numeroFactura}`);
@@ -120,27 +119,26 @@ export const facturaService = {
         });
     },
 
-    // El saldo se relee dentro de la transacción para que dos cobros simultáneos no sobrepasen el total
     async registrarCobro(id: number, datos: z.infer<typeof cobroSchema>, usuarioId: number, ip?: string) {
-        await obtenerOFallar(id);
-
         return enTransaccion(async tx => {
-            const factura = await facturaRepository.findById(id, tx);
-            if (!factura) throw new NotFoundError('Factura no encontrada');
+            await facturaRepository.bloquearFactura(id, tx);
+            const factura = await obtenerOFallar(id, tx);
             if (factura.estado === EstadoFactura.ANULADA) throw new ConflictError('La factura está anulada');
             if (factura.estado === EstadoFactura.PAGADA) throw new ConflictError('La factura ya está pagada');
 
             const saldo = Number(factura.saldoPendiente);
-            if (datos.monto > saldo + 0.005) {
+            const monto = redondear(datos.monto);
+            if (monto <= 0) throw new ValidationError('El monto debe ser de al menos un centavo');
+            if (monto > saldo) {
                 throw new BusinessRuleError(`El monto excede el saldo pendiente ($${saldo.toFixed(2)})`);
             }
 
-            const nuevoSaldo = redondear(Math.max(0, saldo - datos.monto));
+            const nuevoSaldo = redondear(saldo - monto);
             const nuevoEstado = estadoSegunSaldo(Number(factura.total), nuevoSaldo);
 
             const cobro = await facturaRepository.crearCobro({
                 facturaId: id,
-                monto: datos.monto,
+                monto,
                 fecha: datos.fecha ?? new Date(),
                 metodoPago: datos.metodoPago,
                 referencia: datos.referencia ?? null,
@@ -150,7 +148,7 @@ export const facturaService = {
             await auditoriaRepository.create(usuarioId, {
                 accion: AccionAuditoria.EDITAR, entidad: 'FacturaCliente', entidadId: id,
                 datosAnteriores: { saldoPendiente: saldo, estado: factura.estado },
-                datosNuevos: { cobro: { monto: datos.monto, metodoPago: datos.metodoPago }, saldoPendiente: nuevoSaldo, estado: nuevoEstado },
+                datosNuevos: { cobro: { monto, metodoPago: datos.metodoPago }, saldoPendiente: nuevoSaldo, estado: nuevoEstado },
                 ipAddress: ip,
             }, tx);
             return { cobro, saldoPendiente: nuevoSaldo, estado: nuevoEstado };
@@ -159,13 +157,13 @@ export const facturaService = {
 
     // Solo se anula una factura sin cobros; una con pagos requiere nota de crédito (fuera de alcance)
     async anular(id: number, usuarioId: number, ip?: string) {
-        const factura = await obtenerOFallar(id);
-        if (factura.estado === EstadoFactura.ANULADA) throw new ConflictError('La factura ya está anulada');
-        if (factura.cobros.length > 0) {
-            throw new BusinessRuleError('No se puede anular una factura con cobros registrados');
-        }
-
         return enTransaccion(async tx => {
+            await facturaRepository.bloquearFactura(id, tx);
+            const factura = await obtenerOFallar(id, tx);
+            if (factura.estado === EstadoFactura.ANULADA) throw new ConflictError('La factura ya está anulada');
+            if (factura.cobros.length > 0) {
+                throw new BusinessRuleError('No se puede anular una factura con cobros registrados');
+            }
             const actualizada = await facturaRepository.update(id, { estado: EstadoFactura.ANULADA, saldoPendiente: 0 }, tx);
             await auditoriaRepository.create(usuarioId, {
                 accion: AccionAuditoria.EDITAR, entidad: 'FacturaCliente', entidadId: id,

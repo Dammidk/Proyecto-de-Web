@@ -1,6 +1,7 @@
 // Inventario de repuestos con kardex de movimientos
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
+import { useAccionOperativa } from '../utils/useAccionOperativa';
 import { Plus, Search, History, ArrowLeftRight, Trash2 } from 'lucide-react';
 import { repuestoService, vehiculoService, mensajeError } from '../services/api';
 import { PageHeader, Kpi, Panel, Modal, Cargando, EstadoVacio } from '../components/ui';
@@ -18,6 +19,7 @@ const ETIQUETA_NIVEL: Record<string, { texto: string; clase: string }> = {
     NORMAL: { texto: 'Normal', clase: 'badge-success' },
 };
 const ETIQUETA_TIPO: Record<string, string> = { ENTRADA: 'Entrada', SALIDA: 'Salida', AJUSTE: 'Ajuste' };
+const CLASE_MOVIMIENTO: Record<string, string> = { ENTRADA: 'badge-success', SALIDA: 'badge-warning', AJUSTE: 'badge-info' };
 
 type Tipo = 'ENTRADA' | 'SALIDA' | 'AJUSTE';
 
@@ -30,7 +32,6 @@ export default function Repuestos() {
     const [cargando, setCargando] = useState(true);
     const [busqueda, setBusqueda] = useState('');
     const [categoria, setCategoria] = useState('');
-    const [guardando, setGuardando] = useState(false);
 
     const [kardex, setKardex] = useState<any>(null);
     const [movimiento, setMovimiento] = useState<any>(null);
@@ -58,19 +59,7 @@ export default function Repuestos() {
         vehiculoService.listar().then(d => setVehiculos(d.vehiculos || [])).catch(() => undefined);
     }, []);
 
-    const ejecutar = async (accion: () => Promise<unknown>, exito: string, cerrar: () => void) => {
-        setGuardando(true);
-        try {
-            await accion();
-            toast.success(exito);
-            cerrar();
-            await cargar();
-        } catch (e) {
-            toast.error(mensajeError(e));
-        } finally {
-            setGuardando(false);
-        }
-    };
+    const { ejecutar, guardando } = useAccionOperativa(cargar);
 
     const abrirKardex = async (id: number) => {
         try {
@@ -129,7 +118,7 @@ export default function Repuestos() {
                                 ))}
                             </tbody>
                         </table>
-                    ) : <EstadoVacio titulo="Sin reposiciones pendientes" texto="Todas las referencias están sobre su mínimo." />}
+                    ) : <EstadoVacio titulo="Sin reposiciones pendientes" texto={resumen?.totalItems ? 'Todas las referencias están por encima del mínimo.' : 'Registra existencias para calcular reposiciones.'} />}
                 </Panel>
 
                 <Panel titulo="Últimos movimientos" sinRelleno>
@@ -141,14 +130,14 @@ export default function Repuestos() {
                                     <tr key={m.id}>
                                         <td className="whitespace-nowrap text-xs">{fechaHora(m.fecha)}</td>
                                         <td>{m.repuesto.nombre}</td>
-                                        <td>{ETIQUETA_TIPO[m.tipo]}</td>
+                                        <td><span className={`badge badge-estado ${CLASE_MOVIMIENTO[m.tipo]}`}>{ETIQUETA_TIPO[m.tipo]}</span></td>
                                         <td className="num">{m.cantidad > 0 && m.tipo === 'AJUSTE' ? '+' : ''}{m.cantidad}</td>
                                         <td className="text-xs text-slate-500">{m.usuario?.nombreCompleto}</td>
                                     </tr>
                                 ))}
                             </tbody>
                         </table>
-                    ) : <EstadoVacio titulo="Sin movimientos registrados" />}
+                    ) : <EstadoVacio titulo="Sin movimientos registrados" texto="Las entradas, salidas y ajustes aparecerán en este kardex." />}
                 </Panel>
             </div>
 
@@ -165,7 +154,11 @@ export default function Repuestos() {
                 </div>
 
                 <div className="table-container">
-                    {filtrados.length === 0 ? <EstadoVacio titulo="No se encontraron repuestos" /> : (
+                    {filtrados.length === 0 ? (
+                        busqueda || categoria
+                            ? <EstadoVacio titulo="Ningún repuesto coincide" accion={<button type="button" className="btn btn-secondary" onClick={() => { setBusqueda(''); setCategoria(''); }}>Limpiar filtros</button>} />
+                            : <EstadoVacio titulo="Bodega sin referencias" texto={isAdmin ? 'Usa Nuevo repuesto para ingresar el primer artículo.' : 'Las referencias registradas aparecerán aquí.'} />
+                    ) : (
                         <table className="table">
                             <thead>
                                 <tr>
@@ -219,7 +212,7 @@ export default function Repuestos() {
                                     {kardex.movimientos.map((m: any) => (
                                         <tr key={m.id}>
                                             <td className="whitespace-nowrap text-xs">{fechaHora(m.fecha)}</td>
-                                            <td>{ETIQUETA_TIPO[m.tipo]}</td>
+                                            <td><span className={`badge badge-estado ${CLASE_MOVIMIENTO[m.tipo]}`}>{ETIQUETA_TIPO[m.tipo]}</span></td>
                                             <td className="num">{m.cantidad}</td>
                                             <td className="num">{moneda(m.costoUnitario)}</td>
                                             <td className="num">{m.stockResultante}</td>

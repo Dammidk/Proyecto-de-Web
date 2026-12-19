@@ -128,7 +128,6 @@ export const repuestoService = {
      * - AJUSTE: la cantidad es el stock contado físicamente; se guarda la diferencia.
      */
     async registrarMovimiento(id: number, datos: z.infer<typeof movimientoSchema>, usuarioId: number, ip?: string) {
-        await obtenerOFallar(id);
         const { tipo, cantidad } = datos;
         if (tipo !== TipoMovimientoRepuesto.AJUSTE && cantidad <= 0) {
             throw new ValidationError('La cantidad debe ser mayor a 0');
@@ -144,6 +143,7 @@ export const repuestoService = {
         }
 
         return enTransaccion(async tx => {
+            await repuestoRepository.bloquear(id, tx);
             const actual = await repuestoRepository.findBasico(id, tx);
             if (!actual) throw new NotFoundError('Repuesto no encontrado');
             const costoActual = Number(actual.costoUnitario);
@@ -198,14 +198,15 @@ export const repuestoService = {
 
     // Un repuesto con historial no se elimina para conservar la trazabilidad del kardex
     async eliminar(id: number, usuarioId: number, ip?: string) {
-        const anterior = await obtenerOFallar(id);
-        const movimientos = await repuestoRepository.contarMovimientos(id);
-        const soloInicial = movimientos <= 1 && anterior.movimientos.every(m => m.motivo === 'Inventario inicial');
-        if (!soloInicial) {
-            throw new ConflictError('El repuesto tiene movimientos en el kardex y no puede eliminarse');
-        }
-
         await enTransaccion(async tx => {
+            await repuestoRepository.bloquear(id, tx);
+            const anterior = await repuestoRepository.findById(id, tx);
+            if (!anterior) throw new NotFoundError('Repuesto no encontrado');
+            const movimientos = await repuestoRepository.contarMovimientos(id, tx);
+            const soloInicial = movimientos <= 1 && anterior.movimientos.every(m => m.motivo === 'Inventario inicial');
+            if (!soloInicial) {
+                throw new ConflictError('El repuesto tiene movimientos en el kardex y no puede eliminarse');
+            }
             await tx.movimientoRepuesto.deleteMany({ where: { repuestoId: id } });
             await repuestoRepository.delete(id, tx);
             await auditoriaRepository.create(usuarioId, {

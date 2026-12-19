@@ -50,24 +50,20 @@ const traducirError = (err: unknown): RespuestaError => {
         return { status: 400, mensaje: 'El cuerpo de la petición no es un JSON válido' };
     }
 
-    // Errores lanzados por el filtro de archivos de Multer
-    if (err instanceof Error && err.message.startsWith('Tipo de archivo no permitido')) {
-        return { status: 415, mensaje: err.message };
-    }
-
     return { status: 500, mensaje: 'Error interno del servidor' };
 };
 
-export const manejadorErrores = (err: unknown, req: Request, res: Response, _next: NextFunction): void => {
+export const manejadorErrores = async (err: unknown, req: Request, res: Response, next: NextFunction) => {
+    if (res.headersSent) return next(err);
     const { status, mensaje, detalles } = traducirError(err);
 
     if (status >= 500) {
-        console.error(`[ERROR ${req.method} ${req.originalUrl}]`, err);
+        console.error(JSON.stringify({ event: 'http.error', request_id: res.get('X-Request-Id'), status }));
     }
 
     // Si la petición subió un archivo y falló, se elimina para no dejar huérfanos en disco
     if (req.file) {
-        storageService.eliminarArchivoSubido(req.file).catch(() => undefined);
+        await storageService.eliminarArchivoSubido(req.file);
     }
 
     res.status(status).json({

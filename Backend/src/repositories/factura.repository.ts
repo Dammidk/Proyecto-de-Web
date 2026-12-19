@@ -16,6 +16,19 @@ const incluir = {
 };
 
 export const facturaRepository = {
+    async bloquearNumeracion(tx: Db) {
+        // La numeración es global, incluso para las facturas sin viaje.
+        await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(46001, 1)`;
+    },
+
+    async bloquearViaje(id: number, tx: Db) {
+        await tx.$queryRaw`SELECT id FROM viajes WHERE id = ${id} FOR UPDATE`;
+    },
+
+    async bloquearFactura(id: number, tx: Db) {
+        await tx.$queryRaw`SELECT id FROM facturas_clientes WHERE id = ${id} FOR UPDATE`;
+    },
+
     async findAll(filtros: FiltrosFactura = {}, db: Db = prisma) {
         const where: Prisma.FacturaClienteWhereInput = {};
         if (filtros.clienteId) where.clienteId = filtros.clienteId;

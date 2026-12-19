@@ -2,7 +2,7 @@
 import { Router } from 'express';
 import { pagoChoferController } from '../controllers/pagoChofer.controller';
 import { verificarToken, soloAdmin } from '../middlewares/auth.middleware';
-import { upload } from '../config/multer.config';
+import { subirComprobante } from '../config/multer.config';
 
 const router = Router();
 
@@ -16,8 +16,8 @@ router.get('/chofer/:choferId/resumen', pagoChoferController.obtenerResumenChofe
 router.get('/:id', pagoChoferController.obtener);
 
 // Rutas administrativas (solo ADMIN)
-router.post('/', soloAdmin, upload.single('comprobante'), pagoChoferController.crear);
-router.put('/:id', soloAdmin, upload.single('comprobante'), pagoChoferController.actualizar);
+router.post('/', soloAdmin, subirComprobante, pagoChoferController.crear);
+router.put('/:id', soloAdmin, subirComprobante, pagoChoferController.actualizar);
 router.delete('/:id', soloAdmin, pagoChoferController.eliminar);
 
 export default router;

@@ -1,0 +1,66 @@
+:root {
+  --fondo: #f3f5f1;
+  --superficie: #ffffff;
+  --hundido: #eaede7;
+  --tinta: #1e1a24;
+  --tinta-2: #544e5c;
+  --tinta-3: #6b6573;
+  --linea: #dce0d8;
+  --linea-fuerte: #c3c9be;
+  --berenjena: #4a1f4f;
+  --berenjena-honda: #2f1233;
+  --berenjena-clara: #f1e9f2;
+  --mazorca: #f2b705;
+  --mazorca-honda: #d99f00;
+  --verde: #26693f;
+  --verde-claro: #e2f0e6;
+  --ambar: #85540a;
+  --ambar-claro: #fbf0d5;
+  --rojo: #a8231b;
+  --rojo-claro: #fae7e4;
+  --serie-1: #7a3f82;
+  --serie-2: #c48a00;
+  --radio: 8px;
+  --radio-s: 5px;
+  --sombra: 0 1px 2px rgb(30 26 36 / 0.06), 0 8px 28px rgb(30 26 36 / 0.12);
+  --texto: 'Archivo Variable', system-ui, sans-serif;
+  --sello: 'Saira Stencil One', 'Archivo Variable', sans-serif;
+  --margen: clamp(16px, 3.2vw, 40px);
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { overflow-x: clip; -webkit-text-size-adjust: 100%; scroll-padding-top: 80px; }
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--tinta);
+  font: 400 1rem/1.5 var(--texto);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+h1 { font-size: clamp(1.6rem, 1.25rem + 1.3vw, 2.2rem); line-height: 1.12; font-weight: 640; font-stretch: 108%; letter-spacing: -0.018em; text-wrap: balance; }
+h2 { font-size: 1.1875rem; line-height: 1.25; font-weight: 640; letter-spacing: -0.008em; }
+h3 { font-size: 1rem; line-height: 1.3; font-weight: 620; }
+p { text-wrap: pretty; }
+a { color: inherit; text-decoration-color: var(--linea-fuerte); text-underline-offset: 3px; }
+a:hover { text-decoration-color: currentColor; }
+img, svg { display: block; max-width: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+table { border-collapse: collapse; width: 100%; }
+:focus-visible { outline: 3px solid var(--mazorca); outline-offset: 2px; box-shadow: 0 0 0 2px var(--tinta); border-radius: var(--radio-s); }
+::selection { background: var(--mazorca); color: var(--tinta); }
+
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.suave { color: var(--tinta-2); }
+.menor { font-size: 0.875rem; }
+.derecha { text-align: right; }
+.nada { color: var(--tinta-3); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

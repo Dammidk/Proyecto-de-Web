@@ -1,0 +1,97 @@
+import { ArrowRight, CircleAlert, CircleCheckBig, Scale } from 'lucide-react';
+import { Link } from 'react-router';
+import { VARIEDADES, type Panorama as DatosPanorama } from '@tendal/nucleo';
+import { useActual, useDatos } from '../api.ts';
+import { cifra, cuantos, dinero, fecha, masa, porciento, toneladas } from '../formato.ts';
+import { BotonEnlace, Datos, Encabezado, Medidor, Vacio, useTitulo } from '../piezas/basicas.tsx';
+import { GraficoSemanas } from '../piezas/GraficoSemanas.tsx';
+
+export default function Panorama() {
+  useTitulo('Panorama');
+  const { sesion, permite } = useActual();
+  const datos = useDatos<DatosPanorama>('/api/panorama');
+  return (
+    <>
+      <Encabezado titulo={sesion.organizacion.nombre} acciones={permite('acopio.recibir') && <BotonEnlace to="/acopio/nueva" tono="fuerte"><Scale aria-hidden />Nueva compra</BotonEnlace>}>
+        {datos.data && <>Campaña {datos.data.campana.nombre}, del {fecha(datos.data.campana.desde)} al {fecha(datos.data.campana.hasta)}</>}
+      </Encabezado>
+      <Datos de={datos}>{(d) => <Contenido d={d} />}</Datos>
+    </>
+  );
+}
+
+function Contenido({ d }: { d: DatosPanorama }) {
+  const total = d.fincas.habilitadas + d.fincas.pendientes + d.fincas.bloqueadas;
+  const t = d.campanaTotales;
+  return (
+    <div className="panorama">
+      <Existencias e={d.existencias} />
+      <section className="panorama-atender">
+        <h2>Qué atender</h2>
+        {d.pendientes.length === 0 ? <Vacio icono={<CircleCheckBig aria-hidden />} titulo="Todo al día">No hay nada que requiera atención ahora.</Vacio> : (
+          <ul className="pendientes">
+            {d.pendientes.map((p) => (
+              <li key={p.clave}><Link to={p.ruta} className={p.urgente ? 'urgente' : ''}>
+                <b>{cifra(p.cantidad)}</b>
+                <span><strong>{p.urgente && <CircleAlert size={15} aria-label="Urgente" />}{p.titulo}</strong>{p.detalle}</span><ArrowRight aria-hidden size={18} />
+              </Link></li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section className="panorama-recibido">
+        <div className="seccion-cabeza"><div><h2>Cacao recibido por semana</h2><p className="menor suave">Últimas 12 semanas, expresado en grano seco</p></div></div>
+        <GraficoSemanas semanas={d.semanas} />
+      </section>
+      <section className="panorama-campana">
+        <h2>En esta campaña</h2>
+        <dl className="cuentas">
+          <div><dt>Recibido, en grano seco</dt><dd>{toneladas(t.recibidoSeco)}</dd></div>
+          <div><dt>Despachado</dt><dd>{toneladas(t.despachado)}</dd></div>
+          <div><dt>Comprado a productores</dt><dd>{dinero(t.pagadoCentavos)}</dd></div>
+          <div><dt>Compras</dt><dd>{cifra(t.compras)}</dd></div>
+        </dl>
+      </section>
+      <section className="panorama-fincas">
+        <div className="seccion-cabeza"><h2>Fincas listas para Europa</h2><Link to="/origen" className="menor">Ver fincas</Link></div>
+        <p className="cuenta-grande">{d.fincas.habilitadas}<small> de {cuantos(total, 'finca')}</small></p>
+        <Medidor uso={total ? d.fincas.habilitadas / total : 0} rotulo="Fincas habilitadas" />
+        <p className="menor suave">{total === 0 ? 'Registra la primera finca en Origen.' : `${porciento(d.fincas.habilitadas / total)} habilitadas. ${cuantos(d.fincas.pendientes, 'con requisitos pendientes', 'con requisitos pendientes')} y ${cuantos(d.fincas.bloqueadas, 'bloqueada')}.`}</p>
+      </section>
+      <section className="panorama-precios">
+        <div className="seccion-cabeza"><h2>Precio de hoy, por quintal</h2><Link to="/ajustes/precios" className="menor">Ver precios</Link></div>
+        {d.precios.length === 0 ? <p className="suave">Todavía no hay precios. Sin ellos no se puede comprar.</p> : (
+          <table className="tabla"><thead><tr><th>Variedad</th><th className="derecha">Seco</th><th className="derecha">En baba</th></tr></thead>
+            <tbody>{(['NACIONAL', 'CCN51', 'MIXTO'] as const).map((v) => {
+              const p = (e: string) => d.precios.find((x) => x.variedad === v && x.estado === e);
+              return <tr key={v}><td>{VARIEDADES[v]}</td>{['SECO', 'BABA'].map((e) => <td key={e} className="derecha">{p(e) ? dinero(p(e)!.centavosQuintal) : <span className="nada">Sin precio</span>}</td>)}</tr>;
+            })}</tbody></table>
+        )}
+      </section>
+    </div>
+  );
+}
+
+/** El cacao que hay hoy, repartido en las etapas por las que pasa. El ancho es proporcional al peso. */
+function Existencias({ e }: { e: DatosPanorama['existencias'] }) {
+  const etapas = [
+    { nombre: 'En baba', detalle: 'fermentando', gramos: e.baba, ruta: '/bodega' }, { nombre: 'Por secar', detalle: 'sobre 7 % o sin medir', gramos: e.porSecar, ruta: '/bodega' },
+    { nombre: 'Listo en bodega', detalle: `${masa(e.listoUe)} para Europa`, gramos: e.listoUe + e.listoNacional, ruta: '/bodega' }, { nombre: 'En embarques', detalle: 'sin despachar', gramos: e.enEmbarques, ruta: '/embarques' },
+  ];
+  const total = etapas.reduce((s, x) => s + x.gramos, 0);
+  return (
+    <section className="existencias surcos" aria-label="Cacao en existencia">
+      <div className="existencias-total"><h2>Cacao en existencia</h2><strong>{toneladas(total)}</strong></div>
+      {total === 0 ? <p>La bodega está vacía. Aparecerá aquí con la primera compra.</p> : (
+        <>
+          <div className="etapas-barra" aria-hidden>{etapas.map((x, i) => x.gramos > 0 && <i key={x.nombre} className={`etapa-${i + 1}`} style={{ flexGrow: x.gramos / total }} />)}</div>
+          <ol className="etapas">
+            {etapas.map((x, i) => (
+              <li key={x.nombre}><Link to={x.ruta}><i className={`etapa-${i + 1}`} aria-hidden /><strong>{toneladas(x.gramos)}</strong><span>{x.nombre}</span><small>{x.detalle}</small></Link></li>
+            ))}
+          </ol>
+        </>
+      )}
+    </section>
+  );
+}

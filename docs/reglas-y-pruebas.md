@@ -91,7 +91,8 @@ Total                95,806 / 45,359 × 208        439,33 USD
 
 | | Regla | Prueba |
 |---|---|---|
-| R29 | Quien compra no evalúa fincas, y quien las evalúa no compra. | N `separa a quien compra de quien evalúa` · A `respeta la separación de funciones` |
+| R29 | Quien pesa el cacao no lo paga ni evalúa la finca. Solo Gerencia reúne tareas incompatibles, y tampoco paga lo que registró si hay otra persona que pueda. | N `solo Gerencia reúne tareas incompatibles` · A `quien registra una compra no la paga…` |
+| R34 | Toda ruta declara quién la usa, también para mirar, y responde a cada rol según sus permisos. | A `toda ruta responde a cada rol según sus permisos` · A `lo que el rol no puede ver no viaja` |
 | R30 | Una organización no ve ni usa datos de otra. | A `ninguna organización ve ni usa datos de otra` |
 | R31 | Nadie se quita su propio acceso. Desactivar a alguien cierra su sesión. | A `nadie se quita su propio acceso…` |
 | R32 | El libro de masa y el historial no admiten cambios ni borrados. | A `el libro de masa y el historial no admiten…` |
@@ -99,15 +100,19 @@ Total                95,806 / 45,359 × 208        439,33 USD
 
 ### Permisos
 
-| | Gerencia | Campo | Acopio | Bodega | Consulta |
-|---|:-:|:-:|:-:|:-:|:-:|
-| Ver todo y descargar expedientes | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Registrar y evaluar fincas | ✓ | ✓ | | | |
-| Comprar y pagar | ✓ | | ✓ | | |
-| Autorizar un exceso de cupo, anular compras | ✓ | | | | |
-| Mover lotes, preparar embarques | ✓ | | | ✓ | |
-| Cerrar, despachar y anular embarques | ✓ | | | | |
-| Precios, política y equipo | ✓ | | | | |
+| | Gerencia | Campo | Acopio | Caja | Bodega | Consulta |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| Ver fincas, lotes, embarques y rastreo | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Ver compras, precios y pagos | ✓ | | ✓ | ✓ | | ✓ |
+| Ver cédula y teléfono de productores | ✓ | ✓ | ✓ | ✓ | | ✓ |
+| Abrir documentos de tenencia | ✓ | ✓ | | | | ✓ |
+| Descargar expedientes, ver el historial | ✓ | | | | | ✓ |
+| Registrar y evaluar fincas | ✓ | ✓ | | | | |
+| Pesar y comprar | ✓ | | ✓ | | | |
+| Pagar | ✓ | | | ✓ | | |
+| Mover lotes, preparar y despachar embarques | ✓ | | | | ✓ | |
+| Cerrar y anular embarques, anular compras, autorizar excesos | ✓ | | | | | |
+| Precios, política y equipo | ✓ | | | | | |
 
 ## Requisitos no funcionales
 

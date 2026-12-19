@@ -1,7 +1,7 @@
 # Manual de uso
 
-El menú sigue el camino del grano: **Origen → Acopio → Bodega → Embarques**. Cada persona ve todo, pero solo le
-aparecen los botones de su trabajo. El buscador de arriba acepta cualquier código: finca, compra, lote o embarque.
+El menú sigue el camino del grano: **Origen → Acopio → Bodega → Embarques**. Cada persona ve
+lo que su trabajo necesita: Bodega no ve cédulas ni pagos, y Campo no ve precios. El buscador de arriba acepta cualquier código: finca, compra, lote o embarque.
 
 ## Gerencia: poner en marcha la organización
 
@@ -38,7 +38,7 @@ repetir la revisión de bosque.
 3. En seco, abre **100 granos** y cuenta cuántos hay de cada clase. Anota humedad, defectuosos y material extraño.
 4. A la derecha se arma la liquidación mientras escribes. Muéstrasela al productor antes de registrar.
 5. **Registrar compra.** El comprobante lleva un QR que el productor abre en su teléfono, sin cuenta.
-6. Al pagar, **Registrar pago**.
+6. **Caja** paga y pulsa **Registrar pago**. No puede hacerlo quien registró la compra.
 
 | Si aparece | Significa |
 |---|---|

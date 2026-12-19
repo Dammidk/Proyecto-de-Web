@@ -4,14 +4,16 @@ import { useSearchParams } from 'react-router';
 import type { RecepcionResumen } from '@tendal/nucleo';
 import { useActual, useDatos } from '../../api.ts';
 import { cuantos, dinero, hoy, masa } from '../../formato.ts';
-import { BotonEnlace, Datos, Encabezado, useTitulo, Vacio } from '../../piezas/basicas.tsx';
+import { BotonEnlace, Datos, Encabezado, Solo, useTitulo, Vacio } from '../../piezas/basicas.tsx';
 import { CampoTexto } from '../../piezas/formulario.tsx';
 import { TablaCompras } from './TablaCompras.tsx';
 
 const restar = (dias: number) => new Date(Date.parse(`${hoy()}T12:00:00Z`) - dias * 86_400_000).toISOString().slice(0, 10);
 const PAGOS = [['', 'Todas'], ['PENDIENTE', 'Por pagar'], ['PAGADA', 'Pagadas'], ['ANULADA', 'Anuladas']] as const;
 
-export default function Acopio() {
+export default () => <Solo con="ver.compras"><Acopio /></Solo>;
+
+function Acopio() {
   useTitulo('Acopio');
   const { permite } = useActual();
   const [parametros, setParametros] = useSearchParams();

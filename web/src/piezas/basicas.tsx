@@ -53,17 +53,19 @@ export function Medidor({ uso, previo, nivel = 'HOLGADO', rotulo }: { uso: numbe
 export function Vacio({ icono, titulo, children, accion }: { icono?: ReactNode; titulo: string; children?: ReactNode; accion?: ReactNode }) {
   return <div className="vacio">{icono}<strong>{titulo}</strong>{children && <p>{children}</p>}{accion}</div>;
 }
-/** Pantallas a las que se puede llegar escribiendo la dirección. El servidor vuelve a comprobar el permiso al guardar. */
-export function Solo({ con, children }: { con: Accion; children: ReactNode }) {
-  const { sesion, permite } = useActual();
-  if (permite(con)) return <>{children}</>;
-  return <Vacio icono={<Lock aria-hidden />} titulo="Tu rol no hace esta tarea" accion={<BotonEnlace to="/">Ir al panorama</BotonEnlace>}>Entraste como {ROLES[sesion.usuario.rol].toLowerCase()}. Si te corresponde, pide a Gerencia que cambie tu acceso.</Vacio>;
+function FueraDeSuRol() {
+  const { sesion } = useActual();
+  return <Vacio icono={<Lock aria-hidden />} titulo="Esto no es parte de tu rol" accion={<BotonEnlace to="/">Ir al panorama</BotonEnlace>}>Entraste como {ROLES[sesion.usuario.rol].toLowerCase()}. Si te corresponde, pide a Gerencia que cambie tu acceso.</Vacio>;
 }
+/** Pantallas a las que se puede llegar escribiendo la dirección. El servidor vuelve a comprobar el permiso al guardar. */
+export const Solo = ({ con, children }: { con: Accion; children: ReactNode }) => (useActual().permite(con) ? <>{children}</> : <FueraDeSuRol />);
 export const Cargando = () => <div className="cargando" role="status" aria-label="Cargando"><i /><i /><i /><i /></div>;
 
 /** Muestra los datos cuando llegan; mientras tanto, la espera, y si fallan, qué pasó y cómo seguir. */
 export function Datos<T>({ de, children }: { de: UseQueryResult<T, ErrorApi>; children: (datos: T) => ReactNode }) {
   if (de.data !== undefined) return <>{children(de.data)}</>;
+  // Reintentar no cambia el rol: se explica en vez de ofrecerlo.
+  if (de.error?.codigo === 'SIN_PERMISO') return <FueraDeSuRol />;
   if (de.error) {
     return (
       <Vacio icono={<AlertTriangle aria-hidden />} titulo={de.error.estado === 404 ? 'No está aquí' : 'No pudimos cargar esto'}

@@ -4,11 +4,13 @@ import { useNavigate } from 'react-router';
 import type { ProductorResumen } from '@tendal/nucleo';
 import { useActual, useDatos } from '../../api.ts';
 import { coincide, cuantos, dinero, hectareas, masa } from '../../formato.ts';
-import { Boton, Codigo, Datos, Encabezado, FilaEnlace, useTitulo, Vacio } from '../../piezas/basicas.tsx';
+import { Boton, Codigo, Datos, Encabezado, FilaEnlace, Solo, useTitulo, Vacio } from '../../piezas/basicas.tsx';
 import { VentanaProductor } from './formularios.tsx';
 import { PestanasOrigen } from './PestanasOrigen.tsx';
 
-export default function Productores() {
+export default () => <Solo con="ver.productores"><Productores /></Solo>;
+
+function Productores() {
   useTitulo('Productores');
   const { permite } = useActual();
   const ir = useNavigate();

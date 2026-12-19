@@ -24,7 +24,25 @@ type Entrada<C extends z.ZodType, Q extends z.ZodType> = {
   peticion: FastifyRequest;
   respuesta: FastifyReply;
 };
-type Opciones<C extends z.ZodType, Q extends z.ZodType> = { accion?: Accion; cuerpo?: C; consulta?: Q; estado?: number };
+/** CUALQUIERA: basta con tener sesión. PUBLICA: se abre sin cuenta. */
+export type Acceso = Accion | 'CUALQUIERA' | 'PUBLICA';
+export type RutaConAcceso = { metodo: string; url: string; acceso: Acceso };
+declare module 'fastify' {
+  interface FastifyContextConfig { acceso?: Acceso }
+  interface FastifyInstance { accesos: RutaConAcceso[] }
+}
+type Opciones<C extends z.ZodType, Q extends z.ZodType> = { accion: Accion | 'CUALQUIERA'; cuerpo?: C; consulta?: Q; estado?: number };
+
+/** Lo que no se declara, no se abre: una ruta de la API sin acceso definido impide que el servidor arranque. */
+export function exigirAccesoDeclarado(app: FastifyInstance) {
+  app.decorate('accesos', []);
+  app.addHook('onRoute', (r) => {
+    if (!r.url.startsWith('/api/') || r.method === 'HEAD') return;
+    const acceso = r.config?.acceso;
+    if (!acceso) throw new Error(`La ruta ${String(r.method)} ${r.url} no declara quién puede usarla.`);
+    app.accesos.push({ metodo: String(r.method), url: r.url, acceso });
+  });
+}
 
 const UUID = z.uuid();
 
@@ -39,9 +57,10 @@ export function enrutador(app: FastifyInstance, base: Base) {
     app.route({
       method: metodo,
       url,
+      config: { acceso: opciones.accion },
       handler: async (peticion, respuesta) => {
         const sesion = await exigirSesion(base, peticion);
-        if (opciones.accion && !puede(sesion.usuario.rol, opciones.accion)) {
+        if (opciones.accion !== 'CUALQUIERA' && !puede(sesion.usuario.rol, opciones.accion)) {
           throw new ErrorHttp(403, 'SIN_PERMISO', 'Tu rol no permite hacer esto. Pídeselo a gerencia.');
         }
         const parametros = peticion.params as Record<string, string>;

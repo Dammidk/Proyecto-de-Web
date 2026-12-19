@@ -44,17 +44,18 @@ export type FincaDetalle = FincaResumen & {
   referenciaTenencia: string | null;
   versionTrazado: number;
   revisiones: RevisionBosque[];
-  documentos: DocumentoFinca[];
+  /** Lo que llega como null es porque el rol no lo puede ver. */
+  documentos: DocumentoFinca[] | null;
   vecinas: { id: string; codigo: string; hectareas: number; proporcion: number; geometria: Geometria }[];
-  entregas: RecepcionResumen[];
+  entregas: RecepcionResumen[] | null;
   alcance: { lotes: { id: string; codigo: string; gramos: Gramos }[]; embarques: { id: string; codigo: string; estado: EstadoEmbarque; gramos: Gramos }[] };
 };
 
 export type ProductorResumen = {
   id: string; codigo: string; identificacion: string; nombre: string; telefono: string | null;
-  canton: string; sector: string; fincas: number; hectareas: number; entregadoGramos: Gramos; porPagarCentavos: number;
+  canton: string; sector: string; fincas: number; hectareas: number; entregadoGramos: Gramos; porPagarCentavos: number | null;
 };
-export type ProductorDetalle = ProductorResumen & { listaFincas: FincaResumen[]; entregas: RecepcionResumen[] };
+export type ProductorDetalle = ProductorResumen & { listaFincas: FincaResumen[]; entregas: RecepcionResumen[] | null };
 
 export type EstadoPago = 'PENDIENTE' | 'PAGADA' | 'ANULADA';
 export type RecepcionResumen = {
@@ -116,11 +117,11 @@ export type Pendiente = { clave: string; titulo: string; detalle: string; cantid
 export type Panorama = {
   campana: { nombre: string; desde: string; hasta: string };
   existencias: { baba: Gramos; porSecar: Gramos; listoUe: Gramos; listoNacional: Gramos; enEmbarques: Gramos };
-  campanaTotales: { recibidoSeco: Gramos; compras: number; pagadoCentavos: number; despachado: Gramos };
+  campanaTotales: { recibidoSeco: Gramos; compras: number; pagadoCentavos: number | null; despachado: Gramos };
   fincas: { habilitadas: number; pendientes: number; bloqueadas: number };
   semanas: { desde: string; verificado: Gramos; sinVerificar: Gramos }[];
   pendientes: Pendiente[];
-  precios: Precio[];
+  precios: Precio[] | null;
   /** Lo que ya preparó una organización nueva. Es null desde la primera compra. */
   arranque: { precios: boolean; politica: boolean; equipo: boolean; finca: boolean } | null;
 };

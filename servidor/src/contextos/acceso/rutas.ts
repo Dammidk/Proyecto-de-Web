@@ -42,11 +42,11 @@ export async function reponerClave(c: Contexto, id: string, desde = ''): Promise
 
 export function rutasAcceso(app: FastifyInstance, base: Base, config: Configuracion) {
   const ruta = enrutador(app, base);
-  const freno = { rateLimit: { max: 10, timeWindow: '1 minute' } };
+  const freno = { acceso: 'PUBLICA' as const, rateLimit: { max: 10, timeWindow: '1 minute' } };
   const entregarCookie = (respuesta: FastifyReply, valor: string) =>
     respuesta.setCookie(COOKIE, valor, { httpOnly: true, secure: config.COOKIE_SEGURA, sameSite: 'strict', path: '/', maxAge: DURACION_SESION_MS / 1000 });
 
-  app.get('/api/estado', async () => ({ registroAbierto: config.REGISTRO_ABIERTO }));
+  app.get('/api/estado', { config: { acceso: 'PUBLICA' } }, async () => ({ registroAbierto: config.REGISTRO_ABIERTO }));
 
   app.post('/api/entrar', { config: freno }, async (peticion, respuesta) => {
     const d = validar(Entrada, peticion.body);
@@ -65,15 +65,15 @@ export function rutasAcceso(app: FastifyInstance, base: Base, config: Configurac
     return buscarSesion(base, valor);
   });
 
-  app.post('/api/salir', async (peticion, respuesta) => {
+  app.post('/api/salir', { config: { acceso: 'PUBLICA' } }, async (peticion, respuesta) => {
     await cerrarSesion(base, peticion.cookies[COOKIE]);
     respuesta.clearCookie(COOKIE, { path: '/' }).code(204);
   });
 
-  app.get('/api/sesion', async (peticion) => exigirSesion(base, peticion));
+  app.get('/api/sesion', { config: { acceso: 'CUALQUIERA' } }, async (peticion) => exigirSesion(base, peticion));
 
   const CambioClave = z.object({ actual: z.string().min(1, 'Escribe tu contraseña actual.'), nueva: claveNueva });
-  ruta('POST', '/api/clave', { cuerpo: CambioClave }, async (c, { cuerpo }) => {
+  ruta('POST', '/api/clave', { accion: 'CUALQUIERA', cuerpo: CambioClave }, async (c, { cuerpo }) => {
     const [u] = await c.sql<{ claveHash: string }[]>`select clave_hash from usuarios where id = ${c.usuario.id} for update`;
     if (!(await claveCorrecta(cuerpo.actual, u?.claveHash))) throw new ErrorHttp(400, 'CLAVE_INCORRECTA', 'La contraseña actual no coincide.', { actual: 'No coincide.' });
     await c.sql`update usuarios set clave_hash = ${await cifrarClave(cuerpo.nueva)} where id = ${c.usuario.id}`;

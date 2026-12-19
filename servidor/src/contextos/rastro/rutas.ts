@@ -101,5 +101,5 @@ export function rutasRastro(app: FastifyInstance, base: Base) {
   const ruta = enrutador(app, base);
   const Consulta = z.object({ codigo: z.string().trim().toUpperCase().regex(/^[FRLE]-?\d{1,7}$/, 'Escribe un código como F-0001, L-0001, R-0001 o E-0001.')
     .transform((v) => `${v[0]}-${v.replace(/\D/g, '').padStart(4, '0')}`) });
-  ruta('GET', '/api/rastro', { consulta: Consulta }, (c, { consulta }) => seguirRastro(c, consulta.codigo));
+  ruta('GET', '/api/rastro', { accion: 'CUALQUIERA', consulta: Consulta }, (c, { consulta }) => seguirRastro(c, consulta.codigo));
 }

@@ -33,7 +33,7 @@ export function rutasAjustes(app: FastifyInstance, base: Base) {
     await registrar(c, { tipo: 'politica.editada', entidad: 'organizacion', entidadId: c.org, resumen: 'Cambió la política de compra', datos: { antes: c.politica, ahora: cuerpo } });
   });
 
-  ruta('GET', '/api/precios', {}, (c) => c.sql<Precio[]>`
+  ruta('GET', '/api/precios', { accion: 'ver.compras' }, (c) => c.sql<Precio[]>`
     select id, variedad, estado, centavos_quintal, desde from precios where organizacion_id = ${c.org} order by desde desc, variedad, estado limit 400`);
   ruta('POST', '/api/precios', { accion: 'ajustes.precios', cuerpo: DatosPrecio, estado: 201 }, async (c, { cuerpo }) => {
     const [p] = await c.sql<{ id: string }[]>`
@@ -46,11 +46,11 @@ export function rutasAjustes(app: FastifyInstance, base: Base) {
   });
 
   const Pagina = z.object({ antesDe: z.coerce.number().int().positive().optional(), entidadId: z.uuid().optional() });
-  ruta('GET', '/api/registro', { consulta: Pagina }, (c, { consulta }) => c.sql<EventoRegistro[]>`
+  ruta('GET', '/api/registro', { accion: 'ver.historial', consulta: Pagina }, (c, { consulta }) => c.sql<EventoRegistro[]>`
     select secuencia, tipo, entidad, entidad_id, resumen, usuario, ocurrido_en, huella from eventos
     where organizacion_id = ${c.org}
       ${consulta.antesDe ? c.sql`and secuencia < ${consulta.antesDe}` : c.sql``}
       ${consulta.entidadId ? c.sql`and entidad_id = ${consulta.entidadId}` : c.sql``}
     order by secuencia desc limit 50`);
-  ruta('GET', '/api/registro/verificacion', {}, (c) => verificarRegistro(c));
+  ruta('GET', '/api/registro/verificacion', { accion: 'ver.historial' }, (c) => verificarRegistro(c));
 }

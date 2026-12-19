@@ -1,5 +1,5 @@
 import {
-  campanaDe, cupoDeFinca, evaluarCupo, evaluarFinca,
+  campanaDe, cupoDeFinca, evaluarCupo, evaluarFinca, puede,
   type DatosFinca, type FincaDetalle, type FincaResumen, type Geometria, type ProductorDetalle, type ProductorResumen, type Variedad,
 } from '@tendal/nucleo';
 import { hoy, type Contexto } from '../../plataforma/base.ts';
@@ -54,7 +54,7 @@ export async function detalleFinca(c: Contexto, id: string): Promise<FincaDetall
     select r.id, r.resultado, r.fuente, r.detalle, r.version_trazado, u.nombre as usuario, r.creada_en
     from revisiones_bosque r join usuarios u on u.id = r.usuario_id
     where r.finca_id = ${id} and r.organizacion_id = ${c.org} order by r.creada_en desc`;
-  const documentos = await c.sql<FincaDetalle['documentos']>`
+  const documentos = !puede(c.usuario.rol, 'ver.documentos') ? null : await c.sql<NonNullable<FincaDetalle['documentos']>>`
     select id, nombre, tipo_mime, length(contenido) as bytes, huella, creado_en
     from documentos where finca_id = ${id} and organizacion_id = ${c.org} order by creado_en desc`;
   const vecinas = await c.sql<FincaDetalle['vecinas']>`
@@ -73,13 +73,13 @@ export async function detalleFinca(c: Contexto, id: string): Promise<FincaDetall
     group by e.id, e.codigo, e.estado, e.creado_en order by e.creado_en`;
   return {
     ...resumen, ...extra!, revisiones, documentos, vecinas, alcance: { lotes, embarques },
-    entregas: await cargarRecepciones(c, { fincaId: id, limite: 50 }),
+    entregas: puede(c.usuario.rol, 'ver.compras') ? await cargarRecepciones(c, { fincaId: id, limite: 50 }) : null,
   };
 }
 
 export async function cargarProductores(c: Contexto, id?: string): Promise<ProductorResumen[]> {
   const campana = campanaDe(hoy(c.ahora));
-  return c.sql<ProductorResumen[]>`
+  const filas = await c.sql<ProductorResumen[]>`
     select p.id, p.codigo, p.identificacion, p.nombre, p.telefono, p.canton, p.sector,
       (select count(*) from fincas f where f.productor_id = p.id) as fincas,
       (select coalesce(sum(f.hectareas), 0) from fincas f where f.productor_id = p.id) as hectareas,
@@ -90,6 +90,7 @@ export async function cargarProductores(c: Contexto, id?: string): Promise<Produ
     from productores p
     where p.organizacion_id = ${c.org} ${id ? c.sql`and p.id = ${id}` : c.sql``}
     order by p.nombre`;
+  return puede(c.usuario.rol, 'ver.compras') ? filas : filas.map((p) => ({ ...p, porPagarCentavos: null }));
 }
 
 export async function detalleProductor(c: Contexto, id: string): Promise<ProductorDetalle> {
@@ -98,6 +99,6 @@ export async function detalleProductor(c: Contexto, id: string): Promise<Product
   return {
     ...resumen,
     listaFincas: await cargarFincas(c, { productorId: id }),
-    entregas: await cargarRecepciones(c, { productorId: id, limite: 100 }),
+    entregas: puede(c.usuario.rol, 'ver.compras') ? await cargarRecepciones(c, { productorId: id, limite: 100 }) : null,
   };
 }

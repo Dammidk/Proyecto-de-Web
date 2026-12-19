@@ -16,7 +16,7 @@ import { rutasPublicas } from './contextos/publico/rutas.ts';
 import { rutasRastro } from './contextos/rastro/rutas.ts';
 import type { Base } from './plataforma/base.ts';
 import type { Configuracion } from './plataforma/configuracion.ts';
-import { ErrorHttp, instalarErrores } from './plataforma/http.ts';
+import { ErrorHttp, exigirAccesoDeclarado, instalarErrores } from './plataforma/http.ts';
 
 const MAPAS = ['https://server.arcgisonline.com', 'https://tile.openstreetmap.org'];
 const CINCO_MB = 5 * 1024 * 1024;
@@ -29,6 +29,7 @@ export async function crearAplicacion(base: Base, config: Configuracion) {
     bodyLimit: 1024 * 1024,
   });
   instalarErrores(app);
+  exigirAccesoDeclarado(app);
 
   await app.register(helmet, {
     contentSecurityPolicy: {
@@ -56,7 +57,7 @@ export async function crearAplicacion(base: Base, config: Configuracion) {
   });
   app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer', bodyLimit: CINCO_MB }, (_p, cuerpo, listo) => listo(null, cuerpo));
 
-  app.get('/api/salud', { logLevel: 'warn', config: { rateLimit: false } }, async () => {
+  app.get('/api/salud', { logLevel: 'warn', config: { acceso: 'PUBLICA', rateLimit: false } }, async () => {
     await base`select 1`;
     return { estado: 'bien' };
   });

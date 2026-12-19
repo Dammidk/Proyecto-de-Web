@@ -10,8 +10,8 @@ export function rutasBodega(app: FastifyInstance, base: Base) {
   const accion = 'bodega.mover' as const;
   const Filtro = z.object({ agotados: z.enum(['true', 'false']).optional().transform((v) => v === 'true') });
 
-  ruta('GET', '/api/lotes', { consulta: Filtro }, (c, { consulta }) => cargarLotes(c, consulta));
-  ruta('GET', '/api/lotes/:id', {}, (c, { parametros }) => detalleLote(c, parametros.id!));
+  ruta('GET', '/api/lotes', { accion: 'CUALQUIERA', consulta: Filtro }, (c, { consulta }) => cargarLotes(c, consulta));
+  ruta('GET', '/api/lotes/:id', { accion: 'CUALQUIERA' }, (c, { parametros }) => detalleLote(c, parametros.id!));
   ruta('POST', '/api/lotes/mezcla', { accion, cuerpo: casos.DatosMezcla, estado: 201 }, (c, { cuerpo }) => casos.mezclarLotes(c, cuerpo));
   ruta('POST', '/api/lotes/:id/secado', { accion, cuerpo: casos.DatosSecado, estado: 201 }, (c, { cuerpo, parametros }) => casos.secarLote(c, parametros.id!, cuerpo));
   ruta('POST', '/api/lotes/:id/division', { accion, cuerpo: casos.DatosDivision, estado: 201 }, (c, { cuerpo, parametros }) => casos.dividirLote(c, parametros.id!, cuerpo));

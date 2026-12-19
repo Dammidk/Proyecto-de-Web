@@ -13,9 +13,9 @@ const Filtro = z.object({
 
 export function rutasAcopio(app: FastifyInstance, base: Base) {
   const ruta = enrutador(app, base);
-  ruta('GET', '/api/precios/vigentes', {}, (c) => preciosVigentes(c));
-  ruta('GET', '/api/recepciones', { consulta: Filtro }, (c, { consulta }) => cargarRecepciones(c, consulta));
-  ruta('GET', '/api/recepciones/:id', {}, (c, { parametros }) => detalleRecepcion(c, parametros.id!));
+  ruta('GET', '/api/precios/vigentes', { accion: 'ver.compras' }, (c) => preciosVigentes(c));
+  ruta('GET', '/api/recepciones', { accion: 'ver.compras', consulta: Filtro }, (c, { consulta }) => cargarRecepciones(c, consulta));
+  ruta('GET', '/api/recepciones/:id', { accion: 'ver.compras' }, (c, { parametros }) => detalleRecepcion(c, parametros.id!));
   ruta('POST', '/api/recepciones', { accion: 'acopio.recibir', cuerpo: casos.DatosRecepcion, estado: 201 }, (c, { cuerpo }) => casos.recibir(c, cuerpo));
   ruta('POST', '/api/recepciones/:id/pago', { accion: 'acopio.pagar', cuerpo: casos.DatosPago }, (c, { cuerpo, parametros }) => casos.pagar(c, parametros.id!, cuerpo));
   ruta('POST', '/api/recepciones/:id/anulacion', { accion: 'acopio.anular', cuerpo: casos.DatosAnulacion }, (c, { cuerpo, parametros }) => casos.anular(c, parametros.id!, cuerpo));

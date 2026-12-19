@@ -16,7 +16,7 @@ type Expediente = {
 
 /** Páginas que se abren con un QR, sin cuenta. Nunca incluyen nombres, cédulas ni ubicaciones exactas de terceros. */
 export function rutasPublicas(app: FastifyInstance, base: Base) {
-  const config = { rateLimit: { max: 60, timeWindow: '1 minute' } };
+  const config = { acceso: 'PUBLICA' as const, rateLimit: { max: 60, timeWindow: '1 minute' } };
 
   app.get<{ Params: { codigo: string } }>('/api/publico/origen/:codigo', { config }, async (peticion): Promise<OrigenPublico> => {
     const [e] = await base<{ expediente: string; huella: string }[]>`

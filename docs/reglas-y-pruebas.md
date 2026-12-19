@@ -1,7 +1,7 @@
 # Reglas y pruebas
 
 De lo que el negocio necesita a la prueba que lo respalda. Las de núcleo (N) comprueban reglas puras; las de API (A)
-recorren el sistema completo contra un PostgreSQL real.
+recorren el sistema completo contra un PostgreSQL real. Quién ejecuta cada regla está en [casos-de-uso.md](casos-de-uso.md).
 
 ```bash
 npm run bd        # en otra terminal
@@ -20,15 +20,16 @@ registran durante el trabajo diario y no al final.
 | O3 | Conservar el origen de cada gramo al secar, dividir y mezclar | La suma de orígenes es igual al peso del lote, siempre |
 | O4 | Cerrar embarques con un expediente verificable por terceros | Un comprador sin cuenta comprueba el archivo |
 | O5 | Proteger los datos y dejar constancia de cada acción | Cada rol hace solo lo suyo y toda alteración se detecta |
+| O6 | Seguir el cacao hasta que el comprador lo recibe | El viaje termina con el peso confirmado, y el productor ve a dónde llegó |
 
 ## Alcance
 
 **Incluye** productores, fincas con lindero, revisión de bosque, tenencia, cupo por campaña, precios, compra en seco y
-en baba, pagos, lotes, secado, mezcla, división, merma, embarques, expediente, GeoJSON, página pública, recibo público,
-rastreo, usuarios, roles e historial.
+en baba, pagos, lotes, secado, mezcla, división, merma, embarques, expediente, GeoJSON, viaje con hitos, guía pública,
+confirmación de entrega, recibo público, rastreo, usuarios, roles, segundo factor e historial.
 
-**No incluye** la presentación ante el sistema europeo, la detección automática de deforestación, la facturación
-electrónica, la contabilidad ni el trabajo sin conexión. Las razones están en [negocio.md](negocio.md#qué-no-hace).
+**No incluye** la presentación ante el sistema europeo, la detección automática de deforestación, la posición del buque
+por satélite, la facturación electrónica, la contabilidad ni el trabajo sin conexión. Las razones están en [negocio.md](negocio.md#qué-no-hace).
 
 ## Origen (O1)
 
@@ -81,11 +82,23 @@ Total                95,806 / 45,359 × 208        439,33 USD
 | | Regla | Prueba |
 |---|---|---|
 | R23 | Para cerrar se revisan origen, ubicación, bosque, tenencia, linderos, cupo, humedad, comprador e historial. Un exceso de cupo autorizado avisa; lo demás impide. | N `se puede cerrar cuando todo cumple` · N `una sola finca pendiente impide el cierre…` · N `exceder el cupo avisa, pero no impide` |
-| R24 | Borrador → cerrado → despachado. Se puede anular antes del despacho, y la masa vuelve a su lote. | N `un embarque despachado no cambia de estado` · A `…anular devuelve la masa a su lote` |
+| R24 | Borrador → cerrado → en camino → entregado. Se puede anular antes del despacho, y la masa vuelve a su lote. | N `un embarque despachado no cambia de estado` · N `un embarque termina entregado, y sigue sellado` · A `…anular devuelve la masa a su lote` |
 | R25 | El expediente cerrado no se modifica, y su huella coincide con el archivo entregado. | A `recorre todo el camino…` |
 | R26 | El GeoJSON declara el área como número y el país con dos letras. | N `declara el área como número y el país en ISO2` |
 | R27 | La página de origen no muestra nombres ni cédulas. El recibo no muestra asuntos internos. | A `recorre todo el camino…` · A `el recibo del productor se abre sin cuenta…` |
 | R28 | Si después del cierre se detecta deforestación, se señalan los embarques alcanzados. | A `recorre todo el camino…` |
+
+## Viaje y entrega (O6)
+
+| | Regla | Prueba |
+|---|---|---|
+| R40 | El viaje pasa por salida, puerto, zarpe, arribo y entrega; dentro del país, solo salida y entrega. Se puede saltar una etapa que nadie avisó, nunca retroceder. Hacia Europa no se despacha sin los dos puertos. | N `avanza en orden, puede saltar una etapa…` · A `un embarque europeo no sale sin sus puertos` |
+| R41 | Se reporta lo que ya pasó: ni fechas futuras ni anteriores a lo último. Lo reportado no se corrige ni se borra; se agrega una novedad. | N `no acepta fechas futuras…` · A `avanza etapa por etapa, y lo reportado no se corrige…` · A `dos reportes simultáneos…` |
+| R42 | Si el peso recibido difiere más de 1 % del enviado, hay que explicarlo. | N `una diferencia de peso mayor a 1 % exige explicación` · A `la organización puede registrar la entrega…` |
+| R43 | El comprador confirma con un código distinto de la guía, que sirve una vez y se agota a los cinco errores, aunque se prueben a la vez. Olvidar un dato no gasta intentos. | A `con su código cierra el viaje sin tener cuenta` · A `el código no se guarda legible y se agota…` · A `olvidar la explicación del peso…` |
+| R44 | Una guía mal copiada se avisa antes de buscarla. Admite guiones, minúsculas y letras que se confunden. | N `detectan un carácter cambiado o dos invertidos` · N `se leen aunque se escriban con guiones…` · A `una sola caja reconoce el embarque y el recibo…` |
+| R45 | El productor ve qué parte de su cacao sigue en bodega, va en camino o llegó, y a qué país, pero no quién lo compró. Un embarque en preparación no se rastrea. | A `el productor ve hasta dónde llegó su cacao…` · A `un embarque en preparación todavía no se rastrea…` |
+| R46 | La posición en el mar es una estimación por días de viaje. Sin un arribo reportado nunca se da por llegado, y a los 25 días sin noticias se pide averiguar. | N `estima el avance por los días desde el zarpe…` · A `el panorama muestra lo que va en camino` · A `a los 25 días sin noticias pide averiguar` |
 
 ## Acceso e historial (O5)
 
@@ -97,6 +110,12 @@ Total                95,806 / 45,359 × 208        439,33 USD
 | R31 | Nadie se quita su propio acceso. Desactivar a alguien cierra su sesión. | A `nadie se quita su propio acceso…` |
 | R32 | El libro de masa y el historial no admiten cambios ni borrados. | A `el libro de masa y el historial no admiten…` |
 | R33 | Una alteración del historial se detecta aunque se salten las protecciones. | A `detecta un historial alterado…` |
+| R35 | La contraseña tiene 10 caracteres o más y no puede ser común, solo números ni llevar el nombre o el correo. La temporal vence a las 72 horas y obliga a cambiarla antes de ver cualquier dato. | N `acepta frases y rechaza lo que se adivina` · A `no deja hacer nada hasta cambiarla…` · A `vence a las 72 horas` |
+| R36 | A los cinco intentos fallidos la cuenta descansa 15 minutos, también si se prueban a la vez. La respuesta no revela si el correo existe. | A `ponen la cuenta en pausa, sin revelar si existe…` · A `probar muchas a la vez no da más oportunidades` |
+| R37 | El código del teléfono no sirve dos veces y los de respaldo son de un solo uso. La organización puede exigirlo, y quien lo exige lo activa primero. | A `pide el código, no lo acepta dos veces…` · A `un código de respaldo sirve una sola vez…` · A `la organización lo puede exigir…` |
+| R38 | La sesión dura 12 horas como máximo y 2 sin uso. Cada persona ve las suyas y las cierra. | A `se cierran con dos horas sin uso` · A `cada persona ve sus sesiones…` |
+| R39 | Un acceso con fecha de salida termina ese día, aunque la sesión esté abierta. | A `el acceso de un auditor termina en la fecha acordada…` |
+| R47 | Los contextos no se saltan sus fronteras, y solo el libro de masa escribe movimientos y saldos. | A `un contexto lee de otro por sus consultas…` · A `solo el libro de masa escribe…` |
 
 ### Permisos
 
@@ -110,9 +129,12 @@ Total                95,806 / 45,359 × 208        439,33 USD
 | Registrar y evaluar fincas | ✓ | ✓ | | | | |
 | Pesar y comprar | ✓ | | ✓ | | | |
 | Pagar | ✓ | | | ✓ | | |
-| Mover lotes, preparar y despachar embarques | ✓ | | | | ✓ | |
+| Mover lotes, preparar y despachar embarques, reportar el viaje | ✓ | | | | ✓ | |
 | Cerrar y anular embarques, anular compras, autorizar excesos | ✓ | | | | | |
 | Precios, política y equipo | ✓ | | | | | |
+
+Las tareas que no van en las mismas manos, y el riesgo que evita separarlas, están en
+[seguridad.md](seguridad.md#tareas-que-no-van-en-las-mismas-manos).
 
 ## Requisitos no funcionales
 

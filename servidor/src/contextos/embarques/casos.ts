@@ -1,12 +1,13 @@
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import {
-  aGramos, canonico, extraer, FECHA_DE_CORTE, puedePasar, ReglaIncumplida,
+  estaRetenido, kg, aGramos, canonico, extraer, FECHA_DE_CORTE, puedePasar, ReglaIncumplida,
   type Destino, type EstadoEmbarque, type Geometria, type Variedad,
 } from '@tendal/nucleo';
 import { siguienteCodigo, type Contexto } from '../../plataforma/base.ts';
 import { noExiste } from '../../plataforma/http.ts';
 import { huellaDe, registrar, verificarRegistro } from '../../plataforma/registro.ts';
+import { contarFincas } from '../bodega/consultas.ts';
 import { bloquearLotes, composicionDe, mover } from '../bodega/libro.ts';
 import { detalleEmbarque } from './consultas.ts';
 
@@ -61,9 +62,12 @@ export async function cargarLote(c: Contexto, id: string, d: z.output<typeof Dat
   if (e.destino === 'UE' && lote!.destino !== 'UE') {
     throw new ReglaIncumplida('LOTE_NACIONAL', `${lote!.codigo} es de mercado nacional. Incluirlo dejaría todo el embarque fuera de la Unión Europea.`);
   }
+  if (e.destino === 'UE' && estaRetenido({ ...lote!, ...(await contarFincas(c, [d.loteId]))(d.loteId) })) {
+    throw new ReglaIncumplida('LOTE_RETENIDO', `${lote!.codigo} está retenido: una de sus fincas dejó de estar habilitada.`);
+  }
   const { sale } = extraer(await composicionDe(c, d.loteId), aGramos(d.kilos));
   await mover(c, { tipo: 'EMBARQUE', origen: d.loteId, embarque: id, origenes: sale });
-  await registrar(c, { tipo: 'embarque.cargado', entidad: 'embarque', entidadId: id, resumen: `Puso ${d.kilos} kg de ${lote!.codigo} en ${e.codigo}`, datos: { lote: lote!.codigo, gramos: aGramos(d.kilos) } });
+  await registrar(c, { tipo: 'embarque.cargado', entidad: 'embarque', entidadId: id, resumen: `Puso ${kg(aGramos(d.kilos))} de ${lote!.codigo} en ${e.codigo}`, datos: { lote: lote!.codigo, gramos: aGramos(d.kilos) } });
 }
 
 async function devolver(c: Contexto, id: string, loteId?: string): Promise<number> {
@@ -123,7 +127,7 @@ export async function cerrarEmbarque(c: Contexto, id: string) {
   await c.sql`
     update embarques set estado = 'CERRADO', expediente = ${expediente}, huella = ${huella}, cerrado_en = ${c.ahora},
       codigo_publico = ${randomBytes(9).toString('base64url')} where id = ${id}`;
-  await registrar(c, { tipo: 'embarque.cerrado', entidad: 'embarque', entidadId: id, resumen: `Cerró el embarque ${e.codigo} con ${(detalle.gramos / 1000).toFixed(1)} kg`, datos: { huella, gramos: detalle.gramos, fincas: fincas.map((f) => f.codigo) } });
+  await registrar(c, { tipo: 'embarque.cerrado', entidad: 'embarque', entidadId: id, resumen: `Cerró el embarque ${e.codigo} con ${kg(detalle.gramos)}`, datos: { huella, gramos: detalle.gramos, fincas: fincas.map((f) => f.codigo) } });
 }
 
 export async function despacharEmbarque(c: Contexto, id: string, d: z.output<typeof DatosDespacho>) {

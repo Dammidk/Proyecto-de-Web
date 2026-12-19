@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { VARIEDADES, type EventoRegistro, type Precio } from '@tendal/nucleo';
+import { dinero, VARIEDADES, type EventoRegistro, type Precio } from '@tendal/nucleo';
 import type { Base } from '../../plataforma/base.ts';
 import { enrutador } from '../../plataforma/http.ts';
 import { registrar, verificarRegistro } from '../../plataforma/registro.ts';
@@ -41,7 +41,7 @@ export function rutasAjustes(app: FastifyInstance, base: Base) {
       on conflict (organizacion_id, variedad, estado, desde) do update set centavos_quintal = excluded.centavos_quintal returning id`;
     await registrar(c, {
       tipo: 'precio.fijado', entidad: 'precio', entidadId: p!.id, datos: cuerpo,
-      resumen: `Fijó ${VARIEDADES[cuerpo.variedad]} ${cuerpo.estado === 'BABA' ? 'en baba' : 'seco'} a $${(cuerpo.centavosQuintal / 100).toFixed(2)} el quintal desde ${cuerpo.desde}`,
+      resumen: `Fijó ${VARIEDADES[cuerpo.variedad]} ${cuerpo.estado === 'BABA' ? 'en baba' : 'seco'} a ${dinero(cuerpo.centavosQuintal)} el quintal desde ${cuerpo.desde}`,
     });
   });
 

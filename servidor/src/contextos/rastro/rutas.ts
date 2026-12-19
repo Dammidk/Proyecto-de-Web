@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { NodoRastro, Rastro } from '@tendal/nucleo';
+import { masa, type NodoRastro, type Rastro } from '@tendal/nucleo';
 import type { Base, Contexto } from '../../plataforma/base.ts';
 import { enrutador, ErrorHttp } from '../../plataforma/http.ts';
 import { cargarFincas } from '../origen/consultas.ts';
@@ -87,7 +87,7 @@ async function describir(c: Contexto, ids: string[], nivel: Map<string, number>,
     ...fincas.map((f): NodoRastro => ({ id: f.id, tipo: 'finca', codigo: f.codigo, nombre: f.nombre, detalle: f.productor.nombre, gramos: paso(f.id), alerta: alertas.get(f.id) ?? null, nivel: nivel.get(f.id)! })),
     ...lotes.map((l): NodoRastro => ({
       id: l.id, tipo: 'lote', codigo: l.codigo, nombre: l.estado === 'BABA' ? 'Cacao en baba' : 'Cacao seco',
-      detalle: l.saldoG > 0 ? `${(l.saldoG / 1000).toLocaleString('es-EC', { maximumFractionDigits: 0 })} kg en bodega` : 'Ya salió todo',
+      detalle: l.saldoG > 0 ? `${masa(l.saldoG)} en bodega` : 'Ya salió todo',
       gramos: paso(l.id), alerta: contagio(l.id, l.destino), nivel: nivel.get(l.id)!,
     })),
     ...embarques.map((e): NodoRastro => ({

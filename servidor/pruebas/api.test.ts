@@ -46,7 +46,7 @@ async function nuevaFinca({ habilitada = true, hectareas = 5, variedad = 'NACION
   if (habilitada) expect((await campo('POST', `/api/fincas/${f.cuerpo.id}/revisiones`, { resultado: 'SIN_DEFORESTACION', fuente: 'SATELITE', detalle: 'Cobertura estable desde 2018' })).estado).toBe(201);
   return f.cuerpo;
 }
-const analisis = { humedad: 7, fermentados: 78, violetas: 12, pizarrosos: 5, mohosos: 1, defectuosos: 0.5, materialExtrano: 0.5, infestado: false };
+const analisis = { humedad: 7, fermentados: 80, violetas: 13, pizarrosos: 6, mohosos: 1, defectuosos: 0.5, materialExtrano: 0.5, infestado: false };
 const compra = (fincaId: string, brutoKg: number, extra: object = {}) => ({ id: randomUUID(), fincaId, estadoGrano: 'SECO', sacos: 2, brutoKg, taraKg: 0, analisis, ...extra });
 async function recibir(fincaId: string, kilos: number, extra: object = {}): Promise<RecepcionDetalle> {
   const r = await acopio('POST', '/api/recepciones', compra(fincaId, kilos, extra));
@@ -111,7 +111,12 @@ describe('acceso', () => {
     const yo = usuarios.find((u) => u.correo === 'gerencia@prueba.ec')!;
     expect((await gerencia('PUT', `/api/usuarios/${yo.id}`, { nombre: yo.nombre, rol: 'CONSULTA', activo: true })).estado).toBe(422);
     const nuevo = await gerencia('POST', '/api/usuarios', { nombre: 'Temporal', correo: 'temporal@prueba.ec', rol: 'CONSULTA' });
-    const temporal = await entrar('temporal@prueba.ec', nuevo.cuerpo.claveTemporal);
+    let temporal = await entrar('temporal@prueba.ec', nuevo.cuerpo.claveTemporal);
+    expect((await temporal('GET', '/api/lotes')).estado).toBe(200);
+    const repuesta = await gerencia('POST', `/api/usuarios/${nuevo.cuerpo.id}/clave`);
+    expect((await temporal('GET', '/api/lotes')).estado).toBe(401);
+    expect((await ajena('POST', `/api/usuarios/${nuevo.cuerpo.id}/clave`)).estado).toBe(404);
+    temporal = await entrar('temporal@prueba.ec', repuesta.cuerpo.claveTemporal);
     expect((await temporal('GET', '/api/lotes')).estado).toBe(200);
     await gerencia('PUT', `/api/usuarios/${nuevo.cuerpo.id}`, { nombre: 'Temporal', rol: 'CONSULTA', activo: false });
     expect((await temporal('GET', '/api/lotes')).estado).toBe(401);
@@ -253,6 +258,18 @@ describe('bodega', () => {
     await campo('POST', `/api/fincas/${f.id}/revisiones`, { resultado: 'SIN_DEFORESTACION', fuente: 'VISITA', detalle: 'Visita con registro fotográfico' });
     expect((await pasar()).estado).toBe(200);
   });
+
+  it('retiene un lote europeo si una de sus fincas pierde la habilitación', async () => {
+    const [a, b] = [await nuevaFinca(), await nuevaFinca()];
+    const [sano, dudoso] = [await recibir(a.id, 40), await recibir(b.id, 40)];
+    await campo('POST', `/api/fincas/${b.id}/revisiones`, { resultado: 'NO_CONCLUYENTE', fuente: 'VISITA', detalle: 'Hay un claro reciente por confirmar' });
+    expect((await lote(dudoso.lote.id)).fincasSinHabilitar).toBe(1);
+    const mezclar = () => bodega('POST', '/api/lotes/mezcla', { lotes: [sano.lote.id, dudoso.lote.id] });
+    expect((await mezclar()).cuerpo.codigo).toBe('MEZCLA_RETENIDA');
+    expect((await acopio('POST', '/api/recepciones', compra(a.id, 20, { loteId: dudoso.lote.id }))).cuerpo.codigo).toBe('LOTE_RETENIDO');
+    await campo('POST', `/api/fincas/${b.id}/revisiones`, { resultado: 'SIN_DEFORESTACION', fuente: 'VISITA', detalle: 'El claro es un patio de secado antiguo' });
+    expect((await mezclar()).estado).toBe(201);
+  });
 });
 
 describe('embarque', () => {
@@ -317,6 +334,8 @@ describe('rastro', () => {
     const g = (await consulta<Rastro>('GET', `/api/rastro?codigo=${seco.cuerpo.codigo}`)).cuerpo;
     expect(g.nodos.sort((a, b) => a.nivel - b.nivel).map((n) => n.codigo)).toEqual([f.codigo, r.lote.codigo, seco.cuerpo.codigo]);
     expect(g.enlaces.map((e) => e.gramos).sort((a, b) => b - a)).toEqual([200_000, 76_000]);
+    const { alcance } = (await consulta<FincaDetalle>('GET', `/api/fincas/${f.id}`)).cuerpo;
+    expect(alcance.lotes.map((l) => [l.codigo, l.gramos]), 'solo cuenta lo que queda, no los lotes ya agotados').toEqual([[seco.cuerpo.codigo, 76_000]]);
   });
 });
 

@@ -62,10 +62,9 @@ export async function detalleFinca(c: Contexto, id: string): Promise<FincaDetall
     from solapes s join fincas v on v.id = case when s.finca_a = ${id} then s.finca_b else s.finca_a end
     where s.organizacion_id = ${c.org} and ${id} in (s.finca_a, s.finca_b) order by s.hectareas desc`;
   const lotes = await c.sql<FincaDetalle['alcance']['lotes']>`
-    select l.id, l.codigo, sum(o.gramos)::bigint as gramos
-    from recepciones r join movimiento_origenes o on o.recepcion_id = r.id
-      join movimientos m on m.id = o.movimiento_id and m.tipo <> 'RETIRO_EMBARQUE' join lotes l on l.id = m.lote_destino
-    where r.finca_id = ${id} and r.organizacion_id = ${c.org} and r.estado_pago <> 'ANULADA'
+    select l.id, l.codigo, sum(x.gramos)::bigint as gramos
+    from recepciones r join composicion_lotes x on x.recepcion_id = r.id join lotes l on l.id = x.lote_id
+    where r.finca_id = ${id} and r.organizacion_id = ${c.org}
     group by l.id, l.codigo, l.creado_en order by l.creado_en`;
   const embarques = await c.sql<FincaDetalle['alcance']['embarques']>`
     select e.id, e.codigo, e.estado, sum(x.gramos)::bigint as gramos

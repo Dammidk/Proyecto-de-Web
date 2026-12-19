@@ -11,17 +11,23 @@ export async function cargarLotes(c: Contexto, filtro: { id?: string; agotados?:
     select id, codigo, variedad, estado, destino, saldo_g, humedad, ubicacion, creado_en from lotes
     where organizacion_id = ${c.org}
       ${filtro.id ? c.sql`and id = ${filtro.id}` : filtro.agotados ? c.sql`` : c.sql`and saldo_g > 0`}
-    order by creado_en desc, codigo desc limit 500`;
+    order by creado_en desc, codigo desc ${filtro.agotados ? c.sql`limit 500` : c.sql``}`;
   if (filas.length === 0) return [];
-  const fincasPorLote = await c.sql<{ loteId: string; fincaId: string }[]>`
-    select distinct x.lote_id, r.finca_id from composicion_lotes x join recepciones r on r.id = x.recepcion_id
-    where x.lote_id in ${c.sql(filas.map((f) => f.id))}`;
-  const fincas = await cargarFincas(c, { ids: [...new Set(fincasPorLote.map((f) => f.fincaId))] });
+  const cuentas = await contarFincas(c, filas.map((f) => f.id));
+  return filas.map(({ saldoG, ...f }) => ({ ...f, saldoGramos: saldoG, ...cuentas(f.id) }));
+}
+
+/** Cuántas fincas aportan a cada lote y cuántas de ellas no están habilitadas hoy. */
+export async function contarFincas(c: Contexto, lotes: readonly string[]) {
+  const pares = lotes.length === 0 ? [] : await c.sql<{ loteId: string; fincaId: string }[]>`
+    select distinct x.lote_id, r.finca_id from composicion_lotes x join recepciones r on r.id = x.recepcion_id where x.lote_id in ${c.sql([...lotes])}`;
+  const fincas = await cargarFincas(c, { ids: [...new Set(pares.map((f) => f.fincaId))] });
   const habilitadas = new Set(fincas.filter((f) => f.habilitacion.estado === 'HABILITADA').map((f) => f.id));
-  return filas.map(({ saldoG, ...f }) => {
-    const suyas = fincasPorLote.filter((x) => x.loteId === f.id);
-    return { ...f, saldoGramos: saldoG, fincas: suyas.length, fincasSinHabilitar: suyas.filter((x) => !habilitadas.has(x.fincaId)).length };
-  });
+  const porLote = Map.groupBy(pares, (p) => p.loteId);
+  return (loteId: string) => {
+    const suyas = porLote.get(loteId) ?? [];
+    return { fincas: suyas.length, fincasSinHabilitar: suyas.filter((x) => !habilitadas.has(x.fincaId)).length };
+  };
 }
 
 /** De qué fincas viene una cantidad de cacao, de mayor a menor aporte. */

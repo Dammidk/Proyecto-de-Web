@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-  areaHectareas, caja, CANTONES, FUENTES_BOSQUE, hectareasComunes, identificacionValida, normalizar, ReglaIncumplida,
+  hectareas as textoHectareas, areaHectareas, caja, CANTONES, FUENTES_BOSQUE, hectareasComunes, identificacionValida, normalizar, ReglaIncumplida,
   revisarTrazado, TENENCIAS, VARIEDADES, type FuenteBosque, type Geometria, type Tenencia, type Variedad,
 } from '@tendal/nucleo';
 import { hoy, siguienteCodigo, type Contexto } from '../../plataforma/base.ts';
@@ -108,7 +108,7 @@ export async function trazarFinca(c: Contexto, id: string, d: z.output<typeof Da
   }
   await registrar(c, {
     tipo: 'finca.trazada', entidad: 'finca', entidadId: id,
-    resumen: `Trazó ${geometria.type === 'Polygon' ? `el lindero de ${hectareas.toFixed(2)} ha` : 'el punto'} de la finca ${f.codigo}`,
+    resumen: `Trazó ${geometria.type === 'Polygon' ? `el lindero de ${textoHectareas(hectareas)}` : 'el punto'} de la finca ${f.codigo}`,
     datos: { version: f.versionTrazado + 1, hectareas, geometria },
   });
 }

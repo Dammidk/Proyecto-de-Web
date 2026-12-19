@@ -48,8 +48,14 @@ for (const [rol, nombre] of [['CAMPO', 'Wilson Angulo'], ['ACOPIO', 'Yadira Mina
   equipo[rol] = { id: u!.id, nombre, rol };
 }
 const politica = POLITICA_INICIAL;
-const como = <T>(rol: Rol, ahora: Date, caso: (c: Contexto) => Promise<T>) =>
-  base.begin((sql) => caso({ sql, org, politica, usuario: equipo[rol], ahora: ahora > fin ? fin : ahora })) as Promise<T>;
+/** El reloj de la demostración solo avanza: así el historial queda en orden, como en la vida real. */
+let reloj = inicio.getTime();
+const como = <T>(rol: Rol, cuando: Date, caso: (c: Contexto) => Promise<T>) => {
+  reloj = Math.min(Math.max(cuando.getTime(), reloj + 60_000), fin.getTime());
+  return base.begin((sql) => caso({ sql, org, politica, usuario: equipo[rol], ahora: new Date(reloj) })) as Promise<T>;
+};
+/** Tareas para un día posterior, como cerrar hoy el embarque que se armó ayer. */
+let agenda: { dia: number; hacer: (dia: number) => Promise<unknown> }[] = [];
 
 // Precios semanales -----------------------------------------------------------------------------
 const PRECIOS: Record<Variedad, [seco: number, baba: number]> = { NACIONAL: [19_200, 6_900], CCN51: [17_600, 6_300], MIXTO: [17_900, 6_400] };
@@ -149,11 +155,11 @@ const sortear = (): Finca => {
   return fincas.find((f) => (punto -= f.peso) <= 0) ?? fincas[0]!;
 };
 const analizar = (): AnalisisCalidad => {
-  const fermentados = entero(62, 86);
-  const violetas = Math.min(entero(6, 18), 100 - fermentados);
-  const pizarrosos = Math.min(entero(2, 10), 100 - fermentados - violetas);
+  const fermentados = entero(64, 88);
+  const mohosos = elegir([0, 0, 1, 1, 2]);
+  const violetas = Math.round((100 - fermentados - mohosos) * entre(0.55, 0.8));
   return {
-    humedad: Number(entre(6.4, 9.2).toFixed(1)), fermentados, violetas, pizarrosos, mohosos: Math.min(elegir([0, 0, 1, 1, 2]), 100 - fermentados - violetas - pizarrosos),
+    humedad: Number(entre(6.4, 9.2).toFixed(1)), fermentados, violetas, pizarrosos: 100 - fermentados - mohosos - violetas, mohosos,
     defectuosos: elegir([0.2, 0.4, 0.5, 0.8, 1.2]), materialExtrano: elegir([0.3, 0.5, 0.6, 0.9, 1.4]), infestado: false,
   };
 };
@@ -180,21 +186,22 @@ const humedadDe = async (id: string) => (await base<{ humedad: number | null; sa
 async function embarcar(dia: number, variedad: Variedad, datos: { comprador: string; paisDestino: string; contrato: string }, despacho?: string) {
   const listos = secos.filter((l) => l.variedad === variedad && l.buena);
   secos = secos.filter((l) => !listos.includes(l));
-  const mezcla = await como('BODEGA', momento(dia, 9), (c) => mezclarLotes(c, { lotes: listos.map((l) => l.id), ubicacion: 'Bodega 1' }));
+  const mezcla = await como('BODEGA', momento(dia, 17.2), (c) => mezclarLotes(c, { lotes: listos.map((l) => l.id), ubicacion: 'Bodega 1' }));
   let id = mezcla.id;
   const { humedad, saldoG } = await humedadDe(id);
   if (humedad! > 7) {
     const kilos = Number(((saldoG / 1000) * ((100 - humedad!) / (100 - 6.8)) - 2).toFixed(1));
-    id = (await como('BODEGA', momento(dia, 16), (c) => secarLote(c, id, { kilos, humedad: 6.8, ubicacion: 'Bodega 1' }))).id;
+    id = (await como('BODEGA', momento(dia, 17.4), (c) => secarLote(c, id, { kilos, humedad: 6.8, ubicacion: 'Bodega 1' }))).id;
   }
   const kilos = Number(((await humedadDe(id)).saldoG / 1000).toFixed(1));
   const carga = Number((kilos * 0.94).toFixed(1));
-  const e = await como('BODEGA', momento(dia + 1, 8), (c) => crearEmbarque(c, { destino: 'UE', ...datos }));
-  await como('BODEGA', momento(dia + 1, 9), (c) => cargarLote(c, e.id, { loteId: id, kilos: carga }));
-  await como('GERENCIA', momento(dia + 1, 11), (c) => cerrarEmbarque(c, e.id));
-  if (despacho) await como('GERENCIA', momento(dia + 2, 15), (c) => despacharEmbarque(c, e.id, { contenedor: despacho, referenciaDds: null }));
-  secos.push({ id, dia: dia - 10, kilos: kilos - carga, variedad, buena: true });
-  return e.id;
+  secos.push({ id, dia: dia - 60, kilos: kilos - carga, variedad, buena: true });
+  agenda.push({ dia: dia + 1, hacer: async (d) => {
+    const e = await como('BODEGA', momento(d, 17.2), (c) => crearEmbarque(c, { destino: 'UE', ...datos }));
+    await como('BODEGA', momento(d, 17.4), (c) => cargarLote(c, e.id, { loteId: id, kilos: carga }));
+    await como('GERENCIA', momento(d, 17.8), (c) => cerrarEmbarque(c, e.id));
+    if (despacho) agenda.push({ dia: d + 1, hacer: (x) => como('GERENCIA', momento(x, 17.5), (c) => despacharEmbarque(c, e.id, { contenedor: despacho, referenciaDds: null })) });
+  } });
 }
 
 const domingo = (dia: number) => momento(dia, 12).getUTCDay() === 0;
@@ -211,31 +218,44 @@ for (let dia = 8; dia <= ultimoDia; dia++) {
   }
   enBaba = enBaba.filter((x) => dia - x.dia < 7);
 
+  // El grano seco que llegó húmedo se junta por clase y vuelve al tendal.
+  for (const l of secos.filter((x) => dia - x.dia >= 8 && dia - x.dia < 40)) {
+    const { humedad, saldoG } = await humedadDe(l.id);
+    if (humedad === null || humedad <= 7 || saldoG < 20_000) continue;
+    const kilos = Number(((saldoG / 1000) * ((100 - humedad) / (100 - 6.6)) - 0.4).toFixed(1));
+    const seco = await como('BODEGA', momento(dia, 7.8), (c) => secarLote(c, l.id, { kilos, humedad: 6.6, ubicacion: 'Tendal 1' }));
+    Object.assign(l, { id: seco.id, kilos });
+  }
+
   const compras = esHoy ? 3 : entero(2, 5);
   for (let i = 0; i < compras; i++) await comprar(sortear(), dia, 8 + i * 1.6 + azar());
   if ([14, 25, 39, 53].includes(dia) || (domingo(14) && dia === 15)) await comprar(pequena, dia, 14, entre(215, 235));
   if (dia === 66) await comprar(pequena, dia, 14, 260, 'Incluye cosecha represada de septiembre, comprobada en visita del 2 de diciembre.');
 
-  for (const p of porPagar.filter((x) => dia - x.dia >= 3)) {
-    await como('ACOPIO', momento(dia, 16 + azar()), (c) => pagar(c, p.id, azar() < 0.4 ? { metodo: 'TRANSFERENCIA', referencia: String(entero(1_000_000, 9_999_999)) } : { metodo: 'EFECTIVO', referencia: null }));
+  for (const [i, p] of porPagar.filter((x) => dia - x.dia >= 3).entries()) {
+    await como('ACOPIO', momento(dia, 16 + i * 0.08), (c) => pagar(c, p.id, azar() < 0.4 ? { metodo: 'TRANSFERENCIA', referencia: String(entero(1_000_000, 9_999_999)) } : { metodo: 'EFECTIVO', referencia: null }));
     porPagar.splice(porPagar.indexOf(p), 1);
   }
-  if (dia === 36) await embarcar(dia, 'NACIONAL', { comprador: 'Chocolaterie Dumont', paisDestino: 'Bélgica', contrato: 'CD-2026-041' }, 'MSKU 704218-3');
-  if (dia === 45 && secos[0]) await como('BODEGA', momento(dia, 10), (c) => registrarMerma(c, secos[0]!.id, { kilos: 3.4, motivo: 'Limpieza de granza y polvo' }));
-  if (dia === 57) await embarcar(dia, 'NACIONAL', { comprador: 'Van Houten & Zoon', paisDestino: 'Países Bajos', contrato: 'VH-1188' }, 'TCLU 381940-6');
-  if (dia === 71) await embarcar(dia, 'CCN51', { comprador: 'Nordkakao GmbH', paisDestino: 'Alemania', contrato: 'NK-26-307' });
+  if (dia === 36) await embarcar(dia, 'NACIONAL', { comprador: 'Chocolaterie Val-Dumont', paisDestino: 'Bélgica', contrato: 'CD-2026-041' }, 'MSKU 704218-3');
+  if (dia === 45 && secos[0]) await como('BODEGA', momento(dia, 17), (c) => registrarMerma(c, secos[0]!.id, { kilos: 3.4, motivo: 'Limpieza de granza y polvo' }));
+  if (dia === 57) await embarcar(dia, 'NACIONAL', { comprador: 'Grachtkade Cacao', paisDestino: 'Países Bajos', contrato: 'GC-1188' }, 'TCLU 381940-6');
+  if (dia === 71) await embarcar(dia, 'CCN51', { comprador: 'Elbtal Kakaokontor', paisDestino: 'Alemania', contrato: 'EK-26-307' });
+
+  const tareas = agenda.filter((x) => x.dia <= dia);
+  agenda = agenda.filter((x) => x.dia > dia);
+  for (const tarea of tareas) await tarea.hacer(dia);
 }
 
-// Cierre: una finca ya embarcada recibe una alerta, y queda un embarque a medio preparar.
+// Cierre: queda un embarque a medio preparar y, con él abierto, llega una alerta sobre una finca que ya exportó.
+const borrador = await como('BODEGA', momento(ultimoDia, 13), (c) => crearEmbarque(c, { destino: 'UE', comprador: 'Maison Vauclaire Cacao', paisDestino: null, contrato: null }));
+const disponibles = secos.filter((l) => l.variedad === 'NACIONAL' && l.buena).sort((x, y) => y.kilos - x.kilos).slice(0, 3);
+for (const l of disponibles) await como('BODEGA', momento(ultimoDia, 13.2), async (c) => cargarLote(c, borrador.id, { loteId: l.id, kilos: (await humedadDe(l.id)).saldoG / 1000 }));
 const [alcanzada] = await base<{ id: string }[]>`
   select r.finca_id as id from composicion_embarques x join recepciones r on r.id = x.recepcion_id join embarques e on e.id = x.embarque_id
-  where e.codigo = 'E-0002' group by r.finca_id order by sum(x.gramos) desc offset 2 limit 1`;
-await como('CAMPO', momento(ultimoDia - 2, 10), (c) => revisarBosque(c, alcanzada!.id, {
+  where e.codigo in ('E-0002', 'E-0004') group by r.finca_id having count(distinct e.id) = 2 order by min(x.gramos) limit 1`;
+await como('CAMPO', momento(ultimoDia, 14), (c) => revisarBosque(c, alcanzada!.id, {
   resultado: 'NO_CONCLUYENTE', fuente: 'SATELITE', detalle: 'La imagen de noviembre muestra un claro en el borde norte. Puede ser renovación de cacao viejo: falta visita.',
 }));
-const borrador = await como('BODEGA', momento(ultimoDia, 7), (c) => crearEmbarque(c, { destino: 'UE', comprador: 'Maison Vauclair', paisDestino: null, contrato: null }));
-const disponibles = secos.filter((l) => l.variedad === 'NACIONAL' && l.buena).sort((a, b) => b.kilos - a.kilos).slice(0, 3);
-for (const l of disponibles) await como('BODEGA', momento(ultimoDia, 7.5), async (c) => cargarLote(c, borrador.id, { loteId: l.id, kilos: (await humedadDe(l.id)).saldoG / 1000 }));
 
 const [r] = await base<Record<string, number>[]>`select (select count(*) from fincas) as fincas, (select count(*) from recepciones) as compras, (select count(*) from lotes) as lotes, (select count(*) from eventos) as eventos`;
 console.log(`Demostración lista: ${r!.fincas} fincas, ${r!.compras} compras, ${r!.lotes} lotes y ${r!.eventos} registros.`);

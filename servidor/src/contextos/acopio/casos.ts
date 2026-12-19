@@ -1,12 +1,13 @@
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import {
-  aGramos, clasificar, equivalenteSeco, evaluarCupo, humedadConjunta, liquidar, METODOS_PAGO, puede, ReglaIncumplida, revisarConteo,
+  dinero, kg, aGramos, clasificar, equivalenteSeco, estaRetenido, evaluarCupo, humedadConjunta, liquidar, METODOS_PAGO, puede, ReglaIncumplida, revisarConteo,
   type MetodoPago,
 } from '@tendal/nucleo';
 import { hoy, siguienteCodigo, type Contexto } from '../../plataforma/base.ts';
 import { noExiste } from '../../plataforma/http.ts';
 import { registrar } from '../../plataforma/registro.ts';
+import { contarFincas } from '../bodega/consultas.ts';
 import { abrirLote, bloquearLotes, mover } from '../bodega/libro.ts';
 import { bloquearFinca } from '../origen/casos.ts';
 import { cargarFincas } from '../origen/consultas.ts';
@@ -95,6 +96,9 @@ export async function recibir(c: Contexto, d: z.output<typeof DatosRecepcion>): 
     if (lote!.destino === 'UE' && !habilitada) {
       throw new ReglaIncumplida('ORIGEN_NO_HABILITADO', `${finca!.codigo} todavía no está habilitada. Ponerla en ${lote!.codigo} dejaría todo ese lote fuera de la Unión Europea.`);
     }
+    if (estaRetenido({ ...lote!, ...(await contarFincas(c, [lote!.id]))(lote!.id) })) {
+      throw new ReglaIncumplida('LOTE_RETENIDO', `${lote!.codigo} está retenido: una de sus fincas dejó de estar habilitada. Pon este cacao en otro lote.`);
+    }
   } else {
     lote = await abrirLote(c, { variedad: finca!.variedad, estado: d.estadoGrano, destino: habilitada ? 'UE' : 'NACIONAL', humedad });
   }
@@ -117,7 +121,7 @@ export async function recibir(c: Contexto, d: z.output<typeof DatosRecepcion>): 
   }
   await registrar(c, {
     tipo: 'compra.recibida', entidad: 'recepcion', entidadId: d.id,
-    resumen: `Compró ${(netoGramos / 1000).toFixed(1)} kg a ${finca!.productor.nombre} (${codigo}, lote ${lote!.codigo})`,
+    resumen: `Compró ${kg(netoGramos)} a ${finca!.productor.nombre} (${codigo}, lote ${lote!.codigo})`,
     datos: { finca: finca!.codigo, netoGramos, pagadoGramos: l.pagadoGramos, totalCentavos: l.totalCentavos, grado: grado ?? null, origenVerificado: habilitada, excesoCupo: cupo.nivel === 'EXCEDIDO' ? d.motivoExcesoCupo : null },
   });
   return { id: d.id, codigo };
@@ -135,7 +139,7 @@ async function bloquearCompra(c: Contexto, id: string) {
 export async function pagar(c: Contexto, id: string, d: z.output<typeof DatosPago>) {
   const r = await bloquearCompra(c, id);
   await c.sql`update recepciones set estado_pago = 'PAGADA', metodo_pago = ${d.metodo}, referencia_pago = ${d.referencia}, pagada_en = ${c.ahora} where id = ${id}`;
-  await registrar(c, { tipo: 'compra.pagada', entidad: 'recepcion', entidadId: id, resumen: `Pagó la compra ${r.codigo} por $${(r.totalCentavos / 100).toFixed(2)}`, datos: d });
+  await registrar(c, { tipo: 'compra.pagada', entidad: 'recepcion', entidadId: id, resumen: `Pagó la compra ${r.codigo} por ${dinero(r.totalCentavos)}`, datos: d });
 }
 
 /** Solo se anula una compra cuyo cacao sigue intacto en el lote donde entró. */

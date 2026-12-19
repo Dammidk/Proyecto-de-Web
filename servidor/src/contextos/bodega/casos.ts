@@ -1,10 +1,9 @@
 import { z } from 'zod';
-import {
-  aGramos, comprobarMezcla, extraer, humedadConjunta, mezclar, pesoTotal, ReglaIncumplida, secar,
-} from '@tendal/nucleo';
+import { kg, aGramos, comprobarMezcla, extraer, humedadConjunta, mezclar, pesoTotal, ReglaIncumplida, secar, } from '@tendal/nucleo';
 import type { Contexto } from '../../plataforma/base.ts';
 import { registrar } from '../../plataforma/registro.ts';
 import { cargarFincas } from '../origen/consultas.ts';
+import { contarFincas } from './consultas.ts';
 import { abrirLote, bloquearLotes, composicionDe, mover } from './libro.ts';
 
 const kilos = z.number('Indica el peso.').positive('Indica un peso mayor que cero.').max(1_000_000, 'Revisa el peso.');
@@ -19,11 +18,11 @@ export const DatosMerma = z.object({ kilos, motivo });
 export const DatosDestino = z.object({ destino: z.enum(['UE', 'NACIONAL']), motivo });
 export const DatosMedicion = z.object({ humedad, ubicacion });
 
-const kg = (g: number) => `${(g / 1000).toFixed(1)} kg`;
 
 export async function mezclarLotes(c: Contexto, d: z.output<typeof DatosMezcla>) {
   const lotes = await bloquearLotes(c, d.lotes);
-  comprobarMezcla(lotes.map((l) => ({ ...l, gramos: l.saldoG })));
+  const cuentas = await contarFincas(c, d.lotes);
+  comprobarMezcla(lotes.map((l) => ({ ...l, ...cuentas(l.id) })));
   const agotado = lotes.find((l) => l.saldoG === 0);
   if (agotado) throw new ReglaIncumplida('LOTE_AGOTADO', `El lote ${agotado.codigo} ya no tiene cacao.`);
   const nuevo = await abrirLote(c, {

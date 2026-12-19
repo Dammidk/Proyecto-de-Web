@@ -22,7 +22,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (!correo) { console.error('Indica el correo: npm run rescatar -- persona@ejemplo.ec'); process.exit(1); }
   const base = conectar(leerConfiguracion().BASE_DE_DATOS, 1);
   const r = await rescatar(base, correo);
-  console.log(r ? `Contraseña temporal: ${r.claveTemporal}\nVence en 72 horas y hay que cambiarla al entrar. Si tenía segundo factor, quedó desactivado.` : 'No hay una persona activa con ese correo.');
+  console.log(r ? `Contraseña temporal: ${r.claveTemporal}\nVence en 72 horas y hay que cambiarla al entrar. Si usaba el código del teléfono, quedó desactivado.` : 'No hay una persona activa con ese correo.');
   await base.end();
   process.exitCode = r ? 0 : 1;
 }

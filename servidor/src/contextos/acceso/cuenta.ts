@@ -58,7 +58,7 @@ export function rutasCuenta(app: FastifyInstance, base: Base, config: Configurac
     const secreto = nuevoSecreto();
     const [u] = await c.sql`
       update usuarios set totp_secreto = ${cofre.cerrar(secreto, c.usuario.id)}, totp_ultimo_paso = 0 where id = ${c.usuario.id} and not totp_activo returning id`;
-    if (!u) throw new ReglaIncumplida('FACTOR_ACTIVO', 'Ya tienes activo el segundo factor. Para cambiar de teléfono, quítalo primero.');
+    if (!u) throw new ReglaIncumplida('FACTOR_ACTIVO', 'Ya tienes activo el código del teléfono. Para cambiar de teléfono, quítalo primero.');
     return { secreto, direccion: direccionParaTelefono(secreto, sesion.usuario.correo) };
   });
   ruta('POST', '/api/mi-cuenta/factor/confirmacion', { accion, cuerpo: z.object({ codigo }), limite: 'clave', durante: ['ACTIVAR_FACTOR'] }, async (c, { cuerpo, sesion }) => {
@@ -68,13 +68,13 @@ export function rutasCuenta(app: FastifyInstance, base: Base, config: Configurac
     await c.sql`update usuarios set totp_activo = true where id = ${c.usuario.id}`;
     await c.sql`update sesiones set factor_verificado = true where id = ${sesion.sesionId}`;
     await c.sql`delete from sesiones where usuario_id = ${c.usuario.id} and id <> ${sesion.sesionId}`;
-    await anotar(c, 'usuario.factor', 'Activó su segundo factor');
+    await anotar(c, 'usuario.factor', 'Activó el código de su teléfono');
     return entregarRespaldos(c);
   });
   ruta('POST', '/api/mi-cuenta/factor/respaldos', { accion, cuerpo: z.object({ clave }), limite: 'clave' }, async (c, { cuerpo }) => {
     await exigirClaveActual(c, cuerpo.clave, 'clave');
     const [u] = await c.sql`select 1 from usuarios where id = ${c.usuario.id} and totp_activo`;
-    if (!u) throw new ReglaIncumplida('SIN_FACTOR', 'Activa primero el segundo factor.');
+    if (!u) throw new ReglaIncumplida('SIN_FACTOR', 'Activa primero el código del teléfono.');
     await anotar(c, 'usuario.factor', 'Generó nuevos códigos de respaldo');
     return entregarRespaldos(c);
   });
@@ -82,7 +82,7 @@ export function rutasCuenta(app: FastifyInstance, base: Base, config: Configurac
     await exigirClaveActual(c, cuerpo.clave, 'clave');
     await quitarFactor(c.sql, c.usuario.id);
     // Si la organización lo exige, la sesión pasa a pedir que se active en el teléfono nuevo.
-    await anotar(c, 'usuario.factor', 'Quitó su segundo factor');
+    await anotar(c, 'usuario.factor', 'Quitó el código de su teléfono');
   });
 
   ruta('DELETE', '/api/mi-cuenta/sesiones', { accion }, async (c, { sesion }) => {

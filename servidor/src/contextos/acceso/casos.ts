@@ -82,7 +82,7 @@ export async function anotarAcceso(sql: Base | Transaccion, u: { id: string; org
 /** Si cambió CLAVE_DE_CIFRADO, los secretos guardados ya no se pueden leer. Se dice cómo seguir en vez de fallar sin explicación. */
 function abrirSecreto(cofre: Cofre, sellado: string, usuarioId: string): string {
   try { return cofre.abrir(sellado, usuarioId); } catch {
-    throw new ErrorHttp(409, 'TELEFONO_DESVINCULADO', 'Tu teléfono dejó de estar vinculado. Entra con un código de respaldo, o pide a Gerencia que quite tu segundo factor.');
+    throw new ErrorHttp(409, 'TELEFONO_DESVINCULADO', 'Tu teléfono dejó de estar vinculado. Entra con un código de respaldo, o pide a Gerencia que quite el código de tu teléfono.');
   }
 }
 

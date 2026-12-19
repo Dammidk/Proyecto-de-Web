@@ -69,7 +69,7 @@ export function rutasEquipo(app: FastifyInstance, base: Base) {
     const u = await reservar(c, parametros.id!);
     await quitarFactor(c.sql, parametros.id!);
     await cerrarSesiones(c, parametros.id!);
-    await anotar(c, parametros.id!, 'usuario.factor', `Quitó el segundo factor de ${u.nombre}`);
+    await anotar(c, parametros.id!, 'usuario.factor', `Quitó el código del teléfono de ${u.nombre}`);
   });
   ruta('DELETE', '/api/usuarios/:id/sesiones', { accion }, async (c, { parametros }) => {
     const u = await reservar(c, parametros.id!);
@@ -80,9 +80,9 @@ export function rutasEquipo(app: FastifyInstance, base: Base) {
   ruta('PUT', '/api/seguridad', { accion, cuerpo: Seguridad }, async (c, { cuerpo: { segundoFactor } }) => {
     const [yo] = await c.sql<{ totpActivo: boolean }[]>`select totp_activo from usuarios where id = ${c.usuario.id}`;
     if (exigeSegundoFactor(segundoFactor, c.usuario.rol) && !yo!.totpActivo) {
-      throw new ReglaIncumplida('PRIMERO_EL_TUYO', 'Activa primero tu segundo factor en Mi cuenta. Así compruebas que funciona antes de exigirlo.');
+      throw new ReglaIncumplida('PRIMERO_EL_TUYO', 'Activa primero el código de tu teléfono en Mi cuenta. Así compruebas que funciona antes de exigirlo.');
     }
     await c.sql`update organizaciones set segundo_factor = ${segundoFactor} where id = ${c.org}`;
-    await registrar(c, { tipo: 'seguridad.editada', entidad: 'organizacion', entidadId: c.org, resumen: `Segundo factor: ${SEGUNDO_FACTOR[segundoFactor].toLowerCase()}`, datos: { segundoFactor } });
+    await registrar(c, { tipo: 'seguridad.editada', entidad: 'organizacion', entidadId: c.org, resumen: `Código del teléfono: ${SEGUNDO_FACTOR[segundoFactor].toLowerCase()}`, datos: { segundoFactor } });
   });
 }

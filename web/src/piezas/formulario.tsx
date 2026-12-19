@@ -20,7 +20,8 @@ export function useFormulario<V extends object>(inicial: V) {
     setProblema(null);
   };
   const mostrar = (error: unknown) => {
-    const campos = error instanceof ErrorApi && error.codigo === 'DATOS_INVALIDOS' ? (error.detalles as Record<string, string>) : {};
+    const detalles = error instanceof ErrorApi ? error.detalles : null;
+    const campos = (error instanceof ErrorApi && error.codigo === 'DATOS_INVALIDOS' ? detalles : (detalles as { campos?: object } | null)?.campos ?? {}) as Record<string, string>;
     setErrores(campos);
     const visibles = Object.keys(campos).filter((c) => formulario.current?.elements.namedItem(c));
     setProblema(visibles.length > 0 ? null : error instanceof Error ? error.message : 'No se pudo guardar.');

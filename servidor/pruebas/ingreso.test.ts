@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { MiCuenta, UsuarioDetalle } from '@tendal/nucleo';
 import { crearAplicacion } from '../src/aplicacion.ts';
 import { leerConfiguracion } from '../src/plataforma/configuracion.ts';
-import { codigoEn, pasoDe } from '../src/plataforma/factor.ts';
+import { codigoEn, cofre, pasoDe } from '../src/plataforma/factor.ts';
 import { base, caja, CLAVE, entrar, estrenar, gerencia, navegador, type Cliente } from './entorno.ts';
 
 let serie = 0;
@@ -122,6 +122,14 @@ describe('segundo factor', () => {
     expect((await gerencia('DELETE', `/api/usuarios/${p.id}/factor`)).estado).toBe(200);
     expect((await conRespaldo('GET', '/api/mi-cuenta')).estado).toBe(401);
     expect((await (await entrar(p.correo, CLAVE))('GET', '/api/mi-cuenta')).estado).toBe(200);
+  });
+  it('si cambia la clave de cifrado, el teléfono deja de servir pero los respaldos no', async () => {
+    const p = await nuevaPersona();
+    const { secreto, siguiente, respaldos } = await activarFactor(await estrenar(p.correo, p.temporal));
+    await base`update usuarios set totp_secreto = ${cofre('otra clave, de antes del cambio en el servidor').cerrar(secreto, p.id)} where id = ${p.id}`;
+    const n = await entrar(p.correo, CLAVE);
+    expect((await n('POST', '/api/entrar/codigo', { codigo: siguiente })).cuerpo.codigo).toBe('TELEFONO_DESVINCULADO');
+    expect((await n('POST', '/api/entrar/codigo', { codigo: respaldos[0]! })).estado).toBe(200);
   });
   it('la organización lo puede exigir, y quien lo decide lo activa primero', async () => {
     const p = await nuevaPersona('GERENCIA');

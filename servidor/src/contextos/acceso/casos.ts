@@ -79,13 +79,20 @@ export async function anotarAcceso(sql: Base | Transaccion, u: { id: string; org
   await sql`insert into accesos (organizacion_id, usuario_id, resultado, ip, agente) values (${u.organizacionId}, ${u.id}, ${resultado}, ${de.ip}, ${de.agente})`;
 }
 
+/** Si cambió CLAVE_DE_CIFRADO, los secretos guardados ya no se pueden leer. Se dice cómo seguir en vez de fallar sin explicación. */
+function abrirSecreto(cofre: Cofre, sellado: string, usuarioId: string): string {
+  try { return cofre.abrir(sellado, usuarioId); } catch {
+    throw new ErrorHttp(409, 'TELEFONO_DESVINCULADO', 'Tu teléfono dejó de estar vinculado. Entra con un código de respaldo, o pide a Gerencia que quite tu segundo factor.');
+  }
+}
+
 /** Comprueba un código del teléfono o uno de respaldo, y lo gasta en el mismo paso para que no sirva dos veces. */
 export async function gastarCodigo(sql: Base | Transaccion, cofre: Cofre, usuarioId: string, codigo: string): Promise<boolean> {
   const [u] = await sql<{ totpSecreto: string | null; totpUltimoPaso: number }[]>`select totp_secreto, totp_ultimo_paso from usuarios where id = ${usuarioId}`;
   if (!u?.totpSecreto) return false;
   const digitos = codigo.replace(/\s/g, '');
   if (/^\d{6}$/.test(digitos)) {
-    const paso = pasoDelCodigo(cofre.abrir(u.totpSecreto, usuarioId), digitos, new Date(), u.totpUltimoPaso);
+    const paso = pasoDelCodigo(abrirSecreto(cofre, u.totpSecreto, usuarioId), digitos, new Date(), u.totpUltimoPaso);
     if (paso === null) return false;
     return (await sql`update usuarios set totp_ultimo_paso = ${paso} where id = ${usuarioId} and totp_ultimo_paso < ${paso} returning id`).length > 0;
   }

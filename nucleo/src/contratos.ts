@@ -1,4 +1,5 @@
 /** Formas de los datos que viajan entre el servidor y la web. Fechas en texto ISO, masa en gramos, dinero en centavos. */
+import type { PasoPendiente, ResultadoAcceso, SegundoFactor } from './acceso.ts';
 import type { AnalisisCalidad, Grado } from './calidad.ts';
 import type { FuenteBosque, MetodoPago, Tenencia } from './catalogos.ts';
 import type { NivelCupo, Variedad } from './cupo.ts';
@@ -12,8 +13,10 @@ import type { EstadoGrano, Liquidacion, PoliticaCompra } from './precio.ts';
 
 export type SesionActual = {
   usuario: { id: string; nombre: string; correo: string; rol: Rol };
-  organizacion: { id: string; nombre: string; canton: string };
+  organizacion: { id: string; nombre: string; canton: string; segundoFactor: SegundoFactor };
   politica: PoliticaCompra;
+  /** Lo que falta para poder trabajar: el código, una contraseña propia o activar el segundo factor. */
+  paso: PasoPendiente | null;
 };
 
 export type CupoFinca = { gramos: Gramos; entregado: Gramos; uso: number; nivel: NivelCupo };
@@ -126,7 +129,18 @@ export type Panorama = {
   arranque: { precios: boolean; politica: boolean; equipo: boolean; finca: boolean } | null;
 };
 
-export type UsuarioResumen = { id: string; nombre: string; correo: string; rol: Rol; activo: boolean };
+export type EstadoAcceso = 'ACTIVO' | 'POR_ESTRENAR' | 'TEMPORAL_VENCIDA' | 'EN_PAUSA' | 'TERMINADO' | 'SIN_ACCESO';
+export type UsuarioResumen = {
+  id: string; nombre: string; correo: string; rol: Rol; activo: boolean; estado: EstadoAcceso;
+  accesoHasta: string | null; ultimoIngreso: string | null; factorActivo: boolean; sesiones: number;
+};
+export type SesionAbierta = { id: string; ip: string; agente: string; creadaEn: string; actividadEn: string; actual: boolean };
+export type IntentoAcceso = { resultado: ResultadoAcceso; ip: string; agente: string; ocurridoEn: string };
+export type UsuarioDetalle = UsuarioResumen & { creadoEn: string; sesionesAbiertas: SesionAbierta[]; accesos: IntentoAcceso[]; actividad: EventoRegistro[] };
+export type MiCuenta = {
+  factorActivo: boolean; factorExigido: boolean; respaldos: number; accesoHasta: string | null;
+  sesiones: SesionAbierta[]; accesos: IntentoAcceso[];
+};
 export type EventoRegistro = {
   secuencia: number; tipo: string; entidad: string; entidadId: string; resumen: string; usuario: string; ocurridoEn: string; huella: string;
 };

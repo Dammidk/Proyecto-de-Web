@@ -1,7 +1,7 @@
 import { ChevronDown, LayoutDashboard, LogOut, MapPinned, Scale, Search, Settings, Ship, Warehouse } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
-import { ROLES } from '@tendal/nucleo';
+import { puede, ROLES } from '@tendal/nucleo';
 import { cliente, pedir, useAccion, useSesion } from '../api.ts';
 import { BotonEnlace, Datos, useTitulo } from './basicas.tsx';
 
@@ -58,6 +58,8 @@ export function Marco() {
   const sesion = useSesion();
   const { pathname, search } = useLocation();
   useEffect(() => { scrollTo(0, 0); }, [pathname]);
+  const rol = sesion.data?.usuario.rol;
+  const estaciones = ESTACIONES.filter(([ruta]) => ruta !== '/acopio' || (rol && puede(rol, 'ver.compras')));
   return (
     <Datos de={sesion}>
       {(s) => !s ? <Navigate to={`/entrar?volver=${encodeURIComponent(pathname + search)}`} replace /> : (
@@ -68,7 +70,7 @@ export function Marco() {
               <Link to="/" aria-label="Tendal, ir al panorama"><Marca /></Link>
               <nav className="recorrido" aria-label="Principal">
                 <NavLink to="/" end className="recorrido-inicio">Panorama</NavLink>
-                <ol>{ESTACIONES.map(([ruta, nombre]) => <li key={ruta}><NavLink to={ruta}><i aria-hidden />{nombre}</NavLink></li>)}</ol>
+                <ol>{estaciones.map(([ruta, nombre]) => <li key={ruta}><NavLink to={ruta}><i aria-hidden />{nombre}</NavLink></li>)}</ol>
               </nav>
               <Buscar />
               <MenuPersona />
@@ -77,7 +79,7 @@ export function Marco() {
           <main id="contenido" className="contenido"><Outlet /></main>
           <nav className="barra-movil" aria-label="Principal">
             <NavLink to="/" end><LayoutDashboard aria-hidden />Panorama</NavLink>
-            {ESTACIONES.map(([ruta, nombre, Icono]) => <NavLink key={ruta} to={ruta}><Icono aria-hidden />{nombre}</NavLink>)}
+            {estaciones.map(([ruta, nombre, Icono]) => <NavLink key={ruta} to={ruta}><Icono aria-hidden />{nombre}</NavLink>)}
           </nav>
         </>
       )}

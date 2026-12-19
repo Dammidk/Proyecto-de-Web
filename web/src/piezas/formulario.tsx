@@ -101,7 +101,12 @@ export function CampoOpciones<T extends string>({ opciones, ...p }: Comun & { op
 export function Ventana({ titulo, alCerrar, children }: { titulo: string; alCerrar: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
-  useEffect(() => { if (!ref.current?.open) ref.current?.showModal(); }, []);
+  useEffect(() => {
+    if (ref.current?.open) return;
+    ref.current?.showModal();
+    // Con teclado se empieza en el primer campo. En el teléfono no: taparía media ventana.
+    if (matchMedia('(pointer: fine)').matches) ref.current?.querySelector<HTMLElement>('.ventana-cuerpo :is(input, select, textarea)')?.focus();
+  }, []);
   return (
     <dialog ref={ref} className="ventana" aria-labelledby={id} onCancel={(e) => { e.preventDefault(); alCerrar(); }}>
       <div className="ventana-cabeza"><h2 id={id}>{titulo}</h2><button type="button" className="cerrar" aria-label="Cerrar" onClick={alCerrar}><X aria-hidden size={20} /></button></div>

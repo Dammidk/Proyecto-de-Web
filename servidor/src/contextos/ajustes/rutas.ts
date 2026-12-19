@@ -52,5 +52,5 @@ export function rutasAjustes(app: FastifyInstance, base: Base) {
       ${consulta.antesDe ? c.sql`and secuencia < ${consulta.antesDe}` : c.sql``}
       ${consulta.entidadId ? c.sql`and entidad_id = ${consulta.entidadId}` : c.sql``}
     order by secuencia desc limit 50`);
-  ruta('GET', '/api/registro/verificacion', { accion: 'ver.historial' }, (c) => verificarRegistro(c));
+  ruta('GET', '/api/registro/verificacion', { accion: 'ver.historial', limite: 'pesadas' }, (c) => verificarRegistro(c));
 }

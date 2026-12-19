@@ -26,12 +26,12 @@ export function rutasEmbarques(app: FastifyInstance, base: Base) {
   ruta('POST', '/api/embarques/:id/anulacion', { accion: cerrar, cuerpo: casos.DatosMotivo }, (c, { cuerpo, parametros }) => casos.anularEmbarque(c, parametros.id!, cuerpo));
 
   // Las dos descargas salen del expediente congelado, no del estado actual de las fincas.
-  ruta('GET', '/api/embarques/:id/expediente', { accion: 'ver.expediente' }, async (c, { parametros, respuesta }) => {
+  ruta('GET', '/api/embarques/:id/expediente', { accion: 'ver.expediente', limite: 'pesadas' }, async (c, { parametros, respuesta }) => {
     const e = await expedienteDe(c, parametros.id!);
     descarga(respuesta, `${e.codigo}-expediente.json`, 'application/json; charset=utf-8');
     return e.expediente;
   });
-  ruta('GET', '/api/embarques/:id/geojson', { accion: 'ver.expediente' }, async (c, { parametros, respuesta }) => {
+  ruta('GET', '/api/embarques/:id/geojson', { accion: 'ver.expediente', limite: 'pesadas' }, async (c, { parametros, respuesta }) => {
     const e = await expedienteDe(c, parametros.id!);
     const { fincas } = JSON.parse(e.expediente) as { fincas: { productor: string; nombre: string; sector: string; canton: string; hectareas: number; geometria: Geometria }[] };
     descarga(respuesta, `${e.codigo}-fincas.geojson`, 'application/geo+json; charset=utf-8');

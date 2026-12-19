@@ -16,6 +16,10 @@ export const LIMITES = {
   errores: { max: 30, timeWindow: HORA },
   /** Lo que pide la contraseña actual con la sesión ya abierta. Por persona: cambiar de red no da más oportunidades. */
   clave: { max: 10, timeWindow: 15 * MINUTO },
+  /** Todo lo que guarda o borra. Nadie llena dos formularios por segundo; un programa con una sesión robada, sí. */
+  cambios: { max: 120, timeWindow: MINUTO },
+  /** Lo que obliga a leer mucho: expedientes, linderos, adjuntos, rastreo y verificación del historial. */
+  pesadas: { max: 30, timeWindow: MINUTO },
 } as const;
 export type Limite = keyof typeof LIMITES;
 
@@ -42,7 +46,7 @@ export const freno = (cual: Limite) => ({
 /** Límites que se cuentan dentro de un caso, cuando ya se sabe algo más que la dirección. */
 type Contado = 'errores' | PorPersona;
 /** Los que llevan la cuenta de una persona con sesión, no de una dirección: en una oficina todos comparten la misma. */
-export type PorPersona = 'clave';
+export type PorPersona = 'clave' | 'cambios' | 'pesadas';
 export type Frenos = {
   /** Gasta un turno, o falla si no quedan. Se llama antes de comprobar nada, para que probar a la vez no dé más oportunidades. */
   contar(cual: Contado, peticion: FastifyRequest): Promise<void>;
@@ -59,7 +63,7 @@ export async function instalarFrenos(app: FastifyInstance) {
   await app.register(limite, { global: true, ...freno('general').rateLimit });
   app.decorateRequest('persona', '');
   const porPersona = (cual: PorPersona) => app.createRateLimit({ ...freno(cual).rateLimit, keyGenerator: (p) => p.persona });
-  const contadores = { errores: app.createRateLimit(freno('errores').rateLimit), clave: porPersona('clave') };
+  const contadores = { errores: app.createRateLimit(freno('errores').rateLimit), clave: porPersona('clave'), cambios: porPersona('cambios'), pesadas: porPersona('pesadas') };
   app.decorate('frenos', {
     async contar(cual, peticion) {
       const r = await contadores[cual](peticion);

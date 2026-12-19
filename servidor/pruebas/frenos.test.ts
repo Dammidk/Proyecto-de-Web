@@ -1,6 +1,6 @@
 /** Cuánto se puede pedir: por dirección de internet, por persona y en tiempo. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { app, CLAVE, consulta, gerencia } from './entorno.ts';
+import { app, bodega, CLAVE, consulta, gerencia } from './entorno.ts';
 
 /** Pide siempre desde la misma dirección, al contrario que los navegadores de las demás pruebas. */
 const desde = (ip: string) => async (metodo: string, url: string, cuerpo?: object) => {
@@ -46,5 +46,18 @@ describe('límites por persona', () => {
     expect(await adivinar()).toMatchObject({ estado: 429, cuerpo: { mensaje: expect.stringContaining('Espera 15 minutos') } });
     expect((await gerencia('GET', '/api/lotes')).estado).toBe(200);
     expect((await consulta('POST', '/api/mi-cuenta/factor/baja', { clave: 'a ver si es esta' })).estado).toBe(400);
+  });
+  it('una persona no puede guardar ni descargar sin parar, y las demás siguen trabajando', async () => {
+    const guardar = () => consulta('POST', '/api/embarques', { destino: 'UE' });
+    // El permiso se niega igual, y también cuenta: así se frena a quien tantea qué puede hacer.
+    const estados = (await Promise.all(Array.from({ length: 130 }, guardar))).map((r) => r.estado);
+    expect(estados.filter((e) => e === 403).length).toBeLessThanOrEqual(120);
+    expect(estados.filter((e) => e === 429).length).toBeGreaterThanOrEqual(10);
+    expect((await consulta('GET', '/api/lotes')).estado).toBe(200);
+    expect((await bodega('POST', '/api/embarques', { destino: 'NACIONAL' })).estado).toBe(201);
+
+    for (let i = 0; i < 30; i++) expect((await consulta('GET', '/api/registro/verificacion')).estado).toBe(200);
+    expect((await consulta('GET', '/api/rastro?codigo=L-0001')).estado).toBe(429);
+    expect((await gerencia('GET', '/api/registro/verificacion')).estado).toBe(200);
   });
 });

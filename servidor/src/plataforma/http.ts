@@ -35,6 +35,7 @@ declare module 'fastify' {
 }
 type Opciones<C extends z.ZodType, Q extends z.ZodType> = {
   accion: Accion | 'CUALQUIERA'; cuerpo?: C; consulta?: Q; estado?: number;
+  /** Si no se indica, lo que cambia datos cuenta como «cambios» y lo que solo mira, en el límite general. */
   limite?: PorPersona;
   /** Pasos pendientes con los que la ruta también funciona. Las demás esperan a que no falte nada. */
   durante?: readonly PasoPendiente[];
@@ -61,6 +62,7 @@ export function enrutador(app: FastifyInstance, base: Base) {
     opciones: Opciones<C, Q>,
     caso: (c: Contexto, entrada: Entrada<C, Q>) => Promise<unknown>,
   ) {
+    const limite = opciones.limite ?? (metodo === 'GET' ? null : 'cambios');
     app.route({
       method: metodo,
       url,
@@ -68,7 +70,7 @@ export function enrutador(app: FastifyInstance, base: Base) {
       handler: async (peticion, respuesta) => {
         const sesion = await exigirSesion(base, peticion);
         peticion.persona = sesion.usuario.id;
-        if (opciones.limite) await app.frenos.contar(opciones.limite, peticion);
+        if (limite) await app.frenos.contar(limite, peticion);
         if (sesion.paso && !opciones.durante?.includes(sesion.paso)) {
           throw new ErrorHttp(403, 'PASO_PENDIENTE', 'Antes de seguir, termina de asegurar tu acceso.', { paso: sesion.paso });
         }

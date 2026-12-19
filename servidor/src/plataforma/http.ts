@@ -1,8 +1,8 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { puede, ReglaIncumplida, type Accion } from '@tendal/nucleo';
+import { puede, ReglaIncumplida, type Accion, type PasoPendiente } from '@tendal/nucleo';
 import type { Base, Contexto } from './base.ts';
-import { buscarSesion, COOKIE, type Sesion } from './sesion.ts';
+import { buscarSesion, type Sesion } from './sesion.ts';
 
 export class ErrorHttp extends Error {
   readonly estado: number;
@@ -23,15 +23,22 @@ type Entrada<C extends z.ZodType, Q extends z.ZodType> = {
   parametros: Record<string, string>;
   peticion: FastifyRequest;
   respuesta: FastifyReply;
+  sesion: Sesion;
 };
 /** CUALQUIERA: basta con tener sesión. PUBLICA: se abre sin cuenta. */
 export type Acceso = Accion | 'CUALQUIERA' | 'PUBLICA';
 export type RutaConAcceso = { metodo: string; url: string; acceso: Acceso };
 declare module 'fastify' {
   interface FastifyContextConfig { acceso?: Acceso }
-  interface FastifyInstance { accesos: RutaConAcceso[] }
+  interface FastifyInstance { accesos: RutaConAcceso[]; cookieDeSesion: string }
 }
-type Opciones<C extends z.ZodType, Q extends z.ZodType> = { accion: Accion | 'CUALQUIERA'; cuerpo?: C; consulta?: Q; estado?: number };
+/** Para lo que se puede adivinar probando: contraseñas y códigos. */
+export const FRENO = { rateLimit: { max: 10, timeWindow: '1 minute' } };
+type Opciones<C extends z.ZodType, Q extends z.ZodType> = {
+  accion: Accion | 'CUALQUIERA'; cuerpo?: C; consulta?: Q; estado?: number; freno?: boolean;
+  /** Pasos pendientes con los que la ruta también funciona. Las demás esperan a que no falte nada. */
+  durante?: readonly PasoPendiente[];
+};
 
 /** Lo que no se declara, no se abre: una ruta de la API sin acceso definido impide que el servidor arranque. */
 export function exigirAccesoDeclarado(app: FastifyInstance) {
@@ -57,9 +64,12 @@ export function enrutador(app: FastifyInstance, base: Base) {
     app.route({
       method: metodo,
       url,
-      config: { acceso: opciones.accion },
+      config: { acceso: opciones.accion, ...(opciones.freno ? FRENO : {}) },
       handler: async (peticion, respuesta) => {
         const sesion = await exigirSesion(base, peticion);
+        if (sesion.paso && !opciones.durante?.includes(sesion.paso)) {
+          throw new ErrorHttp(403, 'PASO_PENDIENTE', 'Antes de seguir, termina de asegurar tu acceso.', { paso: sesion.paso });
+        }
         if (opciones.accion !== 'CUALQUIERA' && !puede(sesion.usuario.rol, opciones.accion)) {
           throw new ErrorHttp(403, 'SIN_PERMISO', 'Tu rol no permite hacer esto. Pídeselo a gerencia.');
         }
@@ -70,7 +80,7 @@ export function enrutador(app: FastifyInstance, base: Base) {
         const entrada = {
           cuerpo: (opciones.cuerpo ? validar(opciones.cuerpo, peticion.body) : undefined) as z.output<C>,
           consulta: (opciones.consulta ? validar(opciones.consulta, peticion.query) : undefined) as z.output<Q>,
-          parametros, peticion, respuesta,
+          parametros, peticion, respuesta, sesion,
         };
         const resultado = await base.begin((sql) =>
           caso({ sql, org: sesion.organizacion.id, politica: sesion.politica, usuario: sesion.usuario, ahora: new Date() }, entrada));
@@ -83,7 +93,7 @@ export function enrutador(app: FastifyInstance, base: Base) {
 }
 
 export async function exigirSesion(base: Base, peticion: FastifyRequest): Promise<Sesion> {
-  const sesion = await buscarSesion(base, peticion.cookies[COOKIE]);
+  const sesion = await buscarSesion(base, peticion.cookies[peticion.server.cookieDeSesion]);
   if (!sesion) throw new ErrorHttp(401, 'SIN_SESION', 'Tu sesión terminó. Vuelve a entrar.');
   return sesion;
 }

@@ -88,9 +88,9 @@ const Personas = ({ lista, yo }: { lista: UsuarioResumen[]; yo: string }) => (
         <td className="entera"><Link to={`/ajustes/equipo/${u.id}`} onClick={(e) => e.stopPropagation()}><strong>{u.nombre}</strong></Link>{u.id === yo && <span className="suave"> (tú)</span>}<div className="menor suave">{u.correo}</div></td>
         <td>{ROLES[u.rol]}</td>
         <td><SelloAcceso estado={u.estado} /></td>
-        <td data-rotulo="Segundo factor">{u.factorActivo ? <span className="grupo-chico"><ShieldCheck aria-hidden size={17} />Activo</span> : <span className="nada">Sin activar</span>}</td>
-        <td data-rotulo="Último ingreso">{u.ultimoIngreso ? hace(u.ultimoIngreso) : <span className="nada">Nunca</span>}{u.sesiones > 0 && <span className="conectado">En línea</span>}</td>
-        <td data-rotulo="Termina">{u.accesoHasta ? fecha(u.accesoHasta) : <span className="nada">Sin fecha</span>}</td>
+        <td className="renglon" data-rotulo="Segundo factor">{u.factorActivo ? <span className="grupo-chico"><ShieldCheck aria-hidden size={17} />Activo</span> : <span className="nada">Sin activar</span>}</td>
+        <td className="renglon" data-rotulo="Último ingreso"><span>{u.ultimoIngreso ? hace(u.ultimoIngreso) : <span className="nada">Nunca</span>}{u.sesiones > 0 && <span className="conectado">En línea</span>}</span></td>
+        <td className="renglon" data-rotulo="Termina">{u.accesoHasta ? fecha(u.accesoHasta) : <span className="nada">Sin fecha</span>}</td>
       </FilaEnlace>
     ))}</tbody>
   </table></div>

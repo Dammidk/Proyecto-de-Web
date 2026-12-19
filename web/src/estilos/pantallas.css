@@ -373,6 +373,8 @@
   .tabla.tabla-apilada tbody td { display: block; padding: 0; border: 0; text-align: left; min-width: 0; overflow-wrap: anywhere; }
   .tabla.tabla-apilada tbody td:nth-child(even of :not(.entera)) { text-align: right; }
   .tabla.tabla-apilada tbody td.entera { grid-column: 1 / -1; text-align: left; }
+  /* Con rótulo a ambos lados no caben dos columnas: cada dato ocupa su renglón. */
+  .tabla.tabla-apilada tbody td.renglon { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 16px; text-align: right; }
   .tabla-apilada td[data-rotulo]::before { content: attr(data-rotulo) ' '; color: var(--tinta-2); font-weight: 400; }
   .requisitos > li { grid-template-columns: 22px 1fr; }
   .requisitos > li > .boton { grid-column: 2; justify-self: start; }

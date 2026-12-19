@@ -41,6 +41,7 @@ const rutas = createBrowserRouter([
           { path: 'embarques', lazy: perezosa(() => import('./pantallas/embarques/Embarques.tsx')) },
           { path: 'embarques/:id', lazy: perezosa(() => import('./pantallas/embarques/Embarque.tsx')) },
           { path: 'rastreo', lazy: perezosa(() => import('./pantallas/Rastreo.tsx')) },
+          { path: 'ajustes/equipo/:id', lazy: perezosa(() => import('./pantallas/ajustes/Persona.tsx')) },
           { path: 'ajustes/:seccion?', lazy: perezosa(() => import('./pantallas/ajustes/Ajustes.tsx')) },
         ],
       },

@@ -387,3 +387,31 @@
   .recibo .boleta { border: 1px solid #999; }
   .sello-relleno { border: 1px solid currentColor; }
 }
+
+/* Acceso y equipo */
+.con-ojo { position: relative; display: block; }
+.con-ojo .entrada { width: 100%; padding-right: 48px; }
+.con-ojo button { position: absolute; inset: 0 0 0 auto; width: 46px; display: grid; place-items: center; border: 0; background: none; color: var(--tinta-2); border-radius: var(--radio-s); }
+.con-ojo button:hover { color: var(--tinta); }
+.entrar-paso { width: 100%; max-width: 440px; }
+.respaldos { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 6px; }
+.respaldos code { display: block; padding: 8px; text-align: center; font: 500 0.9375rem ui-monospace, 'Cascadia Mono', Consolas, monospace; background: var(--hundido); border-radius: var(--radio-s); }
+.pasos-factor { display: grid; gap: 18px; padding-left: 22px; list-style: decimal; }
+.pasos-factor li::marker { font-weight: 640; color: var(--berenjena); }
+.factor-qr { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px 20px; margin-top: 12px; }
+.factor-qr details { flex: 1 1 170px; font-size: 0.9063rem; }
+.factor-qr summary { cursor: pointer; padding: 6px 0; color: var(--berenjena); font-weight: 560; }
+.filas li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--linea); }
+.filas li > div { flex: 1; min-width: 0; }
+.filas li > svg { color: var(--tinta-2); flex: none; }
+.alerta { color: var(--rojo); font-weight: 600; }
+.grupo-chico { display: inline-flex; align-items: center; gap: 6px; }
+.grupo-chico svg { color: var(--verde); }
+.conectado { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; font-size: 0.8438rem; color: var(--verde); font-weight: 560; }
+.conectado::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.matriz th[scope='row'] { font-weight: 480; text-align: left; color: var(--tinta); font-size: 0.9375rem; }
+.matriz thead th:not(:first-child), .matriz td { text-align: center; }
+.matriz td svg { color: var(--verde); display: inline-block; vertical-align: middle; }
+.incompatibles { display: grid; gap: 0; }
+.incompatibles li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 4px 24px; padding: 11px 0; border-bottom: 1px solid var(--linea); }
+@media (max-width: 720px) { .incompatibles li { grid-template-columns: 1fr; } }

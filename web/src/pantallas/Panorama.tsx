@@ -75,7 +75,7 @@ function Contenido({ d }: { d: DatosPanorama }) {
         <dl className="cuentas">
           <div><dt>Recibido, en grano seco</dt><dd>{toneladas(t.recibidoSeco)}</dd></div>
           <div><dt>Despachado</dt><dd>{toneladas(t.despachado)}</dd></div>
-          <div><dt>Comprado a productores</dt><dd>{dinero(t.pagadoCentavos)}</dd></div>
+          {t.pagadoCentavos !== null && <div><dt>Comprado a productores</dt><dd>{dinero(t.pagadoCentavos)}</dd></div>}
           <div><dt>Compras</dt><dd>{cifra(t.compras)}</dd></div>
         </dl>
       </section>
@@ -85,16 +85,16 @@ function Contenido({ d }: { d: DatosPanorama }) {
         <Medidor uso={total ? d.fincas.habilitadas / total : 0} rotulo="Fincas habilitadas" />
         <p className="menor suave">{total === 0 ? 'Registra la primera finca en Origen.' : `${porciento(d.fincas.habilitadas / total)} habilitadas. ${cuantos(d.fincas.pendientes, 'con requisitos pendientes', 'con requisitos pendientes')} y ${cuantos(d.fincas.bloqueadas, 'bloqueada')}.`}</p>
       </section>
-      <section className="panorama-precios">
+      {d.precios && <section className="panorama-precios">
         <div className="seccion-cabeza"><h2>Precio de hoy, por quintal</h2><Link to="/ajustes/precios" className="menor">Ver precios</Link></div>
         {d.precios.length === 0 ? <p className="suave">Todavía no hay precios. Sin ellos no se puede comprar.</p> : (
           <table className="tabla"><thead><tr><th>Variedad</th><th className="derecha">Seco</th><th className="derecha">En baba</th></tr></thead>
             <tbody>{(['NACIONAL', 'CCN51', 'MIXTO'] as const).map((v) => {
-              const p = (e: string) => d.precios.find((x) => x.variedad === v && x.estado === e);
+              const p = (e: string) => d.precios!.find((x) => x.variedad === v && x.estado === e);
               return <tr key={v}><td>{VARIEDADES[v]}</td>{['SECO', 'BABA'].map((e) => <td key={e} className="derecha">{p(e) ? dinero(p(e)!.centavosQuintal) : <span className="nada">Sin precio</span>}</td>)}</tr>;
             })}</tbody></table>
         )}
-      </section>
+      </section>}
     </div>
   );
 }

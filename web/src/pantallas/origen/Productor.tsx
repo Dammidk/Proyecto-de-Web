@@ -27,7 +27,7 @@ function Detalle({ p }: { p: ProductorDetalle }) {
       </Encabezado>
       <dl className="cuentas cuentas-fila">
         <div><dt>Entregado en la campaña</dt><dd>{masa(p.entregadoGramos)}</dd></div>
-        <div><dt>Por pagar</dt><dd>{dinero(p.porPagarCentavos)}</dd></div>
+        {p.porPagarCentavos !== null && <div><dt>Por pagar</dt><dd>{dinero(p.porPagarCentavos)}</dd></div>}
         <div><dt>Superficie</dt><dd>{hectareas(p.hectareas)}</dd></div>
       </dl>
       <section className="bloque">
@@ -48,7 +48,7 @@ function Detalle({ p }: { p: ProductorDetalle }) {
           </div>
         )}
       </section>
-      <section className="bloque"><h2>Compras</h2><TablaCompras compras={p.entregas} vacio="Todavía no ha entregado cacao." /></section>
+      {p.entregas && <section className="bloque"><h2>Compras</h2><TablaCompras compras={p.entregas} vacio="Todavía no ha entregado cacao." /></section>}
       {ventana === 'editar' && <VentanaProductor productor={p} alCerrar={() => setVentana(null)} />}
       {ventana === 'finca' && <VentanaFinca dueno={p} alCerrar={() => setVentana(null)} alTerminar={(id) => void ir(`/origen/fincas/${id}`)} />}
     </>

@@ -33,7 +33,7 @@ function Detalle({ e }: { e: EmbarqueDetalle }) {
         acciones={<>
           {preparar && <Boton onClick={() => setAbierta('editar')}><PencilLine aria-hidden />Datos del comprador</Boton>}
           {cerrar && (e.estado === 'BORRADOR' || e.estado === 'CERRADO') && <Boton tono="peligro" onClick={() => setAbierta('anular')}><Ban aria-hidden />Anular</Boton>}
-          {cerrar && e.estado === 'CERRADO' && <Boton tono="principal" onClick={() => setAbierta('despachar')}><Truck aria-hidden />Despachar</Boton>}
+          {permite('embarque.despachar') && e.estado === 'CERRADO' && <Boton tono="principal" onClick={() => setAbierta('despachar')}><Truck aria-hidden />Despachar</Boton>}
         </>}>
         {e.comprador ?? 'Comprador por definir'}{e.paisDestino && `, ${e.paisDestino}`}. {NOMBRE_DESTINO[e.destino]}{e.contrato && `. Contrato ${e.contrato}`}
       </Encabezado>
@@ -106,6 +106,7 @@ function Punto({ p }: { p: Comprobacion }) {
 }
 
 function Expediente({ e }: { e: EmbarqueDetalle }) {
+  const { permite } = useActual();
   const publico = `${location.origin}/o/${e.codigoPublico}`;
   return (
     <section className="expediente surcos">
@@ -115,8 +116,10 @@ function Expediente({ e }: { e: EmbarqueDetalle }) {
         <p>Sellado el {fechaHora(e.cerradoEn!)}. Si cambia una sola letra del archivo, su huella deja de coincidir.</p>
         <code className="huella">{e.huella}</code>
         <div className="grupo">
-          <BotonDescarga chico href={`/api/embarques/${e.id}/expediente`}><Download aria-hidden />Expediente</BotonDescarga>
-          <BotonDescarga chico href={`/api/embarques/${e.id}/geojson`}><Download aria-hidden />Fincas en GeoJSON</BotonDescarga>
+          {permite('ver.expediente') && <>
+            <BotonDescarga chico href={`/api/embarques/${e.id}/expediente`}><Download aria-hidden />Expediente</BotonDescarga>
+            <BotonDescarga chico href={`/api/embarques/${e.id}/geojson`}><Download aria-hidden />Fincas en GeoJSON</BotonDescarga>
+          </>}
           <Boton chico onClick={() => { navigator.clipboard.writeText(publico).then(() => avisar('Enlace copiado'), () => avisar('No se pudo copiar el enlace', true)); }}><Copy aria-hidden />Copiar enlace público</Boton>
           <BotonEnlace chico to={`/o/${e.codigoPublico}`} target="_blank"><ExternalLink aria-hidden />Ver página pública</BotonEnlace>
         </div>

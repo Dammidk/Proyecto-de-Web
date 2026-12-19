@@ -35,7 +35,7 @@ function Detalle({ f }: { f: FincaDetalle }) {
     <>
       <Encabezado antes={<Codigo>{f.codigo}</Codigo>} titulo={f.nombre}
         acciones={editar && <Boton onClick={() => setVentana('editar')}><PencilLine aria-hidden />Editar datos</Boton>}>
-        De <Link to={`/origen/productores/${f.productor.id}`}>{f.productor.nombre}</Link>, en {f.sector}, {f.canton}
+        De {permite('ver.productores') ? <Link to={`/origen/productores/${f.productor.id}`}>{f.productor.nombre}</Link> : f.productor.nombre}, en {f.sector}, {f.canton}
       </Encabezado>
       <div className="dos-columnas">
         <section className="finca-mapa">
@@ -78,13 +78,13 @@ function Detalle({ f }: { f: FincaDetalle }) {
               {f.cupo.nivel === 'EXCEDIDO' && ' Pasó lo que es creíble para su superficie: conviene visitarla.'}
             </p>
           </section>
-          <Documentos f={f} puede={editar} />
+          {f.documentos && <Documentos f={f} documentos={f.documentos} puede={editar} />}
         </div>
       </div>
-      <section className="bloque">
+      {f.entregas && <section className="bloque">
         <h2>Compras a esta finca</h2>
         <TablaCompras compras={f.entregas} sinFinca vacio="Todavía no ha entregado cacao." />
-      </section>
+      </section>}
       <div className="dos-columnas bloque">
         <section className="pila-corta">
           <h2>Dónde está su cacao</h2>
@@ -162,7 +162,7 @@ function Requisitos({ f, alRevisar, alEditar }: { f: FincaDetalle; alRevisar: ()
 }
 
 const TIPOS = ['application/pdf', 'image/png', 'image/jpeg'];
-function Documentos({ f, puede }: { f: FincaDetalle; puede: boolean }) {
+function Documentos({ f, documentos, puede }: { f: FincaDetalle; documentos: NonNullable<FincaDetalle['documentos']>; puede: boolean }) {
   const entrada = useRef<HTMLInputElement>(null);
   const subir = useAccion((a: File) => pedir('POST', `/api/fincas/${f.id}/documentos?nombre=${encodeURIComponent(a.name)}`, a), () => avisar('Documento guardado'));
   const elegir = (a: File | undefined) => {
@@ -179,9 +179,9 @@ function Documentos({ f, puede }: { f: FincaDetalle; puede: boolean }) {
         {puede && <Boton chico ocupado={subir.isPending} onClick={() => entrada.current?.click()}><Upload aria-hidden />{subir.isPending ? 'Subiendo…' : 'Adjuntar'}</Boton>}
       </div>
       <input ref={entrada} type="file" hidden accept=".pdf,.png,.jpg,.jpeg" onChange={(e) => elegir(e.target.files?.[0])} />
-      {f.documentos.length === 0 ? <Nota>Escritura, certificado o fotos de la visita. Su huella queda en el expediente de cada embarque.</Nota> : (
+      {documentos.length === 0 ? <Nota>Escritura, certificado o fotos de la visita. Su huella queda en el expediente de cada embarque.</Nota> : (
         <ul className="documentos">
-          {f.documentos.map((d) => (
+          {documentos.map((d) => (
             <li key={d.id}>
               <FileText aria-hidden size={18} /><a href={`/api/documentos/${d.id}`} target="_blank" rel="noreferrer">{d.nombre}</a><span className="menor suave">{fecha(d.creadoEn)}</span>
               <a href={`/api/documentos/${d.id}`} download={d.nombre} aria-label={`Descargar ${d.nombre}`}><Download size={17} aria-hidden /></a>

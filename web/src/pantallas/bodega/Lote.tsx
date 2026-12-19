@@ -80,10 +80,12 @@ function Detalle({ l }: { l: LoteDetalle }) {
 
 const DESTINOS = { lote: '/bodega', embarque: '/embarques', recepcion: '/acopio' } as const;
 function Movimiento({ m }: { m: MovimientoLote }) {
+  const { permite } = useActual();
+  const enlace = m.otro && (m.otro.tipo !== 'recepcion' || permite('ver.compras')) ? { a: `${DESTINOS[m.otro.tipo]}/${m.otro.id}` } : {};
   return (
     <li className={m.entra ? 'entra' : 'sale'}>
       {m.entra ? <ArrowDownLeft aria-label="Entró" size={18} /> : <ArrowUpRight aria-label="Salió" size={18} />}
-      <div><strong>{TIPOS_MOVIMIENTO[m.tipo]}</strong> {m.otro && <Codigo a={`${DESTINOS[m.otro.tipo]}/${m.otro.id}`}>{m.otro.codigo}</Codigo>}{m.motivo && <p className="menor">{m.motivo}</p>}<p className="menor suave">{m.usuario}, {fechaHora(m.creadoEn)}</p></div>
+      <div><strong>{TIPOS_MOVIMIENTO[m.tipo]}</strong> {m.otro && <Codigo {...enlace}>{m.otro.codigo}</Codigo>}{m.motivo && <p className="menor">{m.motivo}</p>}<p className="menor suave">{m.usuario}, {fechaHora(m.creadoEn)}</p></div>
       <b>{m.entra ? '+' : '-'}{kg(m.gramos)}</b>
     </li>
   );

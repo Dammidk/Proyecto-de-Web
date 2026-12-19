@@ -18,7 +18,7 @@ export default function Productores() {
   const crear = permite('origen.editar') && <Boton tono="principal" onClick={() => setCreando(true)}><Plus aria-hidden />Registrar productor</Boton>;
   return (
     <>
-      <Encabezado titulo="Origen" acciones={crear}>Las familias que entregan cacao, con lo que han vendido y lo que se les debe.</Encabezado>
+      <Encabezado titulo="Origen" acciones={crear}>Las familias que entregan cacao y lo que han vendido en la campaña.</Encabezado>
       <PestanasOrigen />
       <Datos de={lista}>{(todos) => {
         const visibles = todos.filter((p) => coincide(busqueda, p.nombre, p.codigo, p.identificacion, p.sector, p.canton));
@@ -32,7 +32,7 @@ export default function Productores() {
             {visibles.length === 0 ? <Vacio titulo="Nadie coincide">Prueba con otra parte del nombre.</Vacio> : (
               <div className="tabla-marco">
                 <table className="tabla tabla-apilada">
-                  <thead><tr><th>Código</th><th>Nombre</th><th>Sector</th><th className="derecha">Fincas</th><th className="derecha">Superficie</th><th className="derecha">Entregado en la campaña</th><th className="derecha">Por pagar</th></tr></thead>
+                  <thead><tr><th>Código</th><th>Nombre</th><th>Sector</th><th className="derecha">Fincas</th><th className="derecha">Superficie</th><th className="derecha">Entregado en la campaña</th>{permite('ver.compras') && <th className="derecha">Por pagar</th>}</tr></thead>
                   <tbody>
                     {visibles.map((p) => (
                       <FilaEnlace key={p.id} a={`/origen/productores/${p.id}`}>
@@ -42,7 +42,7 @@ export default function Productores() {
                         <td className="derecha" data-rotulo="Fincas">{p.fincas}</td>
                         <td className="derecha">{hectareas(p.hectareas)}</td>
                         <td className="derecha" data-rotulo="Entregado">{masa(p.entregadoGramos)}</td>
-                        <td className="derecha" data-rotulo="Por pagar">{p.porPagarCentavos > 0 ? <strong>{dinero(p.porPagarCentavos)}</strong> : <span className="nada">Nada</span>}</td>
+                        {p.porPagarCentavos !== null && <td className="derecha" data-rotulo="Por pagar">{p.porPagarCentavos > 0 ? <strong>{dinero(p.porPagarCentavos)}</strong> : <span className="nada">Nada</span>}</td>}
                       </FilaEnlace>
                     ))}
                   </tbody>

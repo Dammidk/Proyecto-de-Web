@@ -1,8 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import {
-  dinero, kg, aGramos, clasificar, equivalenteSeco, estaRetenido, evaluarCupo, humedadConjunta, liquidar, METODOS_PAGO, puede, ReglaIncumplida, revisarConteo,
-  type MetodoPago,
+  dinero, kg, aGramos, clasificar, equivalenteSeco, estaRetenido, evaluarCupo, humedadConjunta, liquidar, METODOS_PAGO, puede, ReglaIncumplida, revisarConteo, ROLES,
+  type MetodoPago, type Rol,
 } from '@tendal/nucleo';
 import { hoy, siguienteCodigo, type Contexto } from '../../plataforma/base.ts';
 import { noExiste } from '../../plataforma/http.ts';
@@ -128,17 +128,29 @@ export async function recibir(c: Contexto, d: z.output<typeof DatosRecepcion>): 
 }
 
 async function bloquearCompra(c: Contexto, id: string) {
-  const [r] = await c.sql<{ codigo: string; estadoPago: string; loteId: string; netoG: number; totalCentavos: number }[]>`
-    select codigo, estado_pago, lote_id, neto_g, total_centavos from recepciones where id = ${id} and organizacion_id = ${c.org} for update`;
+  const [r] = await c.sql<{ codigo: string; estadoPago: string; loteId: string; netoG: number; totalCentavos: number; usuarioId: string }[]>`
+    select codigo, estado_pago, lote_id, neto_g, total_centavos, usuario_id from recepciones where id = ${id} and organizacion_id = ${c.org} for update`;
   if (!r) throw noExiste('esa compra');
   if (r.estadoPago === 'ANULADA') throw new ReglaIncumplida('COMPRA_ANULADA', `La compra ${r.codigo} está anulada.`);
   if (r.estadoPago === 'PAGADA') throw new ReglaIncumplida('COMPRA_PAGADA', `La compra ${r.codigo} ya está pagada.`);
   return r;
 }
 
+/** En una organización de una sola persona la regla no se puede cumplir, y exigirla la dejaría sin poder pagar. */
+async function hayQuienPague(c: Contexto): Promise<boolean> {
+  const pagadores = (Object.keys(ROLES) as Rol[]).filter((rol) => puede(rol, 'acopio.pagar'));
+  const [otra] = await c.sql`select 1 from usuarios where organizacion_id = ${c.org} and id <> ${c.usuario.id} and activo and rol in ${c.sql(pagadores)} limit 1`;
+  return otra !== undefined;
+}
+
 export async function pagar(c: Contexto, id: string, d: z.output<typeof DatosPago>) {
   const r = await bloquearCompra(c, id);
-  await c.sql`update recepciones set estado_pago = 'PAGADA', metodo_pago = ${d.metodo}, referencia_pago = ${d.referencia}, pagada_en = ${c.ahora} where id = ${id}`;
+  if (r.usuarioId === c.usuario.id && (await hayQuienPague(c))) {
+    throw new ReglaIncumplida('MISMA_PERSONA', `Tú registraste la compra ${r.codigo}. El pago lo tiene que registrar otra persona.`);
+  }
+  await c.sql`
+    update recepciones set estado_pago = 'PAGADA', metodo_pago = ${d.metodo}, referencia_pago = ${d.referencia}, pagada_en = ${c.ahora}, pagada_por = ${c.usuario.id}
+    where id = ${id}`;
   await registrar(c, { tipo: 'compra.pagada', entidad: 'recepcion', entidadId: id, resumen: `Pagó la compra ${r.codigo} por ${dinero(r.totalCentavos)}`, datos: d });
 }
 

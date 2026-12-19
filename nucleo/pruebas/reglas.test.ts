@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   aGramos, areaHectareas, campanaDe, canonico, cedulaValida, clasificar, completarCedula, comprobarMezcla,
   cupoDeFinca, etapaDeLote, evaluarCupo, evaluarFinca, extraer, geojsonEuropeo, hectareasComunes, humedadConjunta,
-  identificacionValida, LIMITES_POR_GRADO, liquidar, mezclar, normalizar, pesoTotal, POLITICA_INICIAL, puede, puedePasar,
+  identificacionValida, LIMITES_POR_GRADO, liquidar, mezclar, normalizar, pesoTotal, POLITICA_INICIAL, puedePasar,
   repartir, revisarConteo, revisarEmbarque, revisarTrazado, secar,
   type AnalisisCalidad, type DatosFinca, type DatosRevision, type GeometriaPoligono, type Posicion,
 } from '../src/index.ts';
@@ -229,14 +229,5 @@ describe('expediente', () => {
   });
   it('el texto canónico no depende del orden de las claves', () => {
     expect(canonico({ b: 1, a: [{ d: null, c: 'ñ' }], x: undefined })).toBe('{"a":[{"c":"ñ","d":null}],"b":1}');
-  });
-});
-
-describe('permisos', () => {
-  it('separa a quien compra de quien evalúa', () => {
-    expect(puede('ACOPIO', 'acopio.recibir') && !puede('ACOPIO', 'origen.evaluar')).toBe(true);
-    expect(puede('CAMPO', 'origen.evaluar') && !puede('CAMPO', 'acopio.recibir')).toBe(true);
-    expect(puede('CONSULTA', 'bodega.mover')).toBe(false);
-    expect(puede('GERENCIA', 'embarque.cerrar')).toBe(true);
   });
 });

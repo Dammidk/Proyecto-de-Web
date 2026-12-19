@@ -45,7 +45,7 @@ export function rutasPublicas(app: FastifyInstance, base: Base) {
       select r.id, r.organizacion_id, o.nombre as organizacion, o.canton from recepciones r join organizaciones o on o.id = r.organizacion_id
       where r.recibo = ${peticion.params.recibo}`;
     if (!r) throw noExiste('ese recibo');
-    const { recibo: _r, usuario: _u, lote: _l, ...recepcion } = await base.begin((sql) => detalleRecepcion({ sql, org: r.organizacionId }, r.id));
+    const { recibo: _r, usuario: _u, lote: _l, motivoExcesoCupo: _m, ...recepcion } = await base.begin((sql) => detalleRecepcion({ sql, org: r.organizacionId }, r.id));
     return { organizacion: r.organizacion, canton: r.canton, productor: recepcion.productor.nombre, finca: recepcion.finca.nombre, recepcion };
   });
 }

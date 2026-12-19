@@ -137,5 +137,5 @@ export type OrigenPublico = {
   variedades: Variedad[]; cantones: { nombre: string; gramos: Gramos }[]; zonas: Posicion[];
 };
 export type ReciboPublico = {
-  organizacion: string; canton: string; productor: string; finca: string; recepcion: Omit<RecepcionDetalle, 'recibo' | 'usuario' | 'lote'>;
+  organizacion: string; canton: string; productor: string; finca: string; recepcion: Omit<RecepcionDetalle, 'recibo' | 'usuario' | 'lote' | 'motivoExcesoCupo'>;
 };

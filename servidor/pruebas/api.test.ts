@@ -217,6 +217,17 @@ describe('acopio', () => {
     expect((await acopio('POST', '/api/recepciones', autorizada)).estado).toBe(422);
     expect((await gerencia('POST', '/api/recepciones', autorizada)).estado).toBe(201);
   });
+  it('el recibo del productor se abre sin cuenta y no cuenta asuntos internos', async () => {
+    const f = await nuevaFinca({ hectareas: 1 });
+    const pedido = compra(f.id, 1200, { motivoExcesoCupo: 'Cosecha acumulada, verificada en visita.' });
+    expect((await gerencia('POST', '/api/recepciones', pedido)).estado).toBe(201);
+    const { recibo, liquidacion } = (await gerencia<RecepcionDetalle>('GET', `/api/recepciones/${pedido.id}`)).cuerpo;
+    const publico = await pedir('', 'GET', `/api/publico/recibo/${recibo}`);
+    expect(publico.estado).toBe(200);
+    expect(publico.cuerpo.recepcion.liquidacion.totalCentavos).toBe(liquidacion.totalCentavos);
+    expect(publico.texto).not.toMatch(/0801|verificada en visita|Gerente Uno|geometria/);
+    expect((await pedir('', 'GET', `/api/publico/recibo/${pedido.id}`)).estado).toBe(404);
+  });
   it('no paga dos veces ni anula lo pagado o lo ya movido', async () => {
     const f = await nuevaFinca();
     const r = await recibir(f.id, 40);

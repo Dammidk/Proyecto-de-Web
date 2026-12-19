@@ -1,0 +1,107 @@
+/* El viaje: barra de estaciones, línea de tiempo, mapa de ruta y caja de rastreo */
+.sello-viaje { color: var(--berenjena); }
+.sello-relleno.sello-viaje { background: var(--berenjena-clara); }
+
+/* Mismo dibujo que el recorrido de la cabecera: el cacao pasa por estaciones unidas */
+.barra-viaje { display: flex; max-width: 760px; }
+.barra-viaje li { position: relative; flex: 1 1 0; display: grid; justify-items: start; gap: 9px; font-size: 0.875rem; line-height: 1.25; color: var(--tinta-2); }
+.barra-viaje li:last-child { flex: none; }
+.barra-viaje i { position: relative; z-index: 1; width: 16px; height: 16px; border-radius: 50%; border: 3px solid var(--linea-fuerte); background: var(--fondo); }
+.barra-viaje li:not(:last-child)::before { content: ''; position: absolute; top: 6.5px; left: 8px; width: 100%; height: 3px; background: var(--linea-fuerte); }
+.barra-viaje li.hecha:not(:last-child)::before { background: var(--berenjena); }
+.barra-viaje .hecha i { background: var(--berenjena); border-color: var(--berenjena); }
+.barra-viaje .actual i { background: var(--mazorca); border-color: var(--berenjena); box-shadow: 0 0 0 4px rgb(242 183 5 / 0.35); }
+.barra-viaje .hecha, .barra-viaje .actual { color: var(--tinta); }
+.barra-viaje .actual { font-weight: 640; }
+.barra-viaje-compacta li { font-size: 0.8125rem; gap: 7px; }
+.barra-viaje-compacta i { width: 12px; height: 12px; }
+.barra-viaje-compacta li:not(:last-child)::before { top: 4.5px; }
+.surcos .barra-viaje { margin-top: 18px; }
+.surcos .barra-viaje li { color: #d9c9dc; }
+.surcos .barra-viaje i { border-color: #93719a; background: var(--berenjena-honda); }
+.surcos .barra-viaje li:not(:last-child)::before { background: #6b4872; }
+.surcos .barra-viaje li.hecha:not(:last-child)::before { background: var(--mazorca); }
+.surcos .barra-viaje .hecha i { background: var(--mazorca); border-color: var(--mazorca); }
+.surcos .barra-viaje .actual i { background: var(--berenjena-honda); border-color: var(--mazorca); box-shadow: 0 0 0 5px rgb(242 183 5 / 0.28); }
+.surcos .barra-viaje .hecha, .surcos .barra-viaje .actual { color: #fff; }
+
+.linea-viaje { display: grid; }
+.linea-viaje li { position: relative; display: grid; grid-template-columns: 34px 1fr; gap: 14px; padding-bottom: 20px; }
+.linea-viaje li:not(:last-child)::before { content: ''; position: absolute; left: 16px; top: 34px; bottom: 0; width: 2px; background: var(--berenjena); }
+.linea-viaje li:has(+ .falta)::before, .linea-viaje .falta::before { background: none !important; border-left: 2px dashed var(--linea-fuerte); }
+.linea-viaje li > i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--berenjena); color: #fff; }
+.linea-viaje li > i svg { width: 18px; height: 18px; }
+.linea-viaje .actual > i { background: var(--mazorca); color: var(--tinta); }
+.linea-viaje .novedad > i { background: var(--ambar-claro); color: var(--ambar); }
+.linea-viaje .falta > i { background: none; border: 2px dashed var(--linea-fuerte); color: var(--tinta-3); }
+.linea-viaje li > div { padding-top: 5px; display: grid; gap: 2px; min-width: 0; }
+.linea-viaje strong { font-weight: 620; line-height: 1.35; }
+.linea-viaje .falta strong { font-weight: 480; color: var(--tinta-2); }
+.linea-viaje p { font-size: 0.9375rem; overflow-wrap: anywhere; }
+.linea-viaje .falta p, .linea-viaje time { color: var(--tinta-2); font-size: 0.875rem; }
+
+.rotulo-mapa { background: var(--berenjena-honda); color: #fff; padding: 3px 8px; font-size: 0.8125rem; }
+.rotulo-mapa::before { display: none; }
+.barco { display: grid; place-items: center; border-radius: 50%; background: var(--mazorca); color: var(--berenjena-honda); border: 2.5px solid var(--berenjena-honda); box-shadow: 0 0 0 5px rgb(242 183 5 / 0.35); }
+.barco svg { width: 20px; height: 20px; }
+.mapa-vistas { position: absolute; z-index: 500; left: 10px; top: 10px; display: flex; padding: 3px; gap: 2px; border-radius: 99px; background: var(--superficie); box-shadow: var(--sombra); }
+.mapa-vistas button { border: 0; background: none; border-radius: 99px; padding: 7px 13px; font-size: 0.8438rem; font-weight: 560; color: var(--tinta-2); }
+.mapa-vistas button[aria-pressed='true'] { background: var(--berenjena); color: #fff; }
+
+.en-camino { grid-column: 1 / -1 !important; }
+.en-camino li { display: grid; grid-template-columns: minmax(190px, 1fr) minmax(0, 2.2fr) minmax(190px, 1fr); gap: 12px 32px; align-items: center; padding: 14px 0; border-top: 1px solid var(--linea); }
+.en-camino li > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.codigo-entrega { text-align: center; padding: 18px 0; background: var(--hundido); border-radius: var(--radio); user-select: all; }
+
+/* Caja de rastreo, siempre sobre los surcos oscuros */
+.caja-rastreo { display: grid; gap: 8px; }
+.caja-rastreo > label { font-weight: 580; }
+.caja-rastreo > div { display: flex; gap: 8px; }
+.caja-rastreo > div > span { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-radius: var(--radio); background: #fff; color: var(--tinta-3); }
+.caja-rastreo > div > span:focus-within { outline: 3px solid var(--mazorca); outline-offset: 2px; }
+.caja-rastreo > div svg { flex: none; width: 20px; height: 20px; }
+.caja-rastreo input { flex: 1; min-width: 0; width: 100%; min-height: 50px; border: 0; background: none; outline: none; box-shadow: none; color: var(--tinta); font: 400 1.1875rem var(--sello); letter-spacing: 0.05em; }
+.caja-rastreo input::placeholder { color: #77707e; }
+.caja-rastreo > p { color: #e4d7e6; font-size: 0.9063rem; }
+.caja-rastreo > .caja-rastreo-error { color: #ffd0c8; font-weight: 560; }
+
+.entrar-rastreo { max-width: 460px; display: grid; gap: 4px; }
+.entrar-rastreo > p { color: #e4d7e6; margin-bottom: 10px; }
+.entrar-rastreo-enlace { display: none; }
+
+.rastrear { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; padding: clamp(20px, 3vw, 36px) var(--margen); }
+.rastrear header { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.rastrear header a { text-decoration: none; }
+.rastrear header a:last-child { text-decoration: underline; text-decoration-color: #93719a; }
+.rastrear > div { align-self: center; justify-self: center; width: 100%; max-width: 660px; display: grid; gap: 26px; padding-block: 40px 12vh; }
+.rastrear h1 { font-size: clamp(2.1rem, 1.3rem + 3.4vw, 3.6rem); font-stretch: 112%; }
+.rastrear .caja-rastreo input { min-height: 60px; font-size: 1.4375rem; }
+.rastrear dl { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 32px; margin-top: 14px; }
+.rastrear dt { font-weight: 620; color: var(--mazorca); }
+.rastrear dd { color: #e4d7e6; font-size: 0.9375rem; }
+
+.publico.guia { max-width: 1080px; }
+.guia .pasaporte { padding-inline: max(20px, calc(50vw - 520px)); }
+.guia .pasaporte h1 { max-width: none; font-size: clamp(2rem, 1.3rem + 3vw, 3.4rem); }
+.guia-numero { display: flex; align-items: baseline; gap: 12px; }
+.guia-numero strong { font-size: clamp(1.25rem, 1rem + 1vw, 1.625rem); color: var(--mazorca); letter-spacing: 0.06em; }
+.guia .bloque > .cuentas-fila { margin-bottom: 0; }
+.confirmar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 48px; align-items: center; padding: clamp(20px, 3vw, 32px); border-radius: 12px; background: var(--superficie); border-top: 6px solid var(--mazorca); }
+.confirmar > div:first-child { display: grid; gap: 6px; align-self: start; }
+.confirmar .angosto { max-width: none; }
+.publico-pie a { text-decoration-color: var(--linea-fuerte); }
+
+@media (max-width: 940px) {
+  .entrar-rastreo { display: none; }
+  .entrar-rastreo-enlace { display: inline-block; justify-self: start; font-weight: 560; text-decoration-color: var(--mazorca); }
+  .en-camino li { grid-template-columns: 1fr; }
+  .confirmar { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 620px) {
+  .barra-viaje li { font-size: 0.75rem; }
+  .barra-viaje:not(.barra-viaje-compacta) li:not(.actual):not(:last-child) span { color: transparent; }
+  .rastrear dl { grid-template-columns: 1fr; }
+  .caja-rastreo > div { flex-direction: column; }
+  .mapa-vistas { left: 8px; top: 8px; }
+  .mapa-vistas button { padding: 6px 10px; }
+}

@@ -9,6 +9,8 @@ import type { Habilitacion, ResultadoEvaluacion } from './habilitacion.ts';
 import type { Destino } from './lotes.ts';
 import type { Gramos } from './masa.ts';
 import type { Rol } from './permisos.ts';
+import type { PuertoDeDestino, PuertoDeSalida } from './puertos.ts';
+import type { EtapaRuta, EtapaViaje } from './viaje.ts';
 import type { EstadoGrano, Liquidacion, PoliticaCompra } from './precio.ts';
 
 export type SesionActual = {
@@ -98,11 +100,17 @@ export type TipoMovimiento = keyof typeof TIPOS_MOVIMIENTO;
 
 export type EmbarqueResumen = {
   id: string; codigo: string; destino: Destino; comprador: string | null; paisDestino: string | null;
-  estado: EstadoEmbarque; gramos: Gramos; fincas: number; creadoEn: string; cerradoEn: string | null; despachadoEn: string | null;
+  estado: EstadoEmbarque; gramos: Gramos; fincas: number; creadoEn: string; cerradoEn: string | null; despachadoEn: string | null; entregadoEn: string | null;
+  /** Hasta dónde llegó el viaje. Es null antes de despachar. */
+  etapa: EtapaRuta | null;
   /** Fincas que dejaron de estar habilitadas después de cerrar el embarque. */
   fincasEnRiesgo: number;
 };
+export type Hito = { id: string; etapa: EtapaViaje; lugar: string | null; nota: string | null; ocurridoEn: string; registradoPor: string };
+export type Entrega = { gramosRecibidos: Gramos; recibidoPor: string; observacion: string | null; confirmadaPor: 'COMPRADOR' | 'ORGANIZACION' };
+export type Viaje = { puertoSalida: PuertoDeSalida | null; puertoDestino: PuertoDeDestino | null; buque: string | null; hitos: Hito[]; entrega: Entrega | null };
 export type EmbarqueDetalle = EmbarqueResumen & {
+  viaje: Viaje | null;
   contrato: string | null; contenedor: string | null; referenciaDds: string | null;
   huella: string | null; codigoPublico: string | null;
   lotes: { id: string; codigo: string; variedad: Variedad; gramos: Gramos; humedad: number | null }[];
@@ -116,6 +124,7 @@ export type NodoRastro = {
 };
 export type Rastro = { raiz: string; nodos: NodoRastro[]; enlaces: { de: string; a: string; gramos: Gramos }[] };
 
+export type EnCamino = Pick<EmbarqueResumen, 'id' | 'codigo' | 'destino' | 'paisDestino' | 'gramos' | 'etapa'> & { despachadoEn: string; ultimaNoticia: string };
 export type Pendiente = { clave: string; titulo: string; detalle: string; cantidad: number; ruta: string; urgente: boolean };
 export type Panorama = {
   campana: { nombre: string; desde: string; hasta: string };
@@ -124,6 +133,7 @@ export type Panorama = {
   fincas: { habilitadas: number; pendientes: number; bloqueadas: number };
   semanas: { desde: string; verificado: Gramos; sinVerificar: Gramos }[];
   pendientes: Pendiente[];
+  enCamino: EnCamino[];
   precios: Precio[] | null;
   /** Lo que ya preparó una organización nueva. Es null desde la primera compra. */
   arranque: { precios: boolean; politica: boolean; equipo: boolean; finca: boolean } | null;
@@ -150,7 +160,13 @@ export type OrigenPublico = {
   organizacion: string; codigo: string; huella: string; cerradoEn: string; destino: Destino;
   paisDestino: string; gramos: Gramos; fincas: number; productores: number; hectareas: number;
   variedades: Variedad[]; cantones: { nombre: string; gramos: Gramos }[]; zonas: Posicion[];
+  guia: string; cantonAcopio: string; estado: 'CERRADO' | 'DESPACHADO' | 'ENTREGADO';
+  viaje: (Omit<Viaje, 'hitos' | 'entrega'> & { hitos: Omit<Hito, 'id' | 'registradoPor'>[]; entregadoEn: string | null; confirmadaPor: Entrega['confirmadaPor'] | null }) | null;
 };
+export type GuiaEncontrada = { tipo: 'embarque' | 'recibo'; guia: string };
+/** Dónde está hoy el cacao de una compra: cada parte puede haber seguido otro camino. */
+export type ParteDelViaje = { lugar: 'BODEGA' | 'PREPARADO' | 'EN_CAMINO' | 'ENTREGADO'; parte: number; paisDestino: string | null; desde: string | null };
 export type ReciboPublico = {
   organizacion: string; canton: string; productor: string; finca: string; recepcion: Omit<RecepcionDetalle, 'recibo' | 'usuario' | 'lote' | 'motivoExcesoCupo'>;
+  guia: string; viaje: ParteDelViaje[];
 };

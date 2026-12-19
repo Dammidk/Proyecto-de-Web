@@ -1,5 +1,21 @@
 # Negocio
 
+## En una frase
+
+Tendal acompaña el cacao **desde la finca hasta que el comprador lo recibe**, y deja probado en cada paso de quién es,
+quién lo tocó y si cumple lo que Europa exige.
+
+| Empieza | Pasa por | Termina |
+|---|---|---|
+| Un técnico registra una finca y su lindero | Compra, pago, bodega, embarque y viaje, con seis personas que no se pisan las tareas | El comprador confirma el peso con su código, y el productor ve a qué país llegó su cacao |
+
+Gestiona tres cosas a la vez: **a la gente**, porque cada quien tiene un rol con límites; **a la empresa**, porque
+responde cuánto cacao hay, qué se debe y qué impide vender; y **la prueba**, porque el expediente se comprueba sin tener
+que creerle a nadie.
+
+El proyecto no siempre fue esto. El cambio de rubro y sus razones están en la
+[decisión 0001](decisiones/0001-cambiar-de-negocio.md).
+
 ## El problema
 
 Quien compra cacao a pequeños productores lo junta: el grano de veinte fincas termina en el mismo tendal y en el mismo
@@ -36,9 +52,11 @@ cuenta. La primera zona es la provincia de Esmeraldas, donde trabajan organizaci
 | Gerencia | Sabe cuánto cacao tiene, cuánto es exportable y qué le impide cerrar una venta |
 | Técnico de campo | Lleva las fincas en el teléfono y ve qué le falta a cada una |
 | Responsable de acopio | Liquida sin calculadora ni discusiones |
-| Bodega | Sabe qué puede mezclar, y el sistema no le deja equivocarse |
-| Productor | Recibe un comprobante claro, sin crear una cuenta |
-| Comprador europeo | Comprueba el origen y la integridad del expediente sin pedir nada |
+| Caja | Sabe qué se debe y a quién, y que otra persona lo pesó |
+| Bodega y despacho | Sabe qué puede mezclar, y el sistema no le deja equivocarse |
+| Directiva o auditor | Mira todo y verifica el historial sin poder cambiar nada |
+| Productor | Recibe un comprobante claro y ve hasta dónde llegó su cacao, sin crear una cuenta |
+| Comprador europeo | Sigue la carga con una guía, comprueba el origen y confirma lo que recibió |
 
 ## Por qué elegirlo
 
@@ -46,6 +64,9 @@ cuenta. La primera zona es la provincia de Esmeraldas, donde trabajan organizaci
   finca falla, se ve en el acto a qué lotes y embarques alcanza.
 - **Previene en vez de reportar.** La mezcla que arruinaría un contenedor no se puede hacer.
 - **El expediente se defiende solo.** El comprador lo arrastra a la página pública y sabe si alguien lo tocó.
+- **Se sigue como un envío de mensajería.** Una guía de doce caracteres, un mapa y sus etapas. Lo entiende quien nunca vio
+  el sistema.
+- **El negocio se cierra de verdad.** La entrega la confirma quien recibe, con un código, y no la palabra de quien vende.
 - **Habla el idioma del oficio.** Baba, quintal, tara, prueba de corte. No es un ERP adaptado.
 
 Alternativas que encontramos: Fairtrade Plot Insights, orientada a organizaciones certificadas y a la evaluación de
@@ -60,7 +81,7 @@ compartir contraseñas, y eso destruye la separación de funciones.
 | Plan | Para | Incluye | Precio de partida |
 |---|---|---|---|
 | **Semilla** | Hasta 50 fincas | Origen, acopio y bodega | 39 USD al mes |
-| **Cosecha** | Hasta 300 fincas | Todo, con embarques y expediente | 119 USD al mes |
+| **Cosecha** | Hasta 300 fincas | Todo, con embarques, expediente y guía de rastreo | 119 USD al mes |
 | **Puerto** | Exportadores | Varias organizaciones y acompañamiento | A convenir |
 
 Aparte, la puesta en marcha: levantar linderos, cargar productores y capacitar. Es trabajo de campo y se cobra como tal.
@@ -76,6 +97,7 @@ Decirlo evita una venta que termine mal:
 - **No presenta la declaración de diligencia debida** en el sistema europeo. Prepara los datos y guarda la referencia.
 - **No detecta deforestación.** Una persona revisa la finca con imágenes, mapas oficiales o una visita, y responde por ello.
 - **No evalúa toda la legalidad.** Comprueba la tenencia. Lo laboral, ambiental y tributario lo revisa la organización.
+- **No sigue el buque por satélite.** El mapa estima la posición por los días de viaje, y lo dice.
 - **No certifica.** El origen es una declaración de la organización, y la página pública lo dice con esas palabras.
 - **No emite facturas electrónicas** del SRI ni lleva contabilidad.
 - **No funciona sin conexión.** Si la red falla al guardar una compra, reintentar no la duplica.

@@ -41,7 +41,7 @@ export function rutasCuenta(app: FastifyInstance, base: Base, config: Configurac
   });
 
   const CambioClave = z.object({ actual: clave, nueva: claveNueva });
-  ruta('POST', '/api/mi-cuenta/clave', { accion, cuerpo: CambioClave, freno: true, durante: ['CAMBIAR_CLAVE'] }, async (c, { cuerpo, sesion, peticion, respuesta }) => {
+  ruta('POST', '/api/mi-cuenta/clave', { accion, cuerpo: CambioClave, limite: 'clave', durante: ['CAMBIAR_CLAVE'] }, async (c, { cuerpo, sesion, peticion, respuesta }) => {
     await exigirClaveActual(c, cuerpo.actual, 'actual');
     if (cuerpo.nueva === cuerpo.actual) throw malDato('nueva', 'Debe ser distinta de la actual.');
     exigirClaveFuerte(cuerpo.nueva, sesion.usuario, 'nueva');
@@ -61,7 +61,7 @@ export function rutasCuenta(app: FastifyInstance, base: Base, config: Configurac
     if (!u) throw new ReglaIncumplida('FACTOR_ACTIVO', 'Ya tienes activo el segundo factor. Para cambiar de teléfono, quítalo primero.');
     return { secreto, direccion: direccionParaTelefono(secreto, sesion.usuario.correo) };
   });
-  ruta('POST', '/api/mi-cuenta/factor/confirmacion', { accion, cuerpo: z.object({ codigo }), freno: true, durante: ['ACTIVAR_FACTOR'] }, async (c, { cuerpo, sesion }) => {
+  ruta('POST', '/api/mi-cuenta/factor/confirmacion', { accion, cuerpo: z.object({ codigo }), limite: 'clave', durante: ['ACTIVAR_FACTOR'] }, async (c, { cuerpo, sesion }) => {
     const [u] = await c.sql`select 1 from usuarios where id = ${c.usuario.id} and not totp_activo and totp_secreto is not null for update`;
     if (!u) throw new ReglaIncumplida('SIN_PREPARAR', 'Escanea primero el código con tu teléfono.');
     if (!(await gastarCodigo(c.sql, cofre, c.usuario.id, cuerpo.codigo))) throw malDato('codigo', 'No coincide. Espera el siguiente código y revisa la hora del teléfono.');
@@ -71,14 +71,14 @@ export function rutasCuenta(app: FastifyInstance, base: Base, config: Configurac
     await anotar(c, 'usuario.factor', 'Activó su segundo factor');
     return entregarRespaldos(c);
   });
-  ruta('POST', '/api/mi-cuenta/factor/respaldos', { accion, cuerpo: z.object({ clave }), freno: true }, async (c, { cuerpo }) => {
+  ruta('POST', '/api/mi-cuenta/factor/respaldos', { accion, cuerpo: z.object({ clave }), limite: 'clave' }, async (c, { cuerpo }) => {
     await exigirClaveActual(c, cuerpo.clave, 'clave');
     const [u] = await c.sql`select 1 from usuarios where id = ${c.usuario.id} and totp_activo`;
     if (!u) throw new ReglaIncumplida('SIN_FACTOR', 'Activa primero el segundo factor.');
     await anotar(c, 'usuario.factor', 'Generó nuevos códigos de respaldo');
     return entregarRespaldos(c);
   });
-  ruta('POST', '/api/mi-cuenta/factor/baja', { accion, cuerpo: z.object({ clave }), freno: true }, async (c, { cuerpo }) => {
+  ruta('POST', '/api/mi-cuenta/factor/baja', { accion, cuerpo: z.object({ clave }), limite: 'clave' }, async (c, { cuerpo }) => {
     await exigirClaveActual(c, cuerpo.clave, 'clave');
     await quitarFactor(c.sql, c.usuario.id);
     // Si la organización lo exige, la sesión pasa a pedir que se active en el teléfono nuevo.

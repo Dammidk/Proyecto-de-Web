@@ -1,6 +1,6 @@
 /** Cuánto se puede pedir: por dirección de internet, por persona y en tiempo. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { app, CLAVE } from './entorno.ts';
+import { app, CLAVE, consulta, gerencia } from './entorno.ts';
 
 /** Pide siempre desde la misma dirección, al contrario que los navegadores de las demás pruebas. */
 const desde = (ip: string) => async (metodo: string, url: string, cuerpo?: object) => {
@@ -35,5 +35,16 @@ describe('límites por dirección', () => {
     expect((await desde('198.51.100.4')('POST', '/api/entrar', buena)).estado).toBe(200);
     vi.setSystemTime(ahora + 3_600_000);
     expect((await aqui('POST', '/api/entrar', buena)).estado).toBe(200);
+  });
+});
+
+// Los navegadores de prueba llegan cada vez desde otra dirección: si algo los frena, es por ser la misma persona.
+describe('límites por persona', () => {
+  it('con una sesión abierta tampoco se puede adivinar la contraseña, ni cambiando de red', async () => {
+    const adivinar = () => gerencia('POST', '/api/mi-cuenta/factor/baja', { clave: 'a ver si es esta' });
+    for (let i = 0; i < 10; i++) expect((await adivinar()).estado).toBe(400);
+    expect(await adivinar()).toMatchObject({ estado: 429, cuerpo: { mensaje: expect.stringContaining('Espera 15 minutos') } });
+    expect((await gerencia('GET', '/api/lotes')).estado).toBe(200);
+    expect((await consulta('POST', '/api/mi-cuenta/factor/baja', { clave: 'a ver si es esta' })).estado).toBe(400);
   });
 });

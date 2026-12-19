@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { puede, ReglaIncumplida, type Accion, type PasoPendiente } from '@tendal/nucleo';
 import type { Base, Contexto } from './base.ts';
-import { freno, LimiteAlcanzado } from './freno.ts';
+import { LimiteAlcanzado, type PorPersona } from './freno.ts';
 import { buscarSesion, type Sesion } from './sesion.ts';
 
 export class ErrorHttp extends Error {
@@ -34,7 +34,8 @@ declare module 'fastify' {
   interface FastifyInstance { accesos: RutaConAcceso[]; cookieDeSesion: string }
 }
 type Opciones<C extends z.ZodType, Q extends z.ZodType> = {
-  accion: Accion | 'CUALQUIERA'; cuerpo?: C; consulta?: Q; estado?: number; freno?: boolean;
+  accion: Accion | 'CUALQUIERA'; cuerpo?: C; consulta?: Q; estado?: number;
+  limite?: PorPersona;
   /** Pasos pendientes con los que la ruta también funciona. Las demás esperan a que no falte nada. */
   durante?: readonly PasoPendiente[];
 };
@@ -63,9 +64,11 @@ export function enrutador(app: FastifyInstance, base: Base) {
     app.route({
       method: metodo,
       url,
-      config: { acceso: opciones.accion, ...(opciones.freno ? freno('adivinable') : {}) },
+      config: { acceso: opciones.accion },
       handler: async (peticion, respuesta) => {
         const sesion = await exigirSesion(base, peticion);
+        peticion.persona = sesion.usuario.id;
+        if (opciones.limite) await app.frenos.contar(opciones.limite, peticion);
         if (sesion.paso && !opciones.durante?.includes(sesion.paso)) {
           throw new ErrorHttp(403, 'PASO_PENDIENTE', 'Antes de seguir, termina de asegurar tu acceso.', { paso: sesion.paso });
         }

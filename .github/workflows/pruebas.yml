@@ -1,0 +1,33 @@
+name: Pruebas
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  comprobar:
+    runs-on: ubuntu-latest
+    services:
+      base:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: tendal
+          POSTGRES_PASSWORD: tendal
+          POSTGRES_DB: tendal_pruebas
+        ports: ["5544:5432"]
+        options: >-
+          --health-cmd "pg_isready -U tendal -d tendal_pruebas"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run tipos
+      - run: npm run pruebas
+      - run: npm run construir

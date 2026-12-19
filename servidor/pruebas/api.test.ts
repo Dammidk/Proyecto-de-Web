@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { completarCedula, type EmbarqueDetalle, type FincaDetalle, type LoteDetalle, type LoteResumen, type OrigenPublico, type Rastro, type RecepcionDetalle } from '@tendal/nucleo';
 import { crearAplicacion } from '../src/aplicacion.ts';
+import { rescatar } from '../src/contextos/acceso/rescatar.ts';
 import { crearOrganizacion } from '../src/contextos/acceso/rutas.ts';
 import { conectar } from '../src/plataforma/base.ts';
 import { leerConfiguracion } from '../src/plataforma/configuracion.ts';
@@ -120,6 +121,18 @@ describe('acceso', () => {
     expect((await temporal('GET', '/api/lotes')).estado).toBe(200);
     await gerencia('PUT', `/api/usuarios/${nuevo.cuerpo.id}`, { nombre: 'Temporal', rol: 'CONSULTA', activo: false });
     expect((await temporal('GET', '/api/lotes')).estado).toBe(401);
+  });
+  it('desde el servidor se puede rescatar a quien perdió su contraseña, y queda registrado', async () => {
+    const correo = 'segunda@prueba.ec';
+    const alta = await gerencia('POST', '/api/usuarios', { nombre: 'Segunda Gerencia', correo, rol: 'GERENCIA' });
+    const antes = await entrar(correo, alta.cuerpo.claveTemporal);
+    expect(await rescatar(base, 'nadie@prueba.ec')).toBeNull();
+    const r = await rescatar(base, ' Segunda@Prueba.ec ');
+    expect((await antes('GET', '/api/lotes')).estado).toBe(401);
+    const despues = await entrar(correo, r!.claveTemporal);
+    const [ultimo] = (await despues('GET', '/api/registro')).cuerpo;
+    expect(ultimo).toMatchObject({ usuario: 'Administración del servidor', resumen: 'Dio una contraseña nueva a Segunda Gerencia desde el servidor' });
+    expect((await despues('GET', '/api/registro/verificacion')).cuerpo.integro).toBe(true);
   });
 });
 
@@ -336,6 +349,17 @@ describe('rastro', () => {
     expect(g.enlaces.map((e) => e.gramos).sort((a, b) => b - a)).toEqual([200_000, 76_000]);
     const { alcance } = (await consulta<FincaDetalle>('GET', `/api/fincas/${f.id}`)).cuerpo;
     expect(alcance.lotes.map((l) => [l.codigo, l.gramos]), 'solo cuenta lo que queda, no los lotes ya agotados').toEqual([[seco.cuerpo.codigo, 76_000]]);
+  });
+});
+
+describe('panorama', () => {
+  it('guía a una organización nueva hasta su primera compra', async () => {
+    expect((await ajena('GET', '/api/panorama')).cuerpo.arranque).toEqual({ precios: false, politica: false, equipo: false, finca: false });
+    await ajena('POST', '/api/precios', { variedad: 'NACIONAL', estado: 'SECO', centavosQuintal: 20000, desde: '2026-01-01' });
+    expect((await ajena('PUT', '/api/politica', (await ajena('GET', '/api/sesion')).cuerpo.politica)).estado).toBeLessThan(300);
+    await ajena('POST', '/api/usuarios', { nombre: 'Técnico Ajeno', correo: 'tecnico@ajena.ec', rol: 'CAMPO' });
+    expect((await ajena('GET', '/api/panorama')).cuerpo.arranque).toEqual({ precios: true, politica: true, equipo: true, finca: false });
+    expect((await gerencia('GET', '/api/panorama')).cuerpo.arranque).toBeNull();
   });
 });
 

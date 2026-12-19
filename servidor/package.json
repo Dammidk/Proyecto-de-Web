@@ -7,6 +7,7 @@
     "inicio": "node src/principal.ts",
     "dev": "node --watch --env-file-if-exists=../.env src/principal.ts",
     "migrar": "node --env-file-if-exists=../.env src/plataforma/migrar.ts",
+    "rescatar": "node --env-file-if-exists=../.env src/contextos/acceso/rescatar.ts",
     "demo": "node --env-file-if-exists=../.env src/demo/cargar.ts",
     "tipos": "tsc -p tsconfig.json",
     "pruebas": "vitest run"

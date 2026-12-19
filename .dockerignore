@@ -1,0 +1,17 @@
+# Solo entra lo que la imagen necesita; lo demás, y sobre todo los secretos, se queda fuera.
+*
+!package.json
+!package-lock.json
+!tsconfig.base.json
+!nucleo/package.json
+!nucleo/tsconfig.json
+!nucleo/src
+!servidor/package.json
+!servidor/src
+!servidor/migraciones
+!web/package.json
+!web/tsconfig.json
+!web/vite.config.ts
+!web/index.html
+!web/public
+!web/src

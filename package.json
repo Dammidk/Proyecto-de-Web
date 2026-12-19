@@ -16,6 +16,7 @@
     "bd": "node scripts/base-local.mjs",
     "migrar": "npm run migrar -w servidor",
     "demo": "npm run demo -w servidor",
+    "rescatar": "npm run rescatar -w servidor --",
     "dev": "node scripts/desarrollo.mjs",
     "tipos": "npm run tipos --workspaces --if-present",
     "pruebas": "npm run pruebas -w nucleo && npm run pruebas -w servidor",

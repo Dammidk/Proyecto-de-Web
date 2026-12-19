@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { CANTONES, POLITICA_INICIAL, ReglaIncumplida, ROLES, type Rol, type UsuarioResumen } from '@tendal/nucleo';
-import type { Base } from '../../plataforma/base.ts';
+import type { Base, Contexto } from '../../plataforma/base.ts';
 import type { Configuracion } from '../../plataforma/configuracion.ts';
 import { enrutador, ErrorHttp, exigirSesion, noExiste, validar } from '../../plataforma/http.ts';
 import { registrar } from '../../plataforma/registro.ts';
@@ -26,6 +26,18 @@ export async function crearOrganizacion(base: Base, d: z.output<typeof Organizac
       { tipo: 'organizacion.creada', entidad: 'organizacion', entidadId: o!.id, resumen: `Creó la organización ${d.organizacion}` });
     return { organizacionId: o!.id, usuarioId: u!.id };
   });
+}
+
+const claveTemporal = () => randomBytes(9).toString('base64url');
+
+/** Cambia la contraseña de una persona por una temporal y cierra sus sesiones. */
+export async function reponerClave(c: Contexto, id: string, desde = ''): Promise<{ claveTemporal: string }> {
+  const clave = claveTemporal();
+  const [u] = await c.sql<{ nombre: string }[]>`update usuarios set clave_hash = ${await cifrarClave(clave)} where id = ${id} and organizacion_id = ${c.org} returning nombre`;
+  if (!u) throw noExiste('a esa persona');
+  await c.sql`delete from sesiones where usuario_id = ${id}`;
+  await registrar(c, { tipo: 'usuario.clave', entidad: 'usuario', entidadId: id, resumen: `Dio una contraseña nueva a ${u.nombre}${desde}` });
+  return { claveTemporal: clave };
 }
 
 export function rutasAcceso(app: FastifyInstance, base: Base, config: Configuracion) {
@@ -70,7 +82,6 @@ export function rutasAcceso(app: FastifyInstance, base: Base, config: Configurac
   });
 
   const accion = 'ajustes.usuarios' as const;
-  const claveTemporal = () => randomBytes(9).toString('base64url');
   ruta('GET', '/api/usuarios', { accion }, (c) => c.sql<UsuarioResumen[]>`
     select id, nombre, correo, rol, activo from usuarios where organizacion_id = ${c.org} order by activo desc, nombre`);
 
@@ -84,12 +95,7 @@ export function rutasAcceso(app: FastifyInstance, base: Base, config: Configurac
   ruta('POST', '/api/usuarios/:id/clave', { accion }, async (c, { parametros }) => {
     const id = parametros.id!;
     if (id === c.usuario.id) throw new ReglaIncumplida('PROPIA_CLAVE', 'La tuya se cambia en Mi contraseña.');
-    const clave = claveTemporal();
-    const [u] = await c.sql<{ nombre: string }[]>`update usuarios set clave_hash = ${await cifrarClave(clave)} where id = ${id} and organizacion_id = ${c.org} returning nombre`;
-    if (!u) throw noExiste('a esa persona');
-    await c.sql`delete from sesiones where usuario_id = ${id}`;
-    await registrar(c, { tipo: 'usuario.clave', entidad: 'usuario', entidadId: id, resumen: `Dio una contraseña nueva a ${u.nombre}` });
-    return { claveTemporal: clave };
+    return reponerClave(c, id);
   });
 
   ruta('PUT', '/api/usuarios/:id', { accion, cuerpo: z.object({ nombre, rol, activo: z.boolean() }) }, async (c, { cuerpo, parametros }) => {

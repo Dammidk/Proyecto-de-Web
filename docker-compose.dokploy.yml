@@ -1,0 +1,44 @@
+# Producción con Dokploy (Traefik). En Dokploy, enruta el dominio al servicio "tendal", puerto 4100, con HTTPS.
+services:
+  base:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tendal
+      POSTGRES_DB: tendal
+      POSTGRES_PASSWORD: ${CLAVE_BASE_DE_DATOS:?Define CLAVE_BASE_DE_DATOS}
+    volumes:
+      - tendal_base:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tendal -d tendal"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [interna]
+
+  tendal:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      base:
+        condition: service_healthy
+    environment:
+      BASE_DE_DATOS: postgres://tendal:${CLAVE_BASE_DE_DATOS:?Define CLAVE_BASE_DE_DATOS}@base:5432/tendal
+      COOKIE_SEGURA: "true"
+      # Ábrelo solo para crear la primera organización y vuelve a cerrarlo.
+      REGISTRO_ABIERTO: ${REGISTRO_ABIERTO:-false}
+      # Traefik es el único proxy delante. Si agregas otro (por ejemplo, una CDN), súmalo.
+      PROXIES_DE_CONFIANZA: ${PROXIES_DE_CONFIANZA:-1}
+      NIVEL_DE_LOG: ${NIVEL_DE_LOG:-info}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [interna, dokploy-network]
+
+networks:
+  interna:
+  dokploy-network:
+    external: true
+
+volumes:
+  tendal_base:

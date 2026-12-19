@@ -121,6 +121,8 @@ export type Panorama = {
   semanas: { desde: string; verificado: Gramos; sinVerificar: Gramos }[];
   pendientes: Pendiente[];
   precios: Precio[];
+  /** Lo que ya preparó una organización nueva. Es null desde la primera compra. */
+  arranque: { precios: boolean; politica: boolean; equipo: boolean; finca: boolean } | null;
 };
 
 export type UsuarioResumen = { id: string; nombre: string; correo: string; rol: Rol; activo: boolean };

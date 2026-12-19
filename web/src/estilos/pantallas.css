@@ -70,6 +70,15 @@
 .cuentas-fila { display: flex; flex-wrap: wrap; gap: 16px 48px; padding: 16px 0 18px; border-block: 1px solid var(--linea); margin-bottom: 20px; }
 
 /* Panorama */
+.arranque { max-width: 760px; display: grid; gap: 10px; }
+.arranque ol { list-style: none; margin: 0; padding: 0; }
+.arranque li { display: grid; grid-template-columns: 40px 1fr auto; gap: 18px; align-items: center; padding: 20px 0; border-bottom: 1px solid var(--linea); }
+.arranque i { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid var(--linea-fuerte); font-style: normal; font-weight: 640; color: var(--tinta-2); }
+.arranque .siguiente i { background: var(--mazorca); border-color: var(--mazorca); color: var(--tinta); }
+.arranque .hecho i { background: var(--verde); border-color: var(--verde); color: #fff; }
+.arranque h3 { font-size: 1.0625rem; font-weight: 620; }
+.arranque .hecho h3 { color: var(--tinta-2); font-weight: 500; }
+.arranque p { color: var(--tinta-2); font-size: 0.9375rem; margin-top: 3px; max-width: 58ch; }
 .panorama { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 40px clamp(24px, 3.4vw, 52px); }
 .panorama > section { grid-column: span 4; display: grid; gap: 14px; align-content: start; }
 .panorama > .existencias { grid-column: 1 / -1; }
@@ -344,6 +353,8 @@
 @media (max-width: 620px) {
   .panorama > section { grid-column: 1 / -1; }
   .patio { grid-template-columns: minmax(0, 1fr); }
+  .arranque li { grid-template-columns: 40px 1fr; gap: 14px; align-items: start; }
+  .arranque li > .boton { grid-column: 2; justify-self: start; }
   .prueba { grid-template-columns: minmax(0, 1fr); }
   .etapas { grid-template-columns: 1fr 1fr; }
   .encabezado > .grupo, .encabezado > .grupo > .boton { flex: 1 1 auto; }

@@ -1,0 +1,39 @@
+# Para probar Tendal en tu equipo: docker compose up --build
+# Para un servidor con dominio y HTTPS, usa docker-compose.dokploy.yml.
+name: tendal
+
+services:
+  base:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tendal
+      POSTGRES_DB: tendal
+      POSTGRES_PASSWORD: ${CLAVE_BASE_DE_DATOS:-solo-para-probar}
+    volumes:
+      - tendal_base:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tendal -d tendal"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  tendal:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      base:
+        condition: service_healthy
+    environment:
+      BASE_DE_DATOS: postgres://tendal:${CLAVE_BASE_DE_DATOS:-solo-para-probar}@base:5432/tendal
+      # En tu equipo no hay certificado. Por eso el puerto solo se abre para ti.
+      COOKIE_SEGURA: "false"
+      REGISTRO_ABIERTO: ${REGISTRO_ABIERTO:-true}
+    ports:
+      - "127.0.0.1:${PUERTO_WEB:-8400}:4100"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  tendal_base:

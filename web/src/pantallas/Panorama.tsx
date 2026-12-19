@@ -1,4 +1,4 @@
-import { ArrowRight, CircleAlert, CircleCheckBig, Scale } from 'lucide-react';
+import { ArrowRight, Check, CircleAlert, CircleCheckBig, Scale } from 'lucide-react';
 import { Link } from 'react-router';
 import { VARIEDADES, type Panorama as DatosPanorama } from '@tendal/nucleo';
 import { useActual, useDatos } from '../api.ts';
@@ -12,11 +12,38 @@ export default function Panorama() {
   const datos = useDatos<DatosPanorama>('/api/panorama');
   return (
     <>
-      <Encabezado titulo={sesion.organizacion.nombre} acciones={permite('acopio.recibir') && <BotonEnlace to="/acopio/nueva" tono="fuerte"><Scale aria-hidden />Nueva compra</BotonEnlace>}>
+      <Encabezado titulo={sesion.organizacion.nombre} acciones={permite('acopio.recibir') && datos.data?.arranque === null && <BotonEnlace to="/acopio/nueva" tono="fuerte"><Scale aria-hidden />Nueva compra</BotonEnlace>}>
         {datos.data && <>Campaña {datos.data.campana.nombre}, del {fecha(datos.data.campana.desde)} al {fecha(datos.data.campana.hasta)}</>}
       </Encabezado>
-      <Datos de={datos}>{(d) => <Contenido d={d} />}</Datos>
+      <Datos de={datos}>{(d) => (d.arranque ? <Arranque a={d.arranque} /> : <Contenido d={d} />)}</Datos>
     </>
+  );
+}
+
+/** Lo primero que ve una organización nueva, hasta su primera compra. */
+function Arranque({ a }: { a: NonNullable<DatosPanorama['arranque']> }) {
+  const { permite } = useActual();
+  const pasos: { titulo: string; detalle: string; ruta: string; puede: boolean; hecho: boolean }[] = [
+    { titulo: 'Fija los precios de hoy', detalle: 'Por variedad, en seco y en baba. Sin precio no se puede comprar.', ruta: '/ajustes/precios', puede: permite('ajustes.precios'), hecho: a.precios },
+    { titulo: 'Revisa la política de compra', detalle: 'Los valores iniciales son de referencia. Ajusta con tu técnico los premios por grado, el secado y lo que rinde una hectárea.', ruta: '/ajustes/politica', puede: permite('ajustes.politica'), hecho: a.politica },
+    { titulo: 'Da acceso a tu equipo', detalle: 'Quien evalúa las fincas debe ser alguien distinto de quien compra.', ruta: '/ajustes/equipo', puede: permite('ajustes.usuarios'), hecho: a.equipo },
+    { titulo: 'Registra al primer productor y su finca', detalle: 'Con el lindero, la revisión de bosque y la tenencia queda habilitada para Europa.', ruta: '/origen/productores', puede: permite('origen.editar'), hecho: a.finca },
+    { titulo: 'Registra la primera compra', detalle: 'Desde ese momento, cada gramo queda unido a su finca.', ruta: '/acopio/nueva', puede: permite('acopio.recibir'), hecho: false },
+  ];
+  const siguiente = pasos.findIndex((p) => !p.hecho);
+  return (
+    <section className="arranque">
+      <h2>Para empezar a comprar</h2>
+      <ol>
+        {pasos.map((p, i) => (
+          <li key={p.ruta} className={p.hecho ? 'hecho' : i === siguiente ? 'siguiente' : ''}>
+            <i aria-hidden>{p.hecho ? <Check size={18} /> : i + 1}</i>
+            <div><h3>{p.titulo}{p.hecho && <span className="oculto"> (hecho)</span>}</h3><p>{p.detalle}</p></div>
+            {p.puede && !p.hecho && <BotonEnlace to={p.ruta} chico={i !== siguiente} tono={i === siguiente ? 'principal' : undefined}>{i === siguiente ? 'Empezar' : 'Abrir'}</BotonEnlace>}
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 

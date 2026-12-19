@@ -17,7 +17,15 @@ import { registrar } from '../plataforma/registro.ts';
 import { cifrarClave } from '../plataforma/sesion.ts';
 
 const base = conectar(leerConfiguracion().BASE_DE_DATOS, 2);
-if (process.argv.includes('--reiniciar')) await base.unsafe('drop schema public cascade; create schema public');
+if (process.argv.includes('--reiniciar')) {
+  const [t] = await base<{ existe: boolean }[]>`select to_regclass('public.usuarios') is not null as existe`;
+  const [reales] = t!.existe ? await base<{ n: number }[]>`select count(*) as n from organizaciones o where not exists (select 1 from usuarios u where u.organizacion_id = o.id and u.correo = 'gerencia@demo.tendal.ec')` : [];
+  if (reales && reales.n > 0) {
+    console.error('Esta base tiene organizaciones que no son de demostración. No se borró nada.');
+    process.exit(1);
+  }
+  await base.unsafe('drop schema public cascade; create schema public');
+}
 await migrar(base);
 const [hay] = await base<{ n: number }[]>`select count(*) as n from organizaciones`;
 if (hay!.n > 0) {

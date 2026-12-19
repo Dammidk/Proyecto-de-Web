@@ -56,7 +56,7 @@ export async function crearAplicacion(base: Base, config: Configuracion) {
   });
   app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer', bodyLimit: CINCO_MB }, (_p, cuerpo, listo) => listo(null, cuerpo));
 
-  app.get('/api/salud', { config: { rateLimit: false } }, async () => {
+  app.get('/api/salud', { logLevel: 'warn', config: { rateLimit: false } }, async () => {
     await base`select 1`;
     return { estado: 'bien' };
   });

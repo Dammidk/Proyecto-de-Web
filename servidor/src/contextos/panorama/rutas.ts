@@ -48,8 +48,14 @@ async function panorama(c: Contexto): Promise<Panorama> {
     { clave: 'HUMEDAD', cantidad: porEtapa.get('POR_SECAR')?.length ?? 0, urgente: false, ruta: '/bodega', titulo: 'Lotes sobre 7 % de humedad o sin medir', detalle: 'No se pueden embarcar hasta bajar la humedad.' },
     { clave: 'PAGOS', cantidad: porPagar!.cantidad, urgente: false, ruta: '/acopio?pago=PENDIENTE', titulo: 'Compras por pagar', detalle: `Suman ${dinero(porPagar!.centavos)}.` },
   ];
+  const precios = await preciosVigentes(c);
+  const [inicio] = await c.sql<{ compro: boolean; politica: boolean; personas: number }[]>`
+    select exists (select 1 from recepciones where organizacion_id = ${c.org}) as compro,
+      exists (select 1 from eventos where organizacion_id = ${c.org} and tipo = 'politica.editada') as politica,
+      (select count(*) from usuarios where organizacion_id = ${c.org} and activo) as personas`;
   return {
-    campana, semanas, precios: await preciosVigentes(c),
+    campana, semanas, precios,
+    arranque: inicio!.compro ? null : { precios: precios.length > 0, politica: inicio!.politica, equipo: inicio!.personas > 1, finca: fincas.length > 0 },
     existencias: { baba: enEtapa('BABA'), porSecar: enEtapa('POR_SECAR'), listoUe: enEtapa('LISTO_UE'), listoNacional: enEtapa('LISTO_NACIONAL'), enEmbarques: activos.reduce((s, e) => s + e.gramos, 0) },
     campanaTotales: {
       ...compras!,

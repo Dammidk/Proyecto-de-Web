@@ -23,11 +23,15 @@ docker compose exec tendal node servidor/src/demo/cargar.ts
 > instalación con un subdominio de prueba.
 
 1. Crea un servicio **Compose** que apunte al repositorio y al archivo `docker-compose.dokploy.yml`.
-2. Define `CLAVE_BASE_DE_DATOS`. Solo letras y números, porque viaja dentro de una dirección:
+2. Define `CLAVE_BASE_DE_DATOS` y `CLAVE_DE_CIFRADO`, distintas entre sí. Solo letras y números, porque la primera viaja
+   dentro de una dirección. Genera cada una así:
 
    ```bash
    node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"
    ```
+
+   Guarda `CLAVE_DE_CIFRADO` también fuera del servidor y **aparte de los respaldos**. Juntos, quien los encuentre podría
+   generar los códigos de todo el equipo.
 
 3. Enruta el dominio al servicio `tendal`, puerto `4100`, con HTTPS. Sin HTTPS nadie podrá entrar: la cookie de sesión
    solo viaja cifrada.
@@ -46,6 +50,7 @@ anterior está en la rama `archivo/transporte-de-carga`.
 | Variable | Por defecto | Para qué |
 |---|---|---|
 | `CLAVE_BASE_DE_DATOS` | obligatoria en producción | Contraseña de PostgreSQL. Cambiarla después exige cambiarla también dentro de la base. |
+| `CLAVE_DE_CIFRADO` | obligatoria en producción | Cifra los secretos del código del teléfono. Si cambia, cada persona entra con un código de respaldo y lo activa de nuevo. |
 | `REGISTRO_ABIERTO` | `false`; `true` en tu equipo | Crear organizaciones desde la pantalla de entrada |
 | `PROXIES_DE_CONFIANZA` | `0`; `1` con Dokploy | Proxies propios delante. De ello depende contar bien los intentos por persona. |
 | `COOKIE_SEGURA` | `true` | Solo se apaga en local, sin certificado |
@@ -91,7 +96,8 @@ Si nadie de Gerencia puede entrar:
 docker compose exec tendal node servidor/src/contextos/acceso/rescatar.ts correo@ejemplo.ec
 ```
 
-Entrega una contraseña temporal, cierra las sesiones de esa persona y lo deja anotado en el historial.
+Entrega una contraseña temporal que vence a las 72 horas, quita el segundo factor, cierra las sesiones de esa persona y lo
+deja anotado en el historial.
 
 ## Problemas frecuentes
 
@@ -100,4 +106,6 @@ Entrega una contraseña temporal, cierra las sesiones de esa persona y lo deja a
 | Entras y vuelve a pedir la contraseña | El sitio se abrió sin HTTPS | Usa `https://` o revisa el certificado |
 | «Demasiados intentos» a todo el equipo a la vez | `PROXIES_DE_CONFIANZA` no coincide con los proxies reales | Ajústalo |
 | El contenedor se reinicia y habla de la contraseña | Cambió la variable, pero no la base | Restaura la anterior o cámbiala con `alter role` |
+| «Configuración inválida: en producción define CLAVE_DE_CIFRADO» | Falta la variable | Genérala y despliega otra vez |
+| «Tu teléfono dejó de estar vinculado» | Cambió `CLAVE_DE_CIFRADO` | Restaura la anterior, o entra con un código de respaldo y activa el teléfono de nuevo |
 | El historial aparece roto | Alguien modificó la base por fuera | No cierres embarques. Compara con un respaldo desde el registro señalado. |

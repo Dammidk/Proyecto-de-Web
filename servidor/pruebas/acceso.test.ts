@@ -23,8 +23,8 @@ describe('matriz de acceso', () => {
   });
   it('sin cuenta solo se abre lo que se declaró público', () => {
     expect(app.accesos.filter((r) => r.acceso === 'PUBLICA').map((r) => `${r.metodo} ${r.url}`).sort()).toEqual([
-      'GET /api/estado', 'GET /api/publico/origen/:codigo', 'GET /api/publico/recibo/:recibo', 'GET /api/salud',
-      'POST /api/entrar', 'POST /api/organizaciones', 'POST /api/salir',
+      'GET /api/estado', 'GET /api/publico/guia/:codigo', 'GET /api/publico/origen/:codigo', 'GET /api/publico/recibo/:recibo', 'GET /api/salud',
+      'POST /api/entrar', 'POST /api/organizaciones', 'POST /api/publico/origen/:codigo/entrega', 'POST /api/salir',
     ]);
   });
   it('lo que el rol no puede ver no viaja', async () => {

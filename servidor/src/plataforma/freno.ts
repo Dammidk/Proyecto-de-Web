@@ -1,8 +1,9 @@
 /** Cuánto se puede pedir y en cuánto tiempo. Todos los límites están aquí, para poder leerlos y cambiarlos juntos. */
 import limite from '@fastify/rate-limit';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 
 const MINUTO = 60_000;
+const HORA = 60 * MINUTO;
 
 export const LIMITES = {
   /** Todo lo que llega desde una dirección de internet, incluidas las páginas y las direcciones que no existen. */
@@ -11,6 +12,8 @@ export const LIMITES = {
   publica: { max: 60, timeWindow: MINUTO },
   /** Lo que se puede adivinar probando: contraseñas y códigos. */
   adivinable: { max: 10, timeWindow: MINUTO },
+  /** Contraseñas y códigos equivocados desde una dirección, sin importar contra qué cuenta. Frena a quien prueba despacio. */
+  errores: { max: 30, timeWindow: HORA },
 } as const;
 export type Limite = keyof typeof LIMITES;
 
@@ -34,6 +37,26 @@ export const freno = (cual: Limite) => ({
   rateLimit: { ...LIMITES[cual], cache: MEMORIA, errorResponseBuilder: (_peticion: unknown, { ttl }: { ttl: number }) => new LimiteAlcanzado(cual, ttl) },
 });
 
+/** Límites que se cuentan dentro de un caso, cuando ya se sabe algo más que la dirección. */
+type Contado = 'errores';
+export type Frenos = {
+  /** Gasta un turno, o falla si no quedan. Se llama antes de comprobar nada, para que probar a la vez no dé más oportunidades. */
+  contar(cual: Contado, peticion: FastifyRequest): Promise<void>;
+  /** Devuelve el turno: no era un error. */
+  devolver(cual: Contado, peticion: FastifyRequest): Promise<void>;
+};
+declare module 'fastify' {
+  interface FastifyInstance { frenos: Frenos }
+}
+
 export async function instalarFrenos(app: FastifyInstance) {
   await app.register(limite, { global: true, ...freno('general').rateLimit });
+  const contadores = { errores: app.createRateLimit(freno('errores').rateLimit) };
+  app.decorate('frenos', {
+    async contar(cual, peticion) {
+      const r = await contadores[cual](peticion);
+      if (!r.isAllowed && r.isExceeded) throw new LimiteAlcanzado(cual, r.ttl);
+    },
+    async devolver(cual, peticion) { await contadores[cual](peticion, { refund: true }); },
+  } satisfies Frenos);
 }

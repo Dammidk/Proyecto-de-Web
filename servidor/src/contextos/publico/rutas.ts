@@ -99,14 +99,19 @@ export function rutasPublicas(app: FastifyInstance, base: Base) {
     const d = validar(DatosConfirmacion, peticion.body);
     const e = await buscarEmbarque(base, peticion.params.codigo);
     if (e.estado !== 'DESPACHADO') throw new ErrorHttp(409, 'SIN_VIAJE', e.estado === 'ENTREGADO' ? 'Esta entrega ya está confirmada.' : 'Este embarque todavía no ha salido.');
+    await app.frenos.contar('errores', peticion);
     await base.begin((sql) => gastarIntentoDeEntrega(sql, e.id));
     try {
       await base.begin((sql) => confirmarEntrega({ sql, org: e.organizacionId, politica: e.politica, ahora: new Date() }, e.id, d));
     } catch (error) {
       // El intento se pierde solo si el código estaba mal, no si faltó explicar el peso.
-      if (!(error instanceof ErrorHttp && error.codigo === 'DATOS_INVALIDOS')) await devolverIntentoDeEntrega(base, e.id);
+      if (!(error instanceof ErrorHttp && error.codigo === 'DATOS_INVALIDOS')) {
+        await devolverIntentoDeEntrega(base, e.id);
+        await app.frenos.devolver('errores', peticion);
+      }
       throw error;
     }
+    await app.frenos.devolver('errores', peticion);
     return null;
   });
 

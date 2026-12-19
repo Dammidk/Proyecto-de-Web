@@ -18,4 +18,22 @@ describe('límites por dirección', () => {
     expect(r.espera).toBeGreaterThan(50);
     expect((await desde('198.51.100.2')('POST', '/api/entrar', { correo: 'gerencia@prueba.ec', clave: CLAVE })).estado).toBe(200);
   });
+  it('treinta errores en una hora frenan la dirección aunque cada uno sea contra otra cuenta, y acertar no gasta', async () => {
+    const aqui = desde('198.51.100.3');
+    const buena = { correo: 'gerencia@prueba.ec', clave: CLAVE };
+    let ahora = Date.now();
+    /** Deja pasar el minuto: así solo queda el límite por hora. */
+    const otroMinuto = () => { vi.useFakeTimers({ toFake: ['Date'], now: (ahora += 61_000) }); };
+    for (let i = 0; i < 30; i++) {
+      if (i % 9 === 0) { otroMinuto(); expect((await aqui('POST', '/api/entrar', buena)).estado).toBe(200); }
+      expect((await aqui('POST', '/api/entrar', { correo: `cuenta${i}@prueba.ec`, clave: 'Verano2026!' })).estado, `error ${i + 1}`).toBe(401);
+    }
+    otroMinuto();
+    const r = await aqui('POST', '/api/entrar', buena);
+    expect(r.estado).toBe(429);
+    expect(r.cuerpo.mensaje).toMatch(/Espera 5\d minutos/);
+    expect((await desde('198.51.100.4')('POST', '/api/entrar', buena)).estado).toBe(200);
+    vi.setSystemTime(ahora + 3_600_000);
+    expect((await aqui('POST', '/api/entrar', buena)).estado).toBe(200);
+  });
 });

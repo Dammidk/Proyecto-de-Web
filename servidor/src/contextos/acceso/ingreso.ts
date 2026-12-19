@@ -36,6 +36,7 @@ export function rutasIngreso(app: FastifyInstance, base: Base, config: Configura
   app.post('/api/entrar', { config: { ...publica, ...freno('adivinable') } }, async (peticion, respuesta) => {
     const d = validar(Entrada, peticion.body);
     const de = procedencia(peticion);
+    await app.frenos.contar('errores', peticion);
     const [u] = await base<Cuenta[]>`
       select id, organizacion_id, clave_hash, totp_activo, clave_temporal_vence, acceso_hasta from usuarios where lower(correo) = ${d.correo} and activo`;
     const turno = u ? await tomarTurno(base, u.id) : false;
@@ -44,6 +45,7 @@ export function rutasIngreso(app: FastifyInstance, base: Base, config: Configura
     if (!u) throw incorrecto('El correo o la contraseña no coinciden.');
     if (!turno || !correcta) throw await rechazar(turno ? 'CLAVE_ERRADA' : 'EN_PAUSA', incorrecto('El correo o la contraseña no coinciden.'));
     // Desde aquí la persona demostró su contraseña: se le puede decir qué pasa con su acceso.
+    await app.frenos.devolver('errores', peticion);
     if (u.claveTemporalVence && new Date(u.claveTemporalVence) < new Date()) {
       throw await rechazar('TEMPORAL_VENCIDA', new ErrorHttp(403, 'TEMPORAL_VENCIDA', 'Tu contraseña temporal venció. Pide otra a Gerencia.'));
     }
@@ -66,11 +68,13 @@ export function rutasIngreso(app: FastifyInstance, base: Base, config: Configura
     if (sesion.paso !== 'CODIGO') throw new ErrorHttp(409, 'SIN_CODIGO_PENDIENTE', 'Esta sesión no espera un código.');
     const cuenta = { id: sesion.usuario.id, organizacionId: sesion.organizacion.id };
     const de = procedencia(peticion);
+    await app.frenos.contar('errores', peticion);
     const turno = await tomarTurno(base, cuenta.id);
     if (!turno || !(await gastarCodigo(base, cofre, cuenta.id, codigo))) {
       await anotarAcceso(base, cuenta, turno ? 'CODIGO_ERRADO' : 'EN_PAUSA', de);
       throw incorrecto('El código no es correcto o ya se usó.');
     }
+    await app.frenos.devolver('errores', peticion);
     await entradaLograda(base, cuenta.id);
     await anotarAcceso(base, cuenta, 'ENTRO', de);
     // La sesión provisional se cambia por otra: el valor que existía antes del código deja de servir.

@@ -14,11 +14,25 @@ export const LIMITES = {
 } as const;
 export type Limite = keyof typeof LIMITES;
 
+/** Dice cuánto falta, para que nadie tenga que adivinar cuándo volver a probar. */
+export class LimiteAlcanzado extends Error {
+  readonly limite: Limite;
+  readonly segundos: number;
+  constructor(limite: Limite, faltaMs: number) {
+    const minutos = Math.max(1, Math.ceil(faltaMs / MINUTO));
+    super(`Son demasiados intentos seguidos. Espera ${minutos === 1 ? 'un minuto' : `${minutos} minutos`} y vuelve a probar.`);
+    this.limite = limite;
+    this.segundos = Math.max(1, Math.ceil(faltaMs / 1000));
+  }
+}
+
 /** Cuántas direcciones distintas se recuerdan por límite. */
 const MEMORIA = 20_000;
 
 /** Para la configuración de una ruta: la frena por dirección de internet. */
-export const freno = (cual: Limite) => ({ rateLimit: { ...LIMITES[cual], cache: MEMORIA } });
+export const freno = (cual: Limite) => ({
+  rateLimit: { ...LIMITES[cual], cache: MEMORIA, errorResponseBuilder: (_peticion: unknown, { ttl }: { ttl: number }) => new LimiteAlcanzado(cual, ttl) },
+});
 
 export async function instalarFrenos(app: FastifyInstance) {
   await app.register(limite, { global: true, ...freno('general').rateLimit });

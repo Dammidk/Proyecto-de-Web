@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { puede, ReglaIncumplida, type Accion, type PasoPendiente } from '@tendal/nucleo';
 import type { Base, Contexto } from './base.ts';
-import { freno } from './freno.ts';
+import { freno, LimiteAlcanzado } from './freno.ts';
 import { buscarSesion, type Sesion } from './sesion.ts';
 
 export class ErrorHttp extends Error {
@@ -112,8 +112,12 @@ export function instalarErrores(app: FastifyInstance) {
       respuesta.code(estado).send({ codigo, mensaje, detalles, peticion: peticion.id });
     if (error instanceof ErrorHttp) return responder(error.estado, error.codigo, error.message, error.detalles);
     if (error instanceof ReglaIncumplida) return responder(422, error.codigo, error.message, error.detalles);
+    if (error instanceof LimiteAlcanzado) {
+      peticion.log.warn({ ip: peticion.ip, limite: error.limite }, 'límite alcanzado');
+      respuesta.header('retry-after', error.segundos);
+      return responder(429, 'DEMASIADOS_INTENTOS', error.message, { segundos: error.segundos });
+    }
     if (error.code === '23505') return responder(409, 'YA_EXISTE', 'Ya hay un registro con esos datos.');
-    if (error.statusCode === 429) return responder(429, 'DEMASIADOS_INTENTOS', 'Demasiados intentos. Espera un minuto y vuelve a probar.');
     if (error.statusCode === 413) return responder(413, 'ARCHIVO_GRANDE', 'El archivo supera los 5 MB.');
     if (error.statusCode && error.statusCode < 500) return responder(error.statusCode, 'PETICION_INVALIDA', 'No pudimos leer la petición.');
     peticion.log.error(error);

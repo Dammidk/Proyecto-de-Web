@@ -1,0 +1,124 @@
+# Reglas y pruebas
+
+De lo que el negocio necesita a la prueba que lo respalda. Las de núcleo (N) comprueban reglas puras; las de API (A)
+recorren el sistema completo contra un PostgreSQL real.
+
+```bash
+npm run bd        # en otra terminal
+npm run pruebas
+```
+
+## Objetivos
+
+**General.** Que una organización cacaotera pueda demostrar de qué fincas salió cada embarque, con datos que se
+registran durante el trabajo diario y no al final.
+
+| | Objetivo específico | Se cumple cuando |
+|---|---|---|
+| O1 | Registrar fincas y determinar si su cacao puede ir a la Unión Europea | Toda finca muestra su estado y, si falta algo, qué falta |
+| O2 | Comprar con una liquidación transparente y entregas creíbles | El productor ve el mismo cálculo que se paga, y el exceso de cupo se frena |
+| O3 | Conservar el origen de cada gramo al secar, dividir y mezclar | La suma de orígenes es igual al peso del lote, siempre |
+| O4 | Cerrar embarques con un expediente verificable por terceros | Un comprador sin cuenta comprueba el archivo |
+| O5 | Proteger los datos y dejar constancia de cada acción | Cada rol hace solo lo suyo y toda alteración se detecta |
+
+## Alcance
+
+**Incluye** productores, fincas con lindero, revisión de bosque, tenencia, cupo por campaña, precios, compra en seco y
+en baba, pagos, lotes, secado, mezcla, división, merma, embarques, expediente, GeoJSON, página pública, recibo público,
+rastreo, usuarios, roles e historial.
+
+**No incluye** la presentación ante el sistema europeo, la detección automática de deforestación, la facturación
+electrónica, la contabilidad ni el trabajo sin conexión. Las razones están en [negocio.md](negocio.md#qué-no-hace).
+
+## Origen (O1)
+
+| | Regla | Prueba |
+|---|---|---|
+| R1 | Una finca queda **habilitada** con ubicación, revisión de bosque favorable, tenencia documentada y linderos sin conflicto. Si falta algo, queda pendiente e indica qué. | N `habilita cuando todo está en regla` · N `reúne todos los pendientes` · A `mide la finca, la habilita…` |
+| R2 | Desde 4 ha se exige el lindero completo. Es un poco más estricta que el reglamento, que habla de *más de* 4 ha. | N `exige lindero completo desde 4 ha` |
+| R3 | La deforestación posterior al 31-dic-2020 **bloquea** la finca. Redibujar el lindero no la desbloquea. | N `la deforestación bloquea aunque haya cambiado el lindero` |
+| R4 | Si cambia el lindero, la revisión de bosque deja de valer. | N `invalida la revisión de bosque si cambió el lindero` |
+| R5 | Dos fincas no pueden compartir más del 3 % de la menor. Hasta ahí se atribuye al GPS. | N `mide cuánto se pisan dos fincas` · A `detecta fincas que se pisan…` |
+| R6 | El lindero no se cruza, no tiene huecos y está en Ecuador. | N `rechaza linderos en ocho…` |
+| R7 | La cédula o el RUC deben tener un dígito verificador válido. | N `valida el dígito verificador de la cédula` |
+| R8 | Un documento se acepta por su contenido real (PDF, JPG o PNG), no por su nombre. | A `rechaza cédulas falsas, linderos cruzados y archivos disfrazados` |
+
+## Acopio (O2)
+
+| | Regla | Prueba |
+|---|---|---|
+| R9 | El grado es el **peor** de los valores de la prueba de corte según la NTE INEN 176. Se cuentan exactamente 100 granos. | N `asigna el grado por el peor de sus valores` · N `exige contar los cien granos` |
+| R10 | Sobre 7 % de humedad se paga la materia seca equivalente. El grano más seco no recibe premio. | N `descuenta por humedad…` · N `no premia el grano demasiado seco…` |
+| R11 | Al precio del día se suman el ajuste por grado y el premio por origen verificado. | N `suma el ajuste por grado…` · A `liquida con la política…` |
+| R12 | En baba no se aplican humedad ni grado. | N `en baba no aplica humedad ni grado` |
+| R13 | Una finca no puede entregar más de lo que produce su superficie en la campaña (1 de octubre a 30 de septiembre). Se avisa al 80 %. Solo Gerencia autoriza un exceso, y explica por qué. | N `avisa al 80 % y marca el exceso` · A `detiene entregas que superan…, incluso simultáneas` |
+| R14 | El cacao de una finca sin habilitar entra al circuito **nacional** y no recibe premio. | A `separa el grano sin origen habilitado…` |
+| R15 | Reenviar una compra no la duplica. | A `…reenviar la misma compra no la duplica` |
+| R16 | No se paga dos veces, ni se anula lo pagado o lo que ya se movió en bodega. | A `no paga dos veces ni anula…` |
+
+**Ejemplo.** 100 kg brutos, 1 kg de tara y 10 % de humedad, grado 1, finca habilitada, precio de 200 USD por quintal:
+
+```
+Peso neto            100 − 1                      99,000 kg
+Por humedad          99 × (100 − 10) / (100 − 7)  95,806 kg pagados
+Precio               200 + 5 (grado) + 3 (origen) 208 USD por quintal de 45,359 kg
+Total                95,806 / 45,359 × 208        439,33 USD
+```
+
+## Bodega (O3)
+
+| | Regla | Prueba |
+|---|---|---|
+| R17 | Ninguna operación crea ni pierde masa. Lo que falta se registra como merma, con su origen. | N `reparte sin perder ni inventar un gramo` · A `conserva la masa y el origen…` · A `la suma de todos los saldos cuadra…` |
+| R18 | No se mezclan cacao europeo y nacional, ni baba y seco. | N `impide mezclar destinos o estados distintos` |
+| R19 | El peso al secar debe ser creíble: en baba, entre 30 % y 45 %; en seco, según la humedad perdida. | N `rechaza secados que no son creíbles` |
+| R20 | Si una finca pierde la habilitación, sus lotes europeos quedan **retenidos**: no se embarcan ni se mezclan. | N `retiene el lote europeo…` · A `retiene un lote europeo…` |
+| R21 | Cualquier lote puede pasar a nacional. Volver al circuito europeo exige que todas sus fincas estén habilitadas. | A `volver al circuito europeo exige…` |
+| R22 | Dos retiros simultáneos no sacan más cacao del que hay. | A `dos retiros simultáneos…` · A `mezclar lotes cruzados en paralelo…` |
+
+## Embarques (O4)
+
+| | Regla | Prueba |
+|---|---|---|
+| R23 | Para cerrar se revisan origen, ubicación, bosque, tenencia, linderos, cupo, humedad, comprador e historial. Un exceso de cupo autorizado avisa; lo demás impide. | N `se puede cerrar cuando todo cumple` · N `una sola finca pendiente impide el cierre…` · N `exceder el cupo avisa, pero no impide` |
+| R24 | Borrador → cerrado → despachado. Se puede anular antes del despacho, y la masa vuelve a su lote. | N `un embarque despachado no cambia de estado` · A `…anular devuelve la masa a su lote` |
+| R25 | El expediente cerrado no se modifica, y su huella coincide con el archivo entregado. | A `recorre todo el camino…` |
+| R26 | El GeoJSON declara el área como número y el país con dos letras. | N `declara el área como número y el país en ISO2` |
+| R27 | La página de origen no muestra nombres ni cédulas. El recibo no muestra asuntos internos. | A `recorre todo el camino…` · A `el recibo del productor se abre sin cuenta…` |
+| R28 | Si después del cierre se detecta deforestación, se señalan los embarques alcanzados. | A `recorre todo el camino…` |
+
+## Acceso e historial (O5)
+
+| | Regla | Prueba |
+|---|---|---|
+| R29 | Quien compra no evalúa fincas, y quien las evalúa no compra. | N `separa a quien compra de quien evalúa` · A `respeta la separación de funciones` |
+| R30 | Una organización no ve ni usa datos de otra. | A `ninguna organización ve ni usa datos de otra` |
+| R31 | Nadie se quita su propio acceso. Desactivar a alguien cierra su sesión. | A `nadie se quita su propio acceso…` |
+| R32 | El libro de masa y el historial no admiten cambios ni borrados. | A `el libro de masa y el historial no admiten…` |
+| R33 | Una alteración del historial se detecta aunque se salten las protecciones. | A `detecta un historial alterado…` |
+
+### Permisos
+
+| | Gerencia | Campo | Acopio | Bodega | Consulta |
+|---|:-:|:-:|:-:|:-:|:-:|
+| Ver todo y descargar expedientes | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Registrar y evaluar fincas | ✓ | ✓ | | | |
+| Comprar y pagar | ✓ | | ✓ | | |
+| Autorizar un exceso de cupo, anular compras | ✓ | | | | |
+| Mover lotes, preparar embarques | ✓ | | | ✓ | |
+| Cerrar, despachar y anular embarques | ✓ | | | | |
+| Precios, política y equipo | ✓ | | | | |
+
+## Requisitos no funcionales
+
+| | Requisito | Cómo se comprobó |
+|---|---|---|
+| Uso en teléfono | Sin desborde horizontal a 375 px | Recorrido de todas las rutas en el navegador |
+| Seguridad de contenido | Sin violaciones de la política ni errores de consola | Recorrido de 21 rutas con la compilación de producción |
+| Recuperación | Un respaldo restaurado conserva masa, historial y protecciones | Copia con `pg_dump`, restauración y verificación de la cadena |
+| Despliegue | Arranca sano, sin privilegios y con disco de solo lectura | `docker compose up` y consulta a `/api/salud` |
+
+Estas cuatro se hicieron a mano en diciembre de 2026. Las automáticas corren en cada envío al repositorio.
+
+**Sin comprobar todavía:** marcar esquinas con el GPS de un teléfono en campo, la instalación en un servidor Dokploy y
+el comportamiento con miles de fincas.

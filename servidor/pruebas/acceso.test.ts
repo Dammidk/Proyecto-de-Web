@@ -61,7 +61,7 @@ describe('acceso', () => {
     for (const url of ['/api/estado', '/api/fincas', '/api/no-existe']) {
       const { cabeceras } = await pedir('', 'GET', url);
       expect(cabeceras, url).toMatchObject({ 'x-content-type-options': 'nosniff', 'cache-control': 'no-store', 'permissions-policy': expect.stringContaining('camera=()') });
-      expect(cabeceras['content-security-policy'], url).toContain("script-src 'self'");
+      expect(cabeceras['content-security-policy'], url).toMatch(/frame-ancestors 'none';.*script-src 'self'/);
     }
   });
   it('entrega una cookie que el navegador no expone y no guarda la sesión en claro', async () => {

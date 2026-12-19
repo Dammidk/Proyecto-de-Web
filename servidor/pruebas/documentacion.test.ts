@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { puede, type Accion, type Rol } from '@tendal/nucleo';
+import { LIMITES, type Limite } from '../src/plataforma/freno.ts';
 
 const raiz = join(import.meta.dirname, '..', '..');
 const leer = (archivo: string) => readFileSync(join(raiz, archivo), 'utf8');
@@ -42,6 +43,18 @@ describe('documentación', () => {
     const escritas = new Set([...leer('docs/reglas-y-pruebas.md').matchAll(/^\| R(\d+) \|/gm)].map((m) => Number(m[1])));
     for (const [, de, a] of leer('docs/casos-de-uso.md').matchAll(/\bR(\d+)(?: a R(\d+))?/g)) {
       for (let n = Number(de); n <= Number(a ?? de); n++) expect(escritas.has(n), `R${n}`).toBe(true);
+    }
+  });
+  it('la tabla de límites dice lo mismo que el código', () => {
+    const periodo: Record<number, string> = { 60_000: 'por minuto', 900_000: 'cada 15 minutos', 3_600_000: 'por hora' };
+    const filas: Record<Limite, string> = {
+      general: 'Todo lo que llega', publica: 'Abrir guías y recibos', adivinable: 'Enviar una contraseña o un código', organizaciones: 'Crear organizaciones',
+      errores: 'Contraseñas y códigos **equivocados**', clave: 'Operaciones que piden la contraseña actual', cambios: 'Guardar, cambiar o borrar', pesadas: 'Descargar expedientes',
+    };
+    const texto = leer('docs/seguridad.md').split('\n');
+    for (const [cual, { max, timeWindow }] of Object.entries(LIMITES)) {
+      const fila = texto.find((l) => l.startsWith(`| ${filas[cual as Limite]}`));
+      expect(fila?.split('|').at(-2)?.trim(), cual).toBe(`${max} ${periodo[timeWindow]}`);
     }
   });
   it('la tabla de permisos dice lo mismo que el código', () => {

@@ -1,7 +1,25 @@
 # Manual de uso
 
 El menú sigue el camino del grano: **Origen → Acopio → Bodega → Embarques**. Cada persona ve
-lo que su trabajo necesita: Bodega no ve cédulas ni pagos, y Campo no ve precios. El buscador de arriba acepta cualquier código: finca, compra, lote o embarque.
+lo que su trabajo necesita: Bodega no ve cédulas ni pagos, y Campo no ve precios. El buscador de arriba acepta cualquier código: finca, compra, lote, embarque o
+una guía.
+
+## Todos: entrar y cuidar tu cuenta
+
+1. Entra con tu correo y la contraseña temporal que te dio Gerencia. Vence a las 72 horas.
+2. Pon la tuya. Una frase corta funciona mejor que una palabra con símbolos.
+3. En tu nombre, arriba a la derecha, abre **Mi cuenta** y activa el **código del teléfono**. Sirve cualquier aplicación de
+   autenticación: escanea el QR y escribe los seis números.
+4. Guarda los **diez códigos de respaldo** en papel. Cada uno te deja entrar una vez si pierdes el teléfono.
+
+En **Mi cuenta** ves también dónde tienes sesiones abiertas y los últimos intentos de entrar. Si hay algo que no reconoces,
+ciérralo, cambia la contraseña y avisa a Gerencia.
+
+| Si aparece | Significa |
+|---|---|
+| El correo o la contraseña no coinciden | Revísalos. A los cinco intentos la cuenta descansa 15 minutos |
+| Tu contraseña temporal venció | Pide otra a Gerencia |
+| Tu acceso terminó en la fecha acordada | Gerencia puede ampliarla |
 
 ## Gerencia: poner en marcha la organización
 
@@ -11,10 +29,17 @@ El Panorama muestra los pasos hasta la primera compra.
    compras anteriores.
 2. **Ajustes → Política de compra.** Revisa con tu técnico los premios por grado, el secado y lo que rinde una hectárea.
    Los valores iniciales son de referencia.
-3. **Ajustes → Equipo → Dar acceso.** El sistema entrega una contraseña temporal. Se muestra una sola vez: compártela en
-   persona y pide que la cambien en **Mi contraseña**.
+3. **Ajustes → Equipo → Dar acceso.** Elige el rol: cada uno explica para quién es y qué no puede hacer. Si es alguien de
+   paso, como un auditor, pon la **fecha de salida**. El sistema entrega una contraseña temporal, que se muestra una sola
+   vez: compártela en persona.
+4. **Ajustes → Equipo → Segundo factor.** Decide si el código del teléfono es opcional, obligatorio para Gerencia o para
+   todos. Activa primero el tuyo.
 
 Cada día, **Qué atender** reúne lo pendiente, con lo urgente en rojo.
+
+Desde **Equipo**, al abrir a una persona, ves sus ingresos y lo último que hizo, y puedes darle otra contraseña, quitarle la
+pausa, cerrar sus sesiones o quitarle el segundo factor. Esto último, solo después de comprobar que es ella. Cuando
+alguien se va, quita su acceso: se corta en el acto y sus registros permanecen.
 
 ## Campo: registrar una finca
 
@@ -65,17 +90,45 @@ Un lote **retenido** tiene cacao de una finca que perdió la habilitación. Resu
 4. Seguir la **revisión**: cada punto dice si cumple y enlaza la finca o el lote que hay que corregir.
 5. Gerencia pulsa **Cerrar y generar expediente**. Desde ahí no se modifica.
 6. Entrega al comprador el **Expediente**, las **Fincas en GeoJSON** y el enlace de la **página pública**.
-7. **Despachar**, con el contenedor y, si ya la tienes, la referencia de la declaración europea.
+7. **Despachar**, con el contenedor, los puertos de salida y de destino y, si ya la tienes, la referencia de la declaración
+   europea.
 
-## Comprador: comprobar un embarque
+## Viaje: del despacho a la entrega
 
-Abre el QR o el enlace: muestra peso, cantones, número de fincas y zonas aproximadas, sin datos personales. Para saber si
-el expediente es el original, arrastra el archivo a la página. La comprobación ocurre en tu equipo y el archivo no se
-envía a ninguna parte.
+Al despachar aparecen dos cosas distintas:
+
+| | Para qué | Cómo se comparte |
+|---|---|---|
+| **Guía**, como `7K3M-9QXP-4WTB` | Mirar dónde va | Con quien haga falta |
+| **Código de entrega**, de ocho caracteres | Confirmar que llegó | Solo con el comprador y por otro medio. Se muestra una vez |
+
+1. **Reportar avance** cada vez que haya noticias: llegó al puerto, zarpó, arribó. Si nadie avisó de una etapa, puedes
+   saltarla. Lo reportado no se corrige; para aclarar algo, agrega una **novedad**.
+2. El comprador confirma desde la guía, con el código y el peso recibido.
+3. Si no lo hace, usa **Registrar entrega**. La página pública dirá que la confirmó tu organización.
+
+Si el comprador perdió el código, genera otro desde el embarque. El anterior deja de valer. A los 25 días sin noticias, el
+Panorama te lo recuerda.
+
+## Comprador: seguir, comprobar y confirmar
+
+Escribe la guía en **Rastrear**, o abre el QR. No necesitas una cuenta.
+
+- **Seguir.** El mapa muestra la ruta y las etapas. En el mar, la posición es una estimación por los días de viaje.
+- **Comprobar.** La página muestra peso, cantones, número de fincas y zonas aproximadas, sin datos personales. Para saber
+  si el expediente es el original, arrastra el archivo. La comprobación ocurre en tu equipo y el archivo no se envía a
+  ninguna parte.
+- **Confirmar.** Al recibir la carga, pulsa **Confirmar que la recibí** y escribe el código de entrega, tu nombre y el
+  peso. Si difiere más de 1 %, explica por qué.
+
+## Productor: ver tu recibo
+
+Escanea el QR del comprobante, o escribe su guía en **Rastrear**. Verás la liquidación completa y qué parte de tu cacao
+sigue en la bodega, va en camino o ya llegó, y a qué país.
 
 ## Si algo no cuadra
 
 - **Rastrear** un código muestra de dónde vino y adónde fue, con alertas en lo que dejó de cumplir.
 - **Ajustes → Historial** dice quién hizo qué y cuándo. La verificación confirma que nadie lo alteró.
-- Si olvidaste tu contraseña, Gerencia te da otra en **Equipo**. Si fue Gerencia quien la perdió, la repone quien
+- Si olvidaste tu contraseña o perdiste el teléfono sin códigos de respaldo, Gerencia lo resuelve en **Equipo**. Si fue Gerencia quien la perdió, la repone quien
   administra el servidor: [operacion.md](operacion.md#acceso-perdido).

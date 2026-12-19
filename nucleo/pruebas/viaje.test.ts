@@ -1,10 +1,10 @@
-import { randomInt } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
   escribirGuia, estaSellado, etapaAlcanzada, etapasPosibles, leerGuia, nuevaGuia, nuevoCodigoDeEntrega, puedePasar, PUERTOS_DESTINO, PUERTOS_SALIDA, revisarEntrega, revisarHito, rutaMaritima,
   type EtapaViaje, type PuertoDeDestino, type PuertoDeSalida,
 } from '../src/index.ts';
 
+const randomInt = (n: number) => Math.floor(Math.random() * n);
 const regla = (codigo: string) => expect.objectContaining({ codigo });
 const dia = (n: number) => `2026-11-${String(n).padStart(2, '0')}T15:00:00.000Z`;
 const salio = { etapa: 'SALIDA' as const, ocurridoEn: dia(1) };

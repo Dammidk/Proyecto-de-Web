@@ -2,7 +2,7 @@ import { ChevronDown, LayoutDashboard, LogOut, MapPinned, Scale, Search, Setting
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { escribirGuia, leerGuia, puede, ROLES } from '@tendal/nucleo';
-import { cliente, pedir, useAccion, useSesion } from '../api.ts';
+import { cambiarSesion, pedir, useAccion, useSesion } from '../api.ts';
 import { BotonEnlace, Datos, useTitulo } from './basicas.tsx';
 
 /** Las cuatro estaciones por las que pasa el cacao, en orden. */
@@ -42,7 +42,7 @@ function MenuPersona() {
     document.addEventListener('keydown', cerrar);
     return () => { document.removeEventListener('pointerdown', cerrar); document.removeEventListener('keydown', cerrar); };
   }, [abierto]);
-  const salir = useAccion(() => pedir('POST', '/api/salir'), () => cliente.clear());
+  const salir = useAccion(() => pedir('POST', '/api/salir'), () => cambiarSesion(null));
   const { usuario, organizacion } = data!;
   return (
     <div className="menu" ref={caja}>

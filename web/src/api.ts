@@ -54,6 +54,16 @@ export const cliente = new QueryClient({
   },
 });
 
+/**
+ * Cambia de persona: olvida todo lo que vio la anterior y anuncia la sesión nueva.
+ * La consulta de la sesión se actualiza, no se borra: si se borra, las pantallas que la observan no se enteran del cambio.
+ */
+export function cambiarSesion(nueva: SesionActual | null) {
+  cliente.removeQueries({ predicate: (c) => c.queryKey[0] !== CLAVE_SESION[0] });
+  void cliente.cancelQueries({ queryKey: CLAVE_SESION });
+  cliente.setQueryData(CLAVE_SESION, nueva);
+}
+
 /** Datos del servidor. La propia ruta es la clave: dos pantallas que piden lo mismo comparten la respuesta. */
 export const useDatos = <T>(ruta: string | null): UseQueryResult<T, ErrorApi> =>
   useQuery<T, ErrorApi>({ queryKey: [ruta], queryFn: ({ signal }) => pedir<T>('GET', ruta!, undefined, signal), enabled: ruta !== null });

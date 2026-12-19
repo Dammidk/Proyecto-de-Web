@@ -1,7 +1,7 @@
 import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
 import { CANTONES, CLAVE_MINIMA, type SesionActual } from '@tendal/nucleo';
-import { CLAVE_SESION, cliente, pedir, useDatos, useSesion } from '../api.ts';
+import { cambiarSesion, CLAVE_SESION, cliente, pedir, useDatos, useSesion } from '../api.ts';
 import { ActivarFactor, FormularioClave } from '../piezas/Acceso.tsx';
 import { Boton, Nota, useTitulo } from '../piezas/basicas.tsx';
 import { CampoLista, CampoTexto, useFormulario } from '../piezas/formulario.tsx';
@@ -11,8 +11,7 @@ import { CajaRastreo } from '../piezas/Viaje.tsx';
 /** Solo se vuelve a direcciones de esta misma aplicación. */
 const destinoSeguro = (ruta: string | null) => (ruta?.startsWith('/') && !ruta.startsWith('//') && !ruta.includes('\\') ? ruta : '/');
 
-const guardarSesion = (s: SesionActual) => { cliente.clear(); cliente.setQueryData(CLAVE_SESION, s); };
-const salir = async () => { await pedir('POST', '/api/salir').catch(() => null); cliente.clear(); cliente.setQueryData(CLAVE_SESION, null); };
+const salir = async () => { await pedir('POST', '/api/salir').catch(() => null); cambiarSesion(null); };
 
 export default function Entrar() {
   useTitulo('Entrar');
@@ -63,7 +62,7 @@ function PasoCodigo() {
   const [respaldo, setRespaldo] = useState(false);
   const enviar = async (codigo: string) => {
     setOcupado(true);
-    try { guardarSesion(await pedir<SesionActual>('POST', '/api/entrar/codigo', { codigo })); } catch (error) { f.poner({ codigo: '' }); f.mostrar(error); } finally { setOcupado(false); }
+    try { cambiarSesion(await pedir<SesionActual>('POST', '/api/entrar/codigo', { codigo })); } catch (error) { f.poner({ codigo: '' }); f.mostrar(error); } finally { setOcupado(false); }
   };
   const campo = f.campo('codigo');
   return (
@@ -94,7 +93,7 @@ function Puerta() {
     try {
       const { correo, clave } = f.valores;
       const s = await pedir<SesionActual>('POST', nueva ? '/api/organizaciones' : '/api/entrar', nueva ? f.valores : { correo, clave });
-      guardarSesion(s);
+      cambiarSesion(s);
     } catch (error) { f.mostrar(error); } finally { setOcupado(false); }
   };
   return (

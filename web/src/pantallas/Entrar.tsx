@@ -37,7 +37,7 @@ export default function Entrar() {
       </section>
       <main className="entrar-forma">
         {!sesion.data ? <Puerta /> : activando ? (
-          <Paso titulo="Protege tu cuenta" texto={`${sesion.data.organizacion.nombre} pide un segundo factor para tu rol.`}><ActivarFactor alTerminar={seguir} /></Paso>
+          <Paso titulo="Protege tu cuenta" texto={`${sesion.data.organizacion.nombre} pide un código del teléfono para tu rol, además de la contraseña.`}><ActivarFactor alTerminar={seguir} /></Paso>
         ) : paso === 'CODIGO' ? <PasoCodigo /> : (
           <Paso titulo="Pon tu propia contraseña" texto={`Hola, ${sesion.data.usuario.nombre.split(' ')[0]}. La que te entregaron es temporal: desde ahora solo tú sabrás la nueva.`}>
             <FormularioClave persona={sesion.data.usuario} rotuloActual="Contraseña temporal" boton="Guardar y empezar" alTerminar={seguir} />
@@ -66,7 +66,7 @@ function PasoCodigo() {
   };
   const campo = f.campo('codigo');
   return (
-    <Paso titulo="Escribe tu código" texto={respaldo ? 'Usa uno de los códigos que guardaste al activar el segundo factor.' : 'Abre la aplicación de códigos en tu teléfono.'}>
+    <Paso titulo="Escribe tu código" texto={respaldo ? 'Usa uno de los códigos que guardaste al activar el código del teléfono.' : 'Abre la aplicación de códigos en tu teléfono.'}>
       <form ref={f.ref} onSubmit={(e) => { e.preventDefault(); void enviar(f.valores.codigo); }} noValidate className="pila">
         {respaldo ? <CampoTexto key="respaldo" etiqueta="Código de respaldo" placeholder="abcde-12345" maxLength={12} {...campo} /> : (
           // Con los seis números completos no hace falta buscar el botón.

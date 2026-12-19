@@ -30,7 +30,7 @@ function Detalle({ u }: { u: UsuarioDetalle }) {
   const acciones: [boolean, typeof KeyRound, Accion][] = [
     [u.estado === 'EN_PAUSA', TimerReset, { titulo: 'Quitar la pausa', texto: 'La cuenta descansa 15 minutos después de cinco intentos fallidos. Antes de quitarla, confirma con la persona que los intentos fueron suyos.', boton: 'Quitar la pausa', exito: 'Ya puede volver a entrar', metodo: 'DELETE', ruta: `${base}/pausa` }],
     [u.activo, KeyRound, { titulo: 'Dar una contraseña nueva', texto: 'La anterior deja de servir y se cierran sus sesiones. Recibirás una temporal para entregarle.', boton: 'Generar contraseña', exito: '', metodo: 'POST', ruta: `${base}/clave` }],
-    [u.factorActivo, ShieldOff, { titulo: 'Quitar su segundo factor', texto: 'Hazlo solo si perdió el teléfono y los códigos de respaldo, y después de comprobar que es la misma persona. Podrá entrar con su contraseña y activarlo otra vez.', boton: 'Quitar segundo factor', exito: 'Segundo factor quitado', metodo: 'DELETE', ruta: `${base}/factor`, peligro: true }],
+    [u.factorActivo, ShieldOff, { titulo: 'Quitar el código de su teléfono', texto: 'Hazlo solo si perdió el teléfono y los códigos de respaldo, y después de comprobar que es la misma persona. Podrá entrar con su contraseña y activarlo otra vez.', boton: 'Quitar código del teléfono', exito: 'Código del teléfono quitado', metodo: 'DELETE', ruta: `${base}/factor`, peligro: true }],
     [u.sesionesAbiertas.length > 0, LogOut, { titulo: 'Cerrar sus sesiones', texto: 'Tendrá que volver a entrar en todos sus equipos.', boton: 'Cerrar sesiones', exito: 'Sesiones cerradas', metodo: 'DELETE', ruta: `${base}/sesiones` }],
   ];
   return (
@@ -46,7 +46,7 @@ function Detalle({ u }: { u: UsuarioDetalle }) {
               <dt>Para quién es el rol</dt><dd>{ficha.quien}</dd>
               <dt>Qué hace</dt><dd>{ficha.hace}</dd>
               <dt>Límite</dt><dd>{ficha.limite}</dd>
-              <dt>Segundo factor</dt><dd>{u.factorActivo ? 'Activo' : 'Sin activar'}</dd>
+              <dt>Código del teléfono</dt><dd>{u.factorActivo ? 'Activo' : 'Sin activar'}</dd>
               <dt>Tiene acceso desde</dt><dd>{fecha(u.creadoEn)}</dd>
               <dt>Termina</dt><dd>{u.accesoHasta ? fecha(u.accesoHasta) : 'Sin fecha'}</dd>
               <dt>Último ingreso</dt><dd>{u.ultimoIngreso ? `${fechaHora(u.ultimoIngreso)}, ${hace(u.ultimoIngreso)}` : 'Nunca'}</dd>

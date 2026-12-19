@@ -49,8 +49,8 @@ export function Equipo() {
         <Datos de={usuarios}>{(lista) => <><Cobertura lista={lista} /><Personas lista={lista} yo={sesion.usuario.id} /></>}</Datos>
       </section>
       <section className="pila-corta">
-        <div className="seccion-cabeza"><h2>Segundo factor</h2><Boton chico onClick={() => setVentana('factor')}>Cambiar</Boton></div>
-        <p className="suave"><strong>{SEGUNDO_FACTOR[politica]}.</strong> Es el código del teléfono que se pide después de la contraseña.</p>
+        <div className="seccion-cabeza"><h2>Código del teléfono</h2><Boton chico onClick={() => setVentana('factor')}>Cambiar</Boton></div>
+        <p className="suave"><strong>{SEGUNDO_FACTOR[politica]}.</strong> Son seis números que se piden después de la contraseña, como en la banca por internet.</p>
       </section>
       <MatrizDeRoles />
       {ventana === 'nuevo' && (
@@ -60,10 +60,10 @@ export function Equipo() {
         </VentanaFormulario>
       )}
       {ventana === 'factor' && (
-        <VentanaFormulario titulo="¿A quién se le exige?" boton="Guardar" exito="Segundo factor actualizado" alCerrar={() => setVentana(null)} inicial={{ segundoFactor: politica as string }}
+        <VentanaFormulario titulo="¿A quién se le exige?" boton="Guardar" exito="Listo, quedó actualizado" alCerrar={() => setVentana(null)} inicial={{ segundoFactor: politica as string }}
           enviar={(v) => pedir('PUT', '/api/seguridad', v)}>
           {(f) => <>
-            <div className="opciones-altas"><CampoOpciones<SegundoFactor> etiqueta="Segundo factor" {...f.campo('segundoFactor')} opciones={(Object.keys(SEGUNDO_FACTOR) as SegundoFactor[]).map((valor) => ({ valor, texto: SEGUNDO_FACTOR[valor] }))} /></div>
+            <div className="opciones-altas"><CampoOpciones<SegundoFactor> etiqueta="Código del teléfono" {...f.campo('segundoFactor')} opciones={(Object.keys(SEGUNDO_FACTOR) as SegundoFactor[]).map((valor) => ({ valor, texto: SEGUNDO_FACTOR[valor] }))} /></div>
             <p className="menor suave">A quien se le exija y no lo tenga, se le pedirá activarlo en cuanto siga trabajando.</p>
           </>}
         </VentanaFormulario>
@@ -82,13 +82,13 @@ function Cobertura({ lista }: { lista: UsuarioResumen[] }) {
 
 const Personas = ({ lista, yo }: { lista: UsuarioResumen[]; yo: string }) => (
   <div className="tabla-marco"><table className="tabla tabla-apilada">
-    <thead><tr><th>Persona</th><th>Rol</th><th>Acceso</th><th>Segundo factor</th><th>Último ingreso</th><th>Termina</th></tr></thead>
+    <thead><tr><th>Persona</th><th>Rol</th><th>Acceso</th><th>Código del teléfono</th><th>Último ingreso</th><th>Termina</th></tr></thead>
     <tbody>{lista.map((u) => (
       <FilaEnlace key={u.id} a={`/ajustes/equipo/${u.id}`}>
         <td className="entera"><Link to={`/ajustes/equipo/${u.id}`} onClick={(e) => e.stopPropagation()}><strong>{u.nombre}</strong></Link>{u.id === yo && <span className="suave"> (tú)</span>}<div className="menor suave">{u.correo}</div></td>
         <td>{ROLES[u.rol]}</td>
         <td><SelloAcceso estado={u.estado} /></td>
-        <td className="renglon" data-rotulo="Segundo factor">{u.factorActivo ? <span className="grupo-chico"><ShieldCheck aria-hidden size={17} />Activo</span> : <span className="nada">Sin activar</span>}</td>
+        <td className="renglon" data-rotulo="Código del teléfono">{u.factorActivo ? <span className="grupo-chico"><ShieldCheck aria-hidden size={17} />Activo</span> : <span className="nada">Sin activar</span>}</td>
         <td className="renglon" data-rotulo="Último ingreso"><span>{u.ultimoIngreso ? hace(u.ultimoIngreso) : <span className="nada">Nunca</span>}{u.sesiones > 0 && <span className="conectado">En línea</span>}</span></td>
         <td className="renglon" data-rotulo="Termina">{u.accesoHasta ? fecha(u.accesoHasta) : <span className="nada">Sin fecha</span>}</td>
       </FilaEnlace>

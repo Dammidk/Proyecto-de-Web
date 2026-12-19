@@ -37,14 +37,14 @@ function Detalle({ d }: { d: MiCuenta }) {
           </dl>
         </section>
         <section className="pila-corta">
-          <div className="seccion-cabeza"><h2>Segundo factor</h2><Sello tono={d.factorActivo ? 'verde' : d.factorExigido ? 'rojo' : 'neutro'}>{d.factorActivo ? 'Activo' : 'Sin activar'}</Sello></div>
+          <div className="seccion-cabeza"><h2>Código del teléfono</h2><Sello tono={d.factorActivo ? 'verde' : d.factorExigido ? 'rojo' : 'neutro'}>{d.factorActivo ? 'Activo' : d.factorExigido ? 'Sin activar' : 'Opcional'}</Sello></div>
           {d.factorActivo ? <>
             <p className="suave">Al entrar te pedimos, además, el código de tu teléfono. Te quedan {d.respaldos} códigos de respaldo.</p>
             {d.respaldos <= 2 && <Nota tono="ambar">Te quedan pocos códigos de respaldo. Genera otros antes de que se acaben.</Nota>}
             <div className="grupo"><Boton chico onClick={() => setVentana('respaldos')}>Generar códigos nuevos</Boton><Boton chico onClick={() => setVentana('quitar')}>Cambiar de teléfono o quitar</Boton></div>
           </> : <>
-            <p className="suave">Con el código de tu teléfono, nadie entra por ti aunque sepa tu contraseña.</p>
-            <div><Boton tono="principal" onClick={() => setVentana('activar')}><ShieldCheck aria-hidden />Activar</Boton></div>
+            <p className="suave">Como en la banca por internet: además de la contraseña, escribes seis números que te da una aplicación del teléfono. Así nadie entra por ti aunque sepa tu contraseña.</p>
+            <div><Boton onClick={() => setVentana('activar')}><ShieldCheck aria-hidden />Activar</Boton></div>
           </>}
         </section>
         <section className="pila-corta">
@@ -61,7 +61,7 @@ function Detalle({ d }: { d: MiCuenta }) {
         <section className="pila-corta"><h2>Últimos ingresos</h2><ListaAccesos accesos={d.accesos} /></section>
       </div>
 
-      {ventana === 'activar' && <Ventana titulo="Activar el segundo factor" alCerrar={terminar}><div className="ventana-cuerpo"><ActivarFactor alTerminar={terminar} /></div></Ventana>}
+      {ventana === 'activar' && <Ventana titulo="Activar el código del teléfono" alCerrar={terminar}><div className="ventana-cuerpo"><ActivarFactor alTerminar={terminar} /></div></Ventana>}
       {ventana === 'clave' && <Ventana titulo="Cambiar contraseña" alCerrar={() => setVentana(null)}><div className="ventana-cuerpo"><FormularioClave persona={usuario} alTerminar={terminar} /></div></Ventana>}
       {codigos && <Ventana titulo="Códigos de respaldo nuevos" alCerrar={terminar}><div className="ventana-cuerpo"><Respaldos codigos={codigos} alTerminar={terminar} /></div></Ventana>}
       {ventana === 'respaldos' && (
@@ -71,7 +71,7 @@ function Detalle({ d }: { d: MiCuenta }) {
         </VentanaFormulario>
       )}
       {ventana === 'quitar' && (
-        <VentanaFormulario titulo="Quitar el segundo factor" boton="Quitar" peligro exito="Segundo factor desactivado" alCerrar={() => setVentana(null)} inicial={{ clave: '' }}
+        <VentanaFormulario titulo="Quitar el código del teléfono" boton="Quitar" peligro exito="Código del teléfono desactivado" alCerrar={() => setVentana(null)} inicial={{ clave: '' }}
           enviar={(v) => pedir('POST', '/api/mi-cuenta/factor/baja', v)}>
           {(f) => <>
             <p>{d.factorExigido ? 'Tu organización lo exige: al quitarlo, tendrás que activarlo en el teléfono nuevo para seguir.' : 'Tu cuenta quedará protegida solo por la contraseña.'}</p>

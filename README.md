@@ -11,6 +11,8 @@ la ubicación de cada parcela de origen y no venga de tierras deforestadas despu
 desde el 30 de diciembre de 2026 a las empresas grandes y medianas, y desde el 30 de junio de 2027 a las micro y
 pequeñas. Las fuentes están en [docs/negocio.md](docs/negocio.md).
 
+![El viaje de un embarque: mapa de la ruta, etapas y novedades](docs/capturas/viaje.jpg)
+
 ## Qué resuelve
 
 | Estación | Qué hace |
@@ -33,6 +35,14 @@ el productor participan sin cuenta, con una guía.
 
 El acceso usa contraseñas temporales que vencen, pausa por intentos fallidos, código del teléfono, sesiones que se
 pueden cerrar y fecha de salida para quien está de paso. El detalle está en [docs/seguridad.md](docs/seguridad.md).
+
+## Cómo se ve
+
+| Panorama de Gerencia | Ficha de una finca | La guía en el teléfono, sin cuenta |
+|---|---|---|
+| ![Cacao en existencia, embarques en camino y lo que hay que atender](docs/capturas/panorama.jpg) | ![Lindero sobre la imagen satelital y requisitos para vender a Europa](docs/capturas/finca.jpg) | ![Guía pública de un embarque en camino](docs/capturas/guia-telefono.jpg) |
+
+Las personas, fincas y compras de las imágenes son ficticias: salen de los datos de demostración.
 
 ## Probarlo en tu equipo
 

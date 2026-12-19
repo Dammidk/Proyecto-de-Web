@@ -25,6 +25,7 @@ services:
     environment:
       BASE_DE_DATOS: postgres://tendal:${CLAVE_BASE_DE_DATOS:?Define CLAVE_BASE_DE_DATOS}@base:5432/tendal
       COOKIE_SEGURA: "true"
+      CLAVE_DE_CIFRADO: ${CLAVE_DE_CIFRADO:?Define CLAVE_DE_CIFRADO}
       # Ábrelo solo para crear la primera organización y vuelve a cerrarlo.
       REGISTRO_ABIERTO: ${REGISTRO_ABIERTO:-false}
       # Traefik es el único proxy delante. Si agregas otro (por ejemplo, una CDN), súmalo.

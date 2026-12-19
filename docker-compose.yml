@@ -28,6 +28,7 @@ services:
       BASE_DE_DATOS: postgres://tendal:${CLAVE_BASE_DE_DATOS:-solo-para-probar}@base:5432/tendal
       # En tu equipo no hay certificado. Por eso el puerto solo se abre para ti.
       COOKIE_SEGURA: "false"
+      CLAVE_DE_CIFRADO: ${CLAVE_DE_CIFRADO:-}
       REGISTRO_ABIERTO: ${REGISTRO_ABIERTO:-true}
     ports:
       - "127.0.0.1:${PUERTO_WEB:-8400}:4100"

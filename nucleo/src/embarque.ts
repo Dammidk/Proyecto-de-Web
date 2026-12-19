@@ -3,15 +3,19 @@ import type { Habilitacion, Requisito } from './habilitacion.ts';
 import type { Destino } from './lotes.ts';
 import type { Gramos } from './masa.ts';
 
-export type EstadoEmbarque = 'BORRADOR' | 'CERRADO' | 'DESPACHADO' | 'ANULADO';
+export type EstadoEmbarque = 'BORRADOR' | 'CERRADO' | 'DESPACHADO' | 'ENTREGADO' | 'ANULADO';
 
 const SIGUIENTES: Record<EstadoEmbarque, readonly EstadoEmbarque[]> = {
   BORRADOR: ['CERRADO', 'ANULADO'],
   CERRADO: ['DESPACHADO', 'ANULADO'],
-  DESPACHADO: [],
+  DESPACHADO: ['ENTREGADO'],
+  ENTREGADO: [],
   ANULADO: [],
 };
 export const puedePasar = (de: EstadoEmbarque, a: EstadoEmbarque): boolean => SIGUIENTES[de].includes(a);
+
+/** Desde el cierre, el expediente y el origen quedan fijos. */
+export const estaSellado = (e: EstadoEmbarque): boolean => e === 'CERRADO' || e === 'DESPACHADO' || e === 'ENTREGADO';
 
 export type FincaEnEmbarque = { id: string; codigo: string; gramos: Gramos; habilitacion: Habilitacion; excedioCupo: boolean };
 export type LoteEnEmbarque = { id: string; codigo: string; gramos: Gramos; humedad: number | null };

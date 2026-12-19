@@ -7,6 +7,8 @@
   --tinta-3: #6b6573;
   --linea: #dce0d8;
   --linea-fuerte: #c3c9be;
+  /* Un campo tiene que distinguirse de su fondo: 3:1 como mínimo. */
+  --borde-campo: #868d80;
   --berenjena: #4a1f4f;
   --berenjena-honda: #2f1233;
   --berenjena-clara: #f1e9f2;
@@ -19,7 +21,7 @@
   --rojo: #a8231b;
   --rojo-claro: #fae7e4;
   --serie-1: #7a3f82;
-  --serie-2: #c48a00;
+  --serie-2: #b98200;
   --radio: 8px;
   --radio-s: 5px;
   --sombra: 0 1px 2px rgb(30 26 36 / 0.06), 0 8px 28px rgb(30 26 36 / 0.12);

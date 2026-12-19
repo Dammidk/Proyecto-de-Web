@@ -109,11 +109,13 @@ export function Ventana({ titulo, alCerrar, children }: { titulo: string; alCerr
     if (ref.current?.open) return;
     ref.current?.showModal();
     // Con teclado se empieza en el primer campo. En el teléfono no: taparía media ventana.
-    if (matchMedia('(pointer: fine)').matches) ref.current?.querySelector<HTMLElement>('.ventana-cuerpo :is(input, select, textarea)')?.focus();
+    const campo = matchMedia('(pointer: fine)').matches ? ref.current?.querySelector<HTMLElement>('.ventana-cuerpo :is(input, select, textarea)') : null;
+    // Sin campos se empieza en el título. El navegador elegiría «Cerrar», y un Enter de más borraría un código que se muestra una sola vez.
+    (campo ?? ref.current?.querySelector<HTMLElement>('h2'))?.focus();
   }, []);
   return (
     <dialog ref={ref} className="ventana" aria-labelledby={id} onCancel={(e) => { e.preventDefault(); alCerrar(); }}>
-      <div className="ventana-cabeza"><h2 id={id}>{titulo}</h2><button type="button" className="cerrar" aria-label="Cerrar" onClick={alCerrar}><X aria-hidden size={20} /></button></div>
+      <div className="ventana-cabeza"><h2 id={id} tabIndex={-1}>{titulo}</h2><button type="button" className="cerrar" aria-label="Cerrar" onClick={alCerrar}><X aria-hidden size={20} /></button></div>
       {children}
     </dialog>
   );

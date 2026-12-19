@@ -100,6 +100,7 @@ select.entrada { appearance: none; padding-right: 36px; background: var(--superf
 .ventana[open] { animation: entra 0.16s ease-out; }
 @keyframes entra { from { opacity: 0; translate: 0 8px; } }
 .ventana-cabeza { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 20px 22px 0; }
+.ventana-cabeza h2:focus { outline: none; box-shadow: none; }
 .ventana-cuerpo { padding: 14px 22px 20px; display: grid; gap: 18px; }
 .ventana-pie { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; padding: 14px 22px; border-top: 1px solid var(--linea); position: sticky; bottom: 0; background: var(--superficie); }
 .cerrar { border: 0; background: none; width: 40px; height: 40px; margin: -8px -10px 0 0; display: grid; place-items: center; border-radius: var(--radio); flex: none; }

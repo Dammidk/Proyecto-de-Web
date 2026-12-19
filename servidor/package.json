@@ -1,0 +1,25 @@
+{
+  "name": "@tendal/servidor",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "inicio": "node src/principal.ts",
+    "dev": "node --watch --env-file-if-exists=../.env src/principal.ts",
+    "migrar": "node --env-file-if-exists=../.env src/plataforma/migrar.ts",
+    "demo": "node --env-file-if-exists=../.env src/demo/cargar.ts",
+    "tipos": "tsc -p tsconfig.json",
+    "pruebas": "vitest run"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.1.6",
+    "@fastify/helmet": "^13.2.1",
+    "@fastify/rate-limit": "^11.3.0",
+    "@fastify/static": "^11.0.0",
+    "@tendal/nucleo": "2.0.0",
+    "fastify": "^5.12.10",
+    "postgres": "^4.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": { "@types/node": "^22", "typescript": "^7.1.2", "vitest": "^5.1.2" }
+}

@@ -38,6 +38,15 @@ describe('límites por dirección', () => {
   });
 });
 
+describe('límite general', () => {
+  it('recorrer direcciones que no existen también se cuenta', async () => {
+    const aqui = desde('198.51.100.5');
+    const estados = (await Promise.all(Array.from({ length: 620 }, (_, i) => aqui('GET', `/api/admin/${i}`)))).map((r) => r.estado);
+    expect([estados.filter((e) => e === 404).length, estados.filter((e) => e === 429).length]).toEqual([600, 20]);
+    expect((await desde('198.51.100.6')('GET', '/api/admin')).estado).toBe(404);
+  });
+});
+
 // Los navegadores de prueba llegan cada vez desde otra dirección: si algo los frena, es por ser la misma persona.
 describe('límites por persona', () => {
   it('con una sesión abierta tampoco se puede adivinar la contraseña, ni cambiando de red', async () => {

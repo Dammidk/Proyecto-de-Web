@@ -74,18 +74,20 @@ export async function crearAplicacion(base: Base, config: Configuracion) {
   rutasAjustes(app, base);
   rutasPublicas(app, base);
 
+  // Las direcciones que no existen no pasan por los límites de las rutas: aquí se cuentan también.
+  const contada = { preHandler: app.rateLimit() };
   const noEncontrada = () => new ErrorHttp(404, 'NO_EXISTE', 'Esa dirección no existe.');
   if (config.CARPETA_WEB) {
     await app.register(estaticos, {
       root: resolve(config.CARPETA_WEB), wildcard: false,
       setHeaders: (r, ruta) => { r.header('cache-control', /[\\/]assets[\\/]/.test(ruta) ? 'public, max-age=31536000, immutable' : 'no-cache'); },
     });
-    app.setNotFoundHandler((peticion, respuesta) => {
+    app.setNotFoundHandler(contada, (peticion, respuesta) => {
       if (peticion.method !== 'GET' || peticion.url.startsWith('/api/') || /\.\w+$/.test(peticion.url.split('?')[0]!)) throw noEncontrada();
       return respuesta.sendFile('index.html');
     });
   } else {
-    app.setNotFoundHandler(() => { throw noEncontrada(); });
+    app.setNotFoundHandler(contada, () => { throw noEncontrada(); });
   }
   return app;
 }

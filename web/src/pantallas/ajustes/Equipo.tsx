@@ -1,19 +1,12 @@
 import { Copy, UserPlus } from 'lucide-react';
 import { useState } from 'react';
-import { ROLES, type Rol, type UsuarioResumen } from '@tendal/nucleo';
+import { FICHA_DE_ROL, ROLES, type Rol, type UsuarioResumen } from '@tendal/nucleo';
 import { pedir, useAccion, useActual, useDatos } from '../../api.ts';
 import { avisar } from '../../piezas/avisos.tsx';
 import { Boton, Datos, Nota, Sello, useTitulo } from '../../piezas/basicas.tsx';
 import { CampoOpciones, CampoTexto, Ventana, VentanaFormulario } from '../../piezas/formulario.tsx';
 
-const PUEDE: Record<Rol, string> = {
-  GERENCIA: 'Todo: precios, autorizaciones, cierre de embarques y equipo',
-  CAMPO: 'Registra fincas y las evalúa. No compra',
-  ACOPIO: 'Compra y paga. No evalúa fincas',
-  BODEGA: 'Mueve lotes y prepara embarques',
-  CONSULTA: 'Solo mira',
-};
-const OPCIONES = (Object.keys(ROLES) as Rol[]).map((valor) => ({ valor, texto: ROLES[valor], detalle: PUEDE[valor] }));
+const OPCIONES = (Object.keys(ROLES) as Rol[]).map((valor) => ({ valor, texto: ROLES[valor], detalle: `${FICHA_DE_ROL[valor].hace}. ${FICHA_DE_ROL[valor].limite}` }));
 
 export function Equipo() {
   useTitulo('Equipo');
@@ -24,7 +17,7 @@ export function Equipo() {
   const reponer = useAccion((u: UsuarioResumen) => pedir<{ claveTemporal: string }>('POST', `/api/usuarios/${u.id}/clave`), (r, u) => { setAbierta(null); setEntrega({ nombre: u.nombre, clave: r.claveTemporal }); });
   return (
     <div className="pila">
-      <div className="seccion-cabeza"><p className="suave">Quien compra no evalúa fincas, y quien las evalúa no compra. Así nadie se aprueba a sí mismo.</p><Boton tono="principal" onClick={() => setAbierta('nuevo')}><UserPlus aria-hidden />Dar acceso</Boton></div>
+      <div className="seccion-cabeza"><p className="suave">Quien pesa el cacao no lo paga ni evalúa la finca de donde viene. Así nadie se aprueba a sí mismo.</p><Boton tono="principal" onClick={() => setAbierta('nuevo')}><UserPlus aria-hidden />Dar acceso</Boton></div>
       <Datos de={usuarios}>{(lista) => (
         <div className="tabla-marco"><table className="tabla tabla-apilada">
           <thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Acceso</th><th><span className="oculto">Cambiar</span></th></tr></thead>

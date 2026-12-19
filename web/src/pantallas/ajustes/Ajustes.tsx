@@ -10,17 +10,17 @@ import { Politica } from './Politica.tsx';
 import { Precios } from './Precios.tsx';
 
 const SECCIONES: { ruta: string; nombre: string; accion?: Accion; Pantalla: ComponentType }[] = [
-  { ruta: 'precios', nombre: 'Precios', Pantalla: Precios },
-  { ruta: 'politica', nombre: 'Política de compra', Pantalla: Politica },
+  { ruta: 'precios', nombre: 'Precios', accion: 'ver.compras', Pantalla: Precios },
+  { ruta: 'politica', nombre: 'Política de compra', accion: 'ver.compras', Pantalla: Politica },
   { ruta: 'equipo', nombre: 'Equipo', accion: 'ajustes.usuarios', Pantalla: Equipo },
-  { ruta: 'historial', nombre: 'Historial', Pantalla: Historial },
+  { ruta: 'historial', nombre: 'Historial', accion: 'ver.historial', Pantalla: Historial },
   { ruta: 'clave', nombre: 'Mi contraseña', Pantalla: Clave },
 ];
 
 export default function Ajustes() {
-  const { seccion = 'precios' } = useParams();
   const { permite } = useActual();
   const visibles = SECCIONES.filter((s) => !s.accion || permite(s.accion));
+  const { seccion = visibles[0]!.ruta } = useParams();
   const actual = visibles.find((s) => s.ruta === seccion);
   useTitulo(actual?.nombre ?? 'Ajustes');
   return (

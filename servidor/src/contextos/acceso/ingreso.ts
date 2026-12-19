@@ -5,7 +5,8 @@ import type { ResultadoAcceso, SesionActual } from '@tendal/nucleo';
 import { hoy, type Base } from '../../plataforma/base.ts';
 import type { Configuracion } from '../../plataforma/configuracion.ts';
 import type { Cofre } from '../../plataforma/factor.ts';
-import { ErrorHttp, exigirSesion, FRENO, validar } from '../../plataforma/http.ts';
+import { freno } from '../../plataforma/freno.ts';
+import { ErrorHttp, exigirSesion, validar } from '../../plataforma/http.ts';
 import { abrirSesion, buscarSesion, cerrarSesion, claveCorrecta, DURACION_SESION_MS, procedencia, type Sesion } from '../../plataforma/sesion.ts';
 import {
   anotarAcceso, correo, crearOrganizacion, devolverTurno, entradaLograda, exigirClaveFuerte, gastarCodigo, INTENTOS, Organizacion, PAUSA_MINUTOS, tomarTurno,
@@ -32,7 +33,7 @@ export function rutasIngreso(app: FastifyInstance, base: Base, config: Configura
 
   app.get('/api/estado', { config: publica }, async () => ({ registroAbierto: config.REGISTRO_ABIERTO }));
 
-  app.post('/api/entrar', { config: { ...publica, ...FRENO } }, async (peticion, respuesta) => {
+  app.post('/api/entrar', { config: { ...publica, ...freno('adivinable') } }, async (peticion, respuesta) => {
     const d = validar(Entrada, peticion.body);
     const de = procedencia(peticion);
     const [u] = await base<Cuenta[]>`
@@ -59,7 +60,7 @@ export function rutasIngreso(app: FastifyInstance, base: Base, config: Configura
     return responder(respuesta, await abrirSesion(base, u.id, de));
   });
 
-  app.post('/api/entrar/codigo', { config: { acceso: 'CUALQUIERA', ...FRENO } }, async (peticion, respuesta) => {
+  app.post('/api/entrar/codigo', { config: { acceso: 'CUALQUIERA', ...freno('adivinable') } }, async (peticion, respuesta) => {
     const sesion = await exigirSesion(base, peticion);
     const { codigo } = validar(Codigo, peticion.body);
     if (sesion.paso !== 'CODIGO') throw new ErrorHttp(409, 'SIN_CODIGO_PENDIENTE', 'Esta sesión no espera un código.');
@@ -77,7 +78,7 @@ export function rutasIngreso(app: FastifyInstance, base: Base, config: Configura
     return responder(respuesta, await abrirSesion(base, cuenta.id, de, 'VERIFICADO'));
   });
 
-  app.post('/api/organizaciones', { config: { ...publica, ...FRENO } }, async (peticion, respuesta) => {
+  app.post('/api/organizaciones', { config: { ...publica, ...freno('adivinable') } }, async (peticion, respuesta) => {
     if (!config.REGISTRO_ABIERTO) throw new ErrorHttp(403, 'REGISTRO_CERRADO', 'Esta instalación no admite organizaciones nuevas.');
     const d = validar(Organizacion, peticion.body);
     exigirClaveFuerte(d.clave, d, 'clave');

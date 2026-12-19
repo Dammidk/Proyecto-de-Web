@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import cookie from '@fastify/cookie';
 import helmet from '@fastify/helmet';
-import limite from '@fastify/rate-limit';
 import estaticos from '@fastify/static';
 import fastify from 'fastify';
 import { rutasAcceso } from './contextos/acceso/rutas.ts';
@@ -16,6 +15,7 @@ import { rutasPublicas } from './contextos/publico/rutas.ts';
 import { rutasRastro } from './contextos/rastro/rutas.ts';
 import type { Base } from './plataforma/base.ts';
 import type { Configuracion } from './plataforma/configuracion.ts';
+import { instalarFrenos } from './plataforma/freno.ts';
 import { ErrorHttp, exigirAccesoDeclarado, instalarErrores } from './plataforma/http.ts';
 import { nombreDeCookie } from './plataforma/sesion.ts';
 
@@ -47,7 +47,7 @@ export async function crearAplicacion(base: Base, config: Configuracion) {
     strictTransportSecurity: config.COOKIE_SEGURA,
   });
   await app.register(cookie);
-  await app.register(limite, { global: true, max: 600, timeWindow: '1 minute' });
+  await instalarFrenos(app);
 
   // La cookie ya es SameSite=Strict; además se rechaza toda escritura que venga de otro sitio.
   app.addHook('onRequest', async (peticion) => {

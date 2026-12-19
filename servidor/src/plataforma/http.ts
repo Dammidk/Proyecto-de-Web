@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { puede, ReglaIncumplida, type Accion, type PasoPendiente } from '@tendal/nucleo';
 import type { Base, Contexto } from './base.ts';
+import { freno } from './freno.ts';
 import { buscarSesion, type Sesion } from './sesion.ts';
 
 export class ErrorHttp extends Error {
@@ -32,8 +33,6 @@ declare module 'fastify' {
   interface FastifyContextConfig { acceso?: Acceso }
   interface FastifyInstance { accesos: RutaConAcceso[]; cookieDeSesion: string }
 }
-/** Para lo que se puede adivinar probando: contraseñas y códigos. */
-export const FRENO = { rateLimit: { max: 10, timeWindow: '1 minute' } };
 type Opciones<C extends z.ZodType, Q extends z.ZodType> = {
   accion: Accion | 'CUALQUIERA'; cuerpo?: C; consulta?: Q; estado?: number; freno?: boolean;
   /** Pasos pendientes con los que la ruta también funciona. Las demás esperan a que no falte nada. */
@@ -64,7 +63,7 @@ export function enrutador(app: FastifyInstance, base: Base) {
     app.route({
       method: metodo,
       url,
-      config: { acceso: opciones.accion, ...(opciones.freno ? FRENO : {}) },
+      config: { acceso: opciones.accion, ...(opciones.freno ? freno('adivinable') : {}) },
       handler: async (peticion, respuesta) => {
         const sesion = await exigirSesion(base, peticion);
         if (sesion.paso && !opciones.durante?.includes(sesion.paso)) {

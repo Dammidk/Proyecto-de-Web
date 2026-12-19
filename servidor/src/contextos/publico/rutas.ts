@@ -4,7 +4,8 @@ import {
   type EstadoEmbarque, type Geometria, type GuiaEncontrada, type OrigenPublico, type ParteDelViaje, type PoliticaCompra, type ReciboPublico, type Variedad, type Viaje,
 } from '@tendal/nucleo';
 import type { Base, Transaccion } from '../../plataforma/base.ts';
-import { ErrorHttp, FRENO, noExiste, validar } from '../../plataforma/http.ts';
+import { freno } from '../../plataforma/freno.ts';
+import { ErrorHttp, noExiste, validar } from '../../plataforma/http.ts';
 import { detalleRecepcion } from '../acopio/consultas.ts';
 import { cargarHitos, confirmarEntrega, DatosConfirmacion, devolverIntentoDeEntrega, gastarIntentoDeEntrega } from '../embarques/viaje.ts';
 
@@ -55,7 +56,7 @@ async function partesDe(sql: Transaccion, recepcionId: string): Promise<ParteDel
 
 /** Páginas que se abren con una guía o un QR, sin cuenta. Nunca incluyen nombres, cédulas ni ubicaciones exactas de terceros. */
 export function rutasPublicas(app: FastifyInstance, base: Base) {
-  const config = { acceso: 'PUBLICA' as const, rateLimit: { max: 60, timeWindow: '1 minute' } };
+  const config = { acceso: 'PUBLICA' as const, ...freno('publica') };
 
   /** Una sola caja para rastrear: la guía puede ser de un embarque o del recibo de un productor. */
   app.get<{ Params: { codigo: string } }>('/api/publico/guia/:codigo', { config }, async (peticion): Promise<GuiaEncontrada> => {
@@ -94,7 +95,7 @@ export function rutasPublicas(app: FastifyInstance, base: Base) {
   });
 
   /** El comprador confirma que recibió con el código que le entregó la organización. */
-  app.post<{ Params: { codigo: string } }>('/api/publico/origen/:codigo/entrega', { config: { ...config, ...FRENO } }, async (peticion) => {
+  app.post<{ Params: { codigo: string } }>('/api/publico/origen/:codigo/entrega', { config: { ...config, ...freno('adivinable') } }, async (peticion) => {
     const d = validar(DatosConfirmacion, peticion.body);
     const e = await buscarEmbarque(base, peticion.params.codigo);
     if (e.estado !== 'DESPACHADO') throw new ErrorHttp(409, 'SIN_VIAJE', e.estado === 'ENTREGADO' ? 'Esta entrega ya está confirmada.' : 'Este embarque todavía no ha salido.');

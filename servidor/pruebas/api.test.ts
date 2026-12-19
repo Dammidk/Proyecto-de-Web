@@ -1,155 +1,8 @@
-/** Pruebas de extremo a extremo de la API contra un PostgreSQL real. */
+/** El recorrido del cacao de extremo a extremo, por la API. */
 import { createHash, randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { completarCedula, type EmbarqueDetalle, type FincaDetalle, type LoteDetalle, type LoteResumen, type OrigenPublico, type Rastro, type RecepcionDetalle } from '@tendal/nucleo';
-import { crearAplicacion } from '../src/aplicacion.ts';
-import { rescatar } from '../src/contextos/acceso/rescatar.ts';
-import { crearOrganizacion } from '../src/contextos/acceso/rutas.ts';
-import { conectar } from '../src/plataforma/base.ts';
-import { leerConfiguracion } from '../src/plataforma/configuracion.ts';
-import { migrar } from '../src/plataforma/migrar.ts';
-
-const base = conectar(process.env.BASE_DE_PRUEBAS ?? 'postgres://tendal:tendal@127.0.0.1:5544/tendal_pruebas', 12);
-let app: Awaited<ReturnType<typeof crearAplicacion>>;
-
-type Respuesta<T = any> = { estado: number; cuerpo: T; cabeceras: Record<string, unknown>; texto: string };
-type Cliente = <T = any>(metodo: string, url: string, cuerpo?: unknown, cabeceras?: Record<string, string>) => Promise<Respuesta<T>>;
-
-async function pedir(cookie: string, metodo: string, url: string, cuerpo?: unknown, cabeceras: Record<string, string> = {}): Promise<Respuesta> {
-  const r = await app.inject({ method: metodo as 'GET', url, ...(cuerpo !== undefined ? { payload: cuerpo as object } : {}), headers: { cookie, ...cabeceras } });
-  let datos: unknown = null;
-  try { datos = r.json(); } catch { /* respuesta sin JSON */ }
-  return { estado: r.statusCode, cuerpo: datos, cabeceras: r.headers, texto: r.body };
-}
-async function entrar(correo: string, clave: string): Promise<Cliente> {
-  const r = await app.inject({ method: 'POST', url: '/api/entrar', payload: { correo, clave }, remoteAddress: `10.0.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` });
-  if (r.statusCode !== 200) throw new Error(r.body);
-  const cookie = String(r.headers['set-cookie']).split(';')[0]!;
-  return (m, u, c, h) => pedir(cookie, m, u, c, h);
-}
-
-const CLAVE = 'una-clave-larga';
-let gerencia: Cliente, acopio: Cliente, campo: Cliente, bodega: Cliente, consulta: Cliente, ajena: Cliente;
-let serie = 100;
-
-/** Cuadrado de lado aproximado en metros. Cada finca se separa de las demás para no solaparse. */
-function cuadrado(lon: number, lat: number, metros: number) {
-  const d = metros / 111_000;
-  return { type: 'Polygon', coordinates: [[[lon, lat], [lon + d, lat], [lon + d, lat + d], [lon, lat + d], [lon, lat]]] };
-}
-async function nuevaFinca({ habilitada = true, hectareas = 5, variedad = 'NACIONAL' } = {}): Promise<{ id: string; codigo: string }> {
-  serie += 1;
-  const p = await campo('POST', '/api/productores', { identificacion: completarCedula(`0801${String(serie).padStart(5, '0')}`), nombre: `Productora ${serie}`, canton: 'Quinindé', sector: 'La Unión' });
-  const f = await campo('POST', '/api/fincas', { productorId: p.cuerpo.id, nombre: `Finca ${serie}`, canton: 'Quinindé', sector: 'La Unión', variedad, hectareas, tenencia: 'ESCRITURA', referenciaTenencia: 'Notaría 1' });
-  expect(f.estado).toBe(201);
-  const lado = Math.sqrt(hectareas * 10_000);
-  expect((await campo('PUT', `/api/fincas/${f.cuerpo.id}/trazado`, { geometria: cuadrado(-79.9 + (serie % 100) * 0.005, 0.1 + Math.floor(serie / 100) * 0.005, lado) })).estado).toBe(200);
-  if (habilitada) expect((await campo('POST', `/api/fincas/${f.cuerpo.id}/revisiones`, { resultado: 'SIN_DEFORESTACION', fuente: 'SATELITE', detalle: 'Cobertura estable desde 2018' })).estado).toBe(201);
-  return f.cuerpo;
-}
-const analisis = { humedad: 7, fermentados: 80, violetas: 13, pizarrosos: 6, mohosos: 1, defectuosos: 0.5, materialExtrano: 0.5, infestado: false };
-const compra = (fincaId: string, brutoKg: number, extra: object = {}) => ({ id: randomUUID(), fincaId, estadoGrano: 'SECO', sacos: 2, brutoKg, taraKg: 0, analisis, ...extra });
-async function recibir(fincaId: string, kilos: number, extra: object = {}): Promise<RecepcionDetalle> {
-  const r = await acopio('POST', '/api/recepciones', compra(fincaId, kilos, extra));
-  expect(r.estado, r.texto).toBe(201);
-  return (await acopio<RecepcionDetalle>('GET', `/api/recepciones/${r.cuerpo.id}`)).cuerpo;
-}
-const lote = async (id: string) => (await bodega<LoteDetalle>('GET', `/api/lotes/${id}`)).cuerpo;
-async function nuevoEmbarque(destino = 'UE', datos: object = { comprador: 'Chocolaterie Dumont', paisDestino: 'Bélgica' }): Promise<string> {
-  return (await bodega('POST', '/api/embarques', { destino, ...datos })).cuerpo.id;
-}
-const embarque = async (id: string) => (await gerencia<EmbarqueDetalle>('GET', `/api/embarques/${id}`)).cuerpo;
-
-beforeAll(async () => {
-  await base.unsafe('drop schema public cascade; create schema public');
-  await migrar(base);
-  app = await crearAplicacion(base, { ...leerConfiguracion({}), COOKIE_SEGURA: false, NIVEL_DE_LOG: 'silent' });
-  await crearOrganizacion(base, { organizacion: 'Asociación de prueba', canton: 'Quinindé', nombre: 'Gerente Uno', correo: 'gerencia@prueba.ec', clave: CLAVE });
-  await crearOrganizacion(base, { organizacion: 'Otra asociación', canton: 'Muisne', nombre: 'Gerente Dos', correo: 'ajena@prueba.ec', clave: CLAVE });
-  gerencia = await entrar('gerencia@prueba.ec', CLAVE);
-  ajena = await entrar('ajena@prueba.ec', CLAVE);
-  const conRol = async (rol: string) => {
-    const correo = `${rol.toLowerCase()}@prueba.ec`;
-    const r = await gerencia('POST', '/api/usuarios', { nombre: `Persona ${rol}`, correo, rol });
-    return entrar(correo, r.cuerpo.claveTemporal);
-  };
-  [acopio, campo, bodega, consulta] = [await conRol('ACOPIO'), await conRol('CAMPO'), await conRol('BODEGA'), await conRol('CONSULTA')];
-  for (const [variedad, estado, centavosQuintal] of [['NACIONAL', 'SECO', 20000], ['NACIONAL', 'BABA', 7000], ['CCN51', 'SECO', 18000]]) {
-    expect((await gerencia('POST', '/api/precios', { variedad, estado, centavosQuintal, desde: '2026-01-01' })).estado).toBe(201);
-  }
-});
-afterAll(async () => { await app?.close(); await base.end(); });
-
-describe('acceso', () => {
-  it('rechaza sin sesión, con clave errada y desde otro sitio', async () => {
-    expect((await pedir('', 'GET', '/api/fincas')).estado).toBe(401);
-    expect((await pedir('tendal_sesion=inventada', 'GET', '/api/fincas')).estado).toBe(401);
-    expect((await pedir('', 'POST', '/api/entrar', { correo: 'gerencia@prueba.ec', clave: 'otra' })).cuerpo.mensaje)
-      .toBe((await pedir('', 'POST', '/api/entrar', { correo: 'nadie@prueba.ec', clave: 'otra' })).cuerpo.mensaje);
-    expect((await gerencia('POST', '/api/salir', undefined, { origin: 'https://otro.sitio' })).estado).toBe(403);
-  });
-  it('entrega una cookie que el navegador no expone y no guarda la sesión en claro', async () => {
-    const r = await app.inject({ method: 'POST', url: '/api/entrar', payload: { correo: 'GERENCIA@prueba.ec', clave: CLAVE } });
-    const cookie = String(r.headers['set-cookie']);
-    expect(cookie).toMatch(/HttpOnly/);
-    expect(cookie).toMatch(/SameSite=Strict/);
-    const valor = cookie.split(';')[0]!.split('=')[1]!;
-    expect((await base`select 1 from sesiones where huella = ${valor}`).length).toBe(0);
-  });
-  it('respeta la separación de funciones', async () => {
-    const f = await nuevaFinca();
-    expect((await acopio('POST', `/api/fincas/${f.id}/revisiones`, { resultado: 'SIN_DEFORESTACION', fuente: 'VISITA', detalle: 'Todo en orden aquí' })).estado).toBe(403);
-    expect((await campo('POST', '/api/recepciones', compra(f.id, 10))).estado).toBe(403);
-    expect((await consulta('POST', '/api/embarques', { destino: 'UE' })).estado).toBe(403);
-    expect((await consulta('GET', '/api/lotes')).estado).toBe(200);
-    expect((await acopio('GET', '/api/usuarios')).estado).toBe(403);
-  });
-  it('el registro de organizaciones está cerrado por defecto', async () => {
-    expect((await pedir('', 'POST', '/api/organizaciones', { organizacion: 'Nueva', canton: 'Muisne', nombre: 'Alguien', correo: 'a@b.ec', clave: CLAVE })).estado).toBe(403);
-  });
-  it('nadie se quita su propio acceso, y desactivar cierra la sesión', async () => {
-    const usuarios = (await gerencia('GET', '/api/usuarios')).cuerpo as { id: string; correo: string; nombre: string }[];
-    const yo = usuarios.find((u) => u.correo === 'gerencia@prueba.ec')!;
-    expect((await gerencia('PUT', `/api/usuarios/${yo.id}`, { nombre: yo.nombre, rol: 'CONSULTA', activo: true })).estado).toBe(422);
-    const nuevo = await gerencia('POST', '/api/usuarios', { nombre: 'Temporal', correo: 'temporal@prueba.ec', rol: 'CONSULTA' });
-    let temporal = await entrar('temporal@prueba.ec', nuevo.cuerpo.claveTemporal);
-    expect((await temporal('GET', '/api/lotes')).estado).toBe(200);
-    const repuesta = await gerencia('POST', `/api/usuarios/${nuevo.cuerpo.id}/clave`);
-    expect((await temporal('GET', '/api/lotes')).estado).toBe(401);
-    expect((await ajena('POST', `/api/usuarios/${nuevo.cuerpo.id}/clave`)).estado).toBe(404);
-    temporal = await entrar('temporal@prueba.ec', repuesta.cuerpo.claveTemporal);
-    expect((await temporal('GET', '/api/lotes')).estado).toBe(200);
-    await gerencia('PUT', `/api/usuarios/${nuevo.cuerpo.id}`, { nombre: 'Temporal', rol: 'CONSULTA', activo: false });
-    expect((await temporal('GET', '/api/lotes')).estado).toBe(401);
-  });
-  it('desde el servidor se puede rescatar a quien perdió su contraseña, y queda registrado', async () => {
-    const correo = 'segunda@prueba.ec';
-    const alta = await gerencia('POST', '/api/usuarios', { nombre: 'Segunda Gerencia', correo, rol: 'GERENCIA' });
-    const antes = await entrar(correo, alta.cuerpo.claveTemporal);
-    expect(await rescatar(base, 'nadie@prueba.ec')).toBeNull();
-    const r = await rescatar(base, ' Segunda@Prueba.ec ');
-    expect((await antes('GET', '/api/lotes')).estado).toBe(401);
-    const despues = await entrar(correo, r!.claveTemporal);
-    const [ultimo] = (await despues('GET', '/api/registro')).cuerpo;
-    expect(ultimo).toMatchObject({ usuario: 'Administración del servidor', resumen: 'Dio una contraseña nueva a Segunda Gerencia desde el servidor' });
-    expect((await despues('GET', '/api/registro/verificacion')).cuerpo.integro).toBe(true);
-  });
-});
-
-describe('aislamiento entre organizaciones', () => {
-  it('ninguna organización ve ni usa datos de otra', async () => {
-    const f = await nuevaFinca();
-    const r = await recibir(f.id, 50);
-    const e = await nuevoEmbarque();
-    for (const url of [`/api/fincas/${f.id}`, `/api/recepciones/${r.id}`, `/api/lotes/${r.lote.id}`, `/api/embarques/${e}`, `/api/rastro?codigo=${r.lote.codigo}`]) {
-      expect((await ajena('GET', url)).estado, url).toBe(404);
-    }
-    expect((await ajena('GET', '/api/fincas')).cuerpo).toEqual([]);
-    expect((await ajena('POST', '/api/recepciones', compra(f.id, 10))).estado).toBe(404);
-    expect((await ajena('POST', `/api/lotes/${r.lote.id}/merma`, { kilos: 1, motivo: 'prueba ajena' })).estado).toBe(404);
-    expect((await ajena('POST', `/api/embarques/${e}/anulacion`, { motivo: 'prueba ajena larga' })).estado).toBe(404);
-  });
-});
+import { describe, expect, it } from 'vitest';
+import type { FincaDetalle, LoteResumen, OrigenPublico, Rastro, RecepcionDetalle } from '@tendal/nucleo';
+import { acopio, ajena, analisis, base, bodega, caja, campo, compra, consulta, cuadrado, embarque, gerencia, lote, nuevaFinca, nuevoEmbarque, pedir, recibir, type Respuesta } from './entorno.ts';
 
 describe('origen', () => {
   it('mide la finca, la habilita y vuelve a pedir revisión si cambia el lindero', async () => {
@@ -231,7 +84,7 @@ describe('acopio', () => {
   it('no paga dos veces ni anula lo pagado o lo ya movido', async () => {
     const f = await nuevaFinca();
     const r = await recibir(f.id, 40);
-    const pagos = await Promise.all([1, 2].map(() => acopio('POST', `/api/recepciones/${r.id}/pago`, { metodo: 'TRANSFERENCIA', referencia: '00123' })));
+    const pagos = await Promise.all([1, 2].map(() => caja('POST', `/api/recepciones/${r.id}/pago`, { metodo: 'TRANSFERENCIA', referencia: '00123' })));
     expect(pagos.map((p) => p.estado).sort()).toEqual([200, 422]);
     expect((await gerencia('POST', `/api/recepciones/${r.id}/anulacion`, { motivo: 'Se registró por error' })).cuerpo.codigo).toBe('COMPRA_PAGADA');
     const movida = await recibir(f.id, 40);

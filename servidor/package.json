@@ -10,7 +10,7 @@
     "rescatar": "node --env-file-if-exists=../.env src/contextos/acceso/rescatar.ts",
     "demo": "node --env-file-if-exists=../.env src/demo/cargar.ts",
     "tipos": "tsc -p tsconfig.json",
-    "pruebas": "vitest run"
+    "pruebas": "vitest run --no-file-parallelism"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.6",

@@ -46,6 +46,7 @@ const rutas = createBrowserRouter([
         ],
       },
       { path: 'entrar', lazy: perezosa(() => import('./pantallas/Entrar.tsx')) },
+      { path: 'rastrear', lazy: perezosa(() => import('./pantallas/publico/Rastrear.tsx')) },
       { path: 'o/:codigo', lazy: perezosa(() => import('./pantallas/publico/Origen.tsx')) },
       { path: 'r/:recibo', lazy: perezosa(() => import('./pantallas/publico/Recibo.tsx')) },
       { path: '*', element: <NoEncontrada /> },

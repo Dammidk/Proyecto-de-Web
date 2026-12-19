@@ -4,11 +4,12 @@
  * masa, cupos, precios e historial. Personas, fincas y precios son inventados.
  */
 import { randomBytes, randomUUID } from 'node:crypto';
-import { areaHectareas, completarCedula, POLITICA_INICIAL, type AnalisisCalidad, type GeometriaPoligono, type Rol, type Variedad } from '@tendal/nucleo';
+import { areaHectareas, completarCedula, POLITICA_INICIAL, type AnalisisCalidad, type GeometriaPoligono, type PuertoDeDestino, type PuertoDeSalida, type Rol, type Variedad } from '@tendal/nucleo';
 import { crearOrganizacion } from '../contextos/acceso/casos.ts';
 import { pagar, recibir } from '../contextos/acopio/casos.ts';
 import { mezclarLotes, registrarMerma, secarLote } from '../contextos/bodega/casos.ts';
-import { cargarLote, cerrarEmbarque, crearEmbarque, despacharEmbarque } from '../contextos/embarques/casos.ts';
+import { cargarLote, cerrarEmbarque, crearEmbarque } from '../contextos/embarques/casos.ts';
+import { confirmarEntrega, despacharEmbarque, reportarHito } from '../contextos/embarques/viaje.ts';
 import { crearFinca, crearProductor, revisarBosque, trazarFinca } from '../contextos/origen/casos.ts';
 import { conectar, hoy, type Contexto } from '../plataforma/base.ts';
 import { leerConfiguracion } from '../plataforma/configuracion.ts';
@@ -52,7 +53,9 @@ const { organizacionId: org, usuarioId } = await crearOrganizacion(base, {
 const equipo: Record<Rol, { id: string; nombre: string; rol: Rol }> = { GERENCIA: { id: usuarioId, nombre: 'Marlene Cedeño', rol: 'GERENCIA' } } as never;
 const claveHash = await cifrarClave(clave);
 for (const [rol, nombre] of [['CAMPO', 'Wilson Angulo'], ['ACOPIO', 'Yadira Mina'], ['CAJA', 'Lorena Perea'], ['BODEGA', 'Segundo Quiñónez'], ['CONSULTA', 'Paola Intriago']] as const) {
-  const [u] = await base<{ id: string }[]>`insert into usuarios ${base({ organizacionId: org, nombre, correo: `${rol.toLowerCase()}@demo.tendal.ec`, claveHash, rol })} returning id`;
+  // Consulta es una certificadora de visita: su acceso termina solo.
+  const accesoHasta = rol === 'CONSULTA' ? hoy(new Date(fin.getTime() + 45 * DIA)) : null;
+  const [u] = await base<{ id: string }[]>`insert into usuarios ${base({ organizacionId: org, nombre, correo: `${rol.toLowerCase()}@demo.tendal.ec`, claveHash, rol, accesoHasta, creadoEn: momento(0, 8) })} returning id`;
   equipo[rol] = { id: u!.id, nombre, rol };
 }
 const politica = POLITICA_INICIAL;
@@ -191,7 +194,13 @@ async function comprar(f: Finca, dia: number, hora: number, kilosFijos?: number,
 const humedadDe = async (id: string) => (await base<{ humedad: number | null; saldoG: number }[]>`select humedad, saldo_g from lotes where id = ${id}`)[0]!;
 
 /** Seca lo que haga falta, junta lotes europeos de la misma variedad y arma un embarque. */
-async function embarcar(dia: number, variedad: Variedad, datos: { comprador: string; paisDestino: string; contrato: string }, despacho?: string) {
+/** Días después del despacho en que pasa cada cosa. Lo que cae más allá de hoy todavía no ocurre. */
+type Salida = {
+  contenedor: string; puertoSalida: PuertoDeSalida; puertoDestino: PuertoDeDestino; buque: string;
+  hitos: [dias: number, hora: number, etapa: 'PUERTO' | 'ZARPE' | 'ARRIBO' | 'NOVEDAD', nota?: string][];
+  entrega?: { dias: number; nombre: string; merma: number };
+};
+async function embarcar(dia: number, variedad: Variedad, datos: { comprador: string; paisDestino: string; contrato: string }, salida?: Salida) {
   const listos = secos.filter((l) => l.variedad === variedad && l.buena);
   secos = secos.filter((l) => !listos.includes(l));
   const mezcla = await como('BODEGA', momento(dia, 17.2), (c) => mezclarLotes(c, { lotes: listos.map((l) => l.id), ubicacion: 'Bodega 1' }));
@@ -208,7 +217,14 @@ async function embarcar(dia: number, variedad: Variedad, datos: { comprador: str
     const e = await como('BODEGA', momento(d, 17.2), (c) => crearEmbarque(c, { destino: 'UE', ...datos }));
     await como('BODEGA', momento(d, 17.4), (c) => cargarLote(c, e.id, { loteId: id, kilos: carga }));
     await como('GERENCIA', momento(d, 17.8), (c) => cerrarEmbarque(c, e.id));
-    if (despacho) agenda.push({ dia: d + 1, hacer: (x) => como('BODEGA', momento(x, 17.5), (c) => despacharEmbarque(c, e.id, { contenedor: despacho, referenciaDds: null })) });
+    if (salida) agenda.push({ dia: d + 1, hacer: async (x) => {
+      const { contenedor, puertoSalida, puertoDestino, buque, hitos, entrega } = salida;
+      const { codigoEntrega } = await como('BODEGA', momento(x, 17.5), (c) => despacharEmbarque(c, e.id, { contenedor, referenciaDds: null, puertoSalida, puertoDestino }));
+      for (const [dias, hora, etapa, nota] of hitos) {
+        agenda.push({ dia: x + dias, hacer: (y) => como('BODEGA', momento(y, hora), (c) => reportarHito(c, e.id, { etapa, ocurridoEn: c.ahora, lugar: null, nota: nota ?? null, buque: etapa === 'ZARPE' ? buque : null })) });
+      }
+      if (entrega) agenda.push({ dia: x + entrega.dias, hacer: (y) => como('CONSULTA', momento(y, 9), (c) => confirmarEntrega(c, e.id, { codigo: codigoEntrega, nombre: entrega.nombre, kilos: Number((carga * (1 - entrega.merma)).toFixed(1)), observacion: null })) });
+    } });
   } });
 }
 
@@ -244,9 +260,15 @@ for (let dia = 8; dia <= ultimoDia; dia++) {
     await como('CAJA', momento(dia, 16 + i * 0.08), (c) => pagar(c, p.id, azar() < 0.4 ? { metodo: 'TRANSFERENCIA', referencia: String(entero(1_000_000, 9_999_999)) } : { metodo: 'EFECTIVO', referencia: null }));
     porPagar.splice(porPagar.indexOf(p), 1);
   }
-  if (dia === 36) await embarcar(dia, 'NACIONAL', { comprador: 'Chocolaterie Val-Dumont', paisDestino: 'Bélgica', contrato: 'CD-2026-041' }, 'MSKU 704218-3');
+  if (dia === 36) await embarcar(dia, 'NACIONAL', { comprador: 'Chocolaterie Val-Dumont', paisDestino: 'Bélgica', contrato: 'CD-2026-041' }, {
+    contenedor: 'MSKU 704218-3', puertoSalida: 'GUAYAQUIL', puertoDestino: 'AMBERES', buque: 'Andes Horizon',
+    hitos: [[1, 18, 'PUERTO'], [3, 18.2, 'ZARPE'], [24, 18.1, 'ARRIBO'], [25, 18.3, 'NOVEDAD', 'La aduana revisó los documentos y liberó la carga el mismo día.']], entrega: { dias: 27, nombre: 'Elise Dumont', merma: 0.0024 },
+  });
   if (dia === 45 && secos[0]) await como('BODEGA', momento(dia, 17), (c) => registrarMerma(c, secos[0]!.id, { kilos: 3.4, motivo: 'Limpieza de granza y polvo' }));
-  if (dia === 57) await embarcar(dia, 'NACIONAL', { comprador: 'Grachtkade Cacao', paisDestino: 'Países Bajos', contrato: 'GC-1188' }, 'TCLU 381940-6');
+  if (dia === 57) await embarcar(dia, 'NACIONAL', { comprador: 'Grachtkade Cacao', paisDestino: 'Países Bajos', contrato: 'GC-1188' }, {
+    contenedor: 'TCLU 381940-6', puertoSalida: 'POSORJA', puertoDestino: 'ROTERDAM', buque: 'Pacific Ceibo',
+    hitos: [[1, 18, 'PUERTO'], [5, 18.2, 'ZARPE'], [12, 18.1, 'NOVEDAD', 'El buque esperó dos días su turno en el canal de Panamá. Se calcula la misma fecha de llegada.']],
+  });
   if (dia === 71) await embarcar(dia, 'CCN51', { comprador: 'Elbtal Kakaokontor', paisDestino: 'Alemania', contrato: 'EK-26-307' });
 
   const tareas = agenda.filter((x) => x.dia <= dia);

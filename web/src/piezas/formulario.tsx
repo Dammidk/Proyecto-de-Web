@@ -12,6 +12,7 @@ export function useFormulario<V extends object>(inicial: V) {
   const [valores, setValores] = useState(inicial);
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [problema, setProblema] = useState<string | null>(null);
+  const [fallos, setFallos] = useState(0);
   const formulario = useRef<HTMLFormElement>(null);
   const poner = (cambios: Partial<V>) => {
     setValores((v) => ({ ...v, ...cambios }));
@@ -23,8 +24,10 @@ export function useFormulario<V extends object>(inicial: V) {
     setErrores(campos);
     const visibles = Object.keys(campos).filter((c) => formulario.current?.elements.namedItem(c));
     setProblema(visibles.length > 0 ? null : error instanceof Error ? error.message : 'No se pudo guardar.');
-    setTimeout(() => formulario.current?.querySelector<HTMLElement>('[aria-invalid="true"], [role="alert"]')?.focus());
+    setFallos((n) => n + 1);
   };
+  // Después de pintar los errores, el foco va al primero.
+  useEffect(() => { if (fallos > 0) formulario.current?.querySelector<HTMLElement>('[aria-invalid="true"], [role="alert"]')?.focus(); }, [fallos]);
   /** `ruta` es el nombre del dato en la API cuando va anidado, por ejemplo `analisis.humedad`. */
   const campo = (nombre: keyof V & string, ruta: string = nombre): Enlazado => ({
     nombre: ruta, valor: String(valores[nombre] ?? ''), alCambiar: (v) => poner({ [nombre]: v } as unknown as Partial<V>), error: errores[ruta],

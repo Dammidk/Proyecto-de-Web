@@ -37,7 +37,7 @@ export const NOMBRE_DESTINO = { UE: 'Unión Europea', NACIONAL: 'Mercado naciona
 
 export function Nota({ tono, titulo, children }: { tono?: 'ambar' | 'rojo' | 'verde'; titulo?: string; children?: ReactNode }) {
   const Icono = tono === 'verde' ? Check : tono ? AlertTriangle : Info;
-  return <div className={`nota${tono ? ` nota-${tono}` : ''}`} role={tono === 'rojo' ? 'alert' : undefined}><Icono aria-hidden /><div>{titulo && <strong>{titulo}</strong>}{children}</div></div>;
+  return <div className={`nota${tono ? ` nota-${tono}` : ''}`} {...(tono === 'rojo' ? { role: 'alert', tabIndex: -1 } : {})}><Icono aria-hidden /><div>{titulo && <strong>{titulo}</strong>}{children}</div></div>;
 }
 
 export function Medidor({ uso, previo, nivel = 'HOLGADO', rotulo }: { uso: number; previo?: number; nivel?: NivelCupo; rotulo: string }) {

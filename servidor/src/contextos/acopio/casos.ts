@@ -1,7 +1,7 @@
-import { randomBytes } from 'node:crypto';
+import { randomInt } from 'node:crypto';
 import { z } from 'zod';
 import {
-  dinero, kg, aGramos, clasificar, equivalenteSeco, estaRetenido, evaluarCupo, humedadConjunta, liquidar, METODOS_PAGO, puede, ReglaIncumplida, revisarConteo, ROLES,
+  dinero, kg, aGramos, clasificar, equivalenteSeco, estaRetenido, evaluarCupo, humedadConjunta, liquidar, METODOS_PAGO, nuevaGuia, puede, ReglaIncumplida, revisarConteo, ROLES,
   type MetodoPago, type Rol,
 } from '@tendal/nucleo';
 import { hoy, siguienteCodigo, type Contexto } from '../../plataforma/base.ts';
@@ -112,7 +112,7 @@ export async function recibir(c: Contexto, d: z.output<typeof DatosRecepcion>): 
     precioFinalCentavos: l.precioFinalCentavos, descuentoHumedadG: l.descuentoHumedadGramos, descuentoMaterialG: l.descuentoMaterialGramos,
     pagadoG: l.pagadoGramos, totalCentavos: l.totalCentavos,
     motivoExcesoCupo: cupo.nivel === 'EXCEDIDO' ? d.motivoExcesoCupo : null,
-    recibo: randomBytes(12).toString('base64url'), usuarioId: c.usuario.id, creadaEn: c.ahora,
+    recibo: nuevaGuia(randomInt), usuarioId: c.usuario.id, creadaEn: c.ahora,
   })}`;
   await mover(c, { tipo: 'RECEPCION', destino: lote!.id, origenes: new Map([[d.id, netoGramos]]) });
   if (d.loteId) {

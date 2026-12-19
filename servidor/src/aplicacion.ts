@@ -17,11 +17,13 @@ import { rutasRastro } from './contextos/rastro/rutas.ts';
 import type { Base } from './plataforma/base.ts';
 import type { Configuracion } from './plataforma/configuracion.ts';
 import { ErrorHttp, exigirAccesoDeclarado, instalarErrores } from './plataforma/http.ts';
+import { nombreDeCookie } from './plataforma/sesion.ts';
 
 const MAPAS = ['https://server.arcgisonline.com', 'https://tile.openstreetmap.org'];
 const CINCO_MB = 5 * 1024 * 1024;
 
 export async function crearAplicacion(base: Base, config: Configuracion) {
+  if (config.COOKIE_SEGURA && !config.CLAVE_DE_CIFRADO) throw new Error('Configuración inválida: en producción define CLAVE_DE_CIFRADO (mira .env.example).');
   const app = fastify({
     logger: { level: config.NIVEL_DE_LOG, redact: ['req.headers.cookie', 'req.headers.authorization'] },
     genReqId: () => randomUUID().slice(0, 8),
@@ -30,6 +32,7 @@ export async function crearAplicacion(base: Base, config: Configuracion) {
   });
   instalarErrores(app);
   exigirAccesoDeclarado(app);
+  app.decorate('cookieDeSesion', nombreDeCookie(config.COOKIE_SEGURA));
 
   await app.register(helmet, {
     contentSecurityPolicy: {

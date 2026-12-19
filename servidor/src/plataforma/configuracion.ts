@@ -7,6 +7,8 @@ const Esquema = z.object({
   PUERTO: z.coerce.number().int().positive().default(4100),
   /** La cookie de sesión solo viaja por HTTPS. Se apaga únicamente para probar en local sin certificado. */
   COOKIE_SEGURA: interruptor.default(true),
+  /** Cifra los secretos del segundo factor. Vive fuera de la base de datos. Cambiarla obliga a todos a activarlo de nuevo. */
+  CLAVE_DE_CIFRADO: z.string().min(32, 'Necesita al menos 32 caracteres.').optional(),
   /** Permite que cualquiera cree una organización desde la pantalla de entrada. */
   REGISTRO_ABIERTO: interruptor.default(false),
   /** Cuántos proxies propios hay delante. Con 0 no se cree en las cabeceras X-Forwarded-*. */

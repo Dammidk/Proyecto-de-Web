@@ -1,12 +1,13 @@
 import { Ban, Banknote, ExternalLink } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { METODOS_PAGO, VARIEDADES, type MetodoPago, type RecepcionDetalle } from '@tendal/nucleo';
+import { escribirGuia, METODOS_PAGO, VARIEDADES, type MetodoPago, type RecepcionDetalle } from '@tendal/nucleo';
 import { pedir, useActual, useDatos } from '../../api.ts';
 import { decimal, dinero, fechaHora } from '../../formato.ts';
 import { Boton, Codigo, Datos, Encabezado, Nota, SelloPago, useTitulo } from '../../piezas/basicas.tsx';
 import { CampoArea, CampoOpciones, CampoTexto, VentanaFormulario } from '../../piezas/formulario.tsx';
 import { Qr } from '../../piezas/Qr.tsx';
+import { EnviarPorWhatsApp } from '../../piezas/Viaje.tsx';
 import { Boleta } from './Boleta.tsx';
 import { CATEGORIAS, ResultadoGrado, TablaDeCorte } from './PruebaDeCorte.tsx';
 
@@ -20,7 +21,8 @@ function Detalle({ r }: { r: RecepcionDetalle }) {
   const { permite } = useActual();
   const [ventana, setVentana] = useState<'pago' | 'anulacion' | null>(null);
   const pendiente = r.estadoPago === 'PENDIENTE';
-  const recibo = `${location.origin}/r/${r.recibo}`;
+  const guia = escribirGuia(r.recibo);
+  const recibo = `${location.origin}/r/${guia}`;
   return (
     <>
       <Encabezado antes={<><Codigo>{r.codigo}</Codigo><SelloPago estado={r.estadoPago} relleno /></>} titulo={`Compra a ${r.productor.nombre}`}
@@ -64,7 +66,8 @@ function Detalle({ r }: { r: RecepcionDetalle }) {
           <Boleta d={{ estado: r.estadoGrano, brutoGramos: r.brutoGramos, taraGramos: r.taraGramos, l: r.liquidacion, precioBaseCentavos: r.precioBaseCentavos, grado: r.conAnalisis ? r.grado : undefined, humedad: r.analisis?.humedad ?? null, pagada: r.estadoPago === 'PAGADA' }} />
           <section className="recibo-enlace">
             <Qr texto={recibo} rotulo="Código QR del recibo" lado={116} />
-            <div className="pila-corta"><h2>Recibo del productor</h2><p className="menor suave">Escanéalo con un teléfono. Se abre sin cuenta y se puede imprimir.</p><Link to={`/r/${r.recibo}`} target="_blank" className="menor">Abrir recibo <ExternalLink size={13} aria-hidden className="en-linea" /></Link></div>
+            <div className="pila-corta"><h2>Recibo del productor</h2><p className="codigo">{guia}</p><p className="menor suave">Se abre sin cuenta. Ahí mismo, {r.productor.nombre.split(' ')[0]} podrá ver hasta dónde llega su cacao.</p>
+              <div className="grupo"><EnviarPorWhatsApp mensaje={`Recibo de tu cacao, ${r.codigo}. Aquí puedes ver el pago y hasta dónde llega: ${recibo}`} /><Link to={`/r/${guia}`} target="_blank" className="menor">Abrir recibo <ExternalLink size={13} aria-hidden className="en-linea" /></Link></div></div>
           </section>
         </div>
       </div>

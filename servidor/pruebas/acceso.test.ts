@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { puede, type Rol } from '@tendal/nucleo';
 import { rescatar } from '../src/contextos/acceso/rescatar.ts';
-import { acopio, ajena, app, base, bodega, caja, campo, CLAVE, compra, consulta, entrar, gerencia, nuevaFinca, nuevoEmbarque, pedir, recibir, type Cliente } from './entorno.ts';
+import { acopio, ajena, app, base, bodega, caja, campo, CLAVE, compra, consulta, entrar, estrenar, gerencia, nuevaFinca, nuevoEmbarque, pedir, recibir, type Cliente } from './entorno.ts';
 
 describe('matriz de acceso', () => {
   it('toda ruta responde a cada rol según sus permisos', async () => {
@@ -81,12 +81,12 @@ describe('acceso', () => {
     const yo = usuarios.find((u) => u.correo === 'gerencia@prueba.ec')!;
     expect((await gerencia('PUT', `/api/usuarios/${yo.id}`, { nombre: yo.nombre, rol: 'CONSULTA', activo: true })).estado).toBe(422);
     const nuevo = await gerencia('POST', '/api/usuarios', { nombre: 'Temporal', correo: 'temporal@prueba.ec', rol: 'CONSULTA' });
-    let temporal = await entrar('temporal@prueba.ec', nuevo.cuerpo.claveTemporal);
+    let temporal = await estrenar('temporal@prueba.ec', nuevo.cuerpo.claveTemporal);
     expect((await temporal('GET', '/api/lotes')).estado).toBe(200);
     const repuesta = await gerencia('POST', `/api/usuarios/${nuevo.cuerpo.id}/clave`);
     expect((await temporal('GET', '/api/lotes')).estado).toBe(401);
     expect((await ajena('POST', `/api/usuarios/${nuevo.cuerpo.id}/clave`)).estado).toBe(404);
-    temporal = await entrar('temporal@prueba.ec', repuesta.cuerpo.claveTemporal);
+    temporal = await estrenar('temporal@prueba.ec', repuesta.cuerpo.claveTemporal);
     expect((await temporal('GET', '/api/lotes')).estado).toBe(200);
     await gerencia('PUT', `/api/usuarios/${nuevo.cuerpo.id}`, { nombre: 'Temporal', rol: 'CONSULTA', activo: false });
     expect((await temporal('GET', '/api/lotes')).estado).toBe(401);
@@ -94,13 +94,13 @@ describe('acceso', () => {
   it('desde el servidor se puede rescatar a quien perdió su contraseña, y queda registrado', async () => {
     const correo = 'segunda@prueba.ec';
     const alta = await gerencia('POST', '/api/usuarios', { nombre: 'Segunda Gerencia', correo, rol: 'GERENCIA' });
-    const antes = await entrar(correo, alta.cuerpo.claveTemporal);
+    const antes = await estrenar(correo, alta.cuerpo.claveTemporal);
     expect(await rescatar(base, 'nadie@prueba.ec')).toBeNull();
     const r = await rescatar(base, ' Segunda@Prueba.ec ');
     expect((await antes('GET', '/api/lotes')).estado).toBe(401);
-    const despues = await entrar(correo, r!.claveTemporal);
-    const [ultimo] = (await despues('GET', '/api/registro')).cuerpo;
-    expect(ultimo).toMatchObject({ usuario: 'Administración del servidor', resumen: 'Dio una contraseña nueva a Segunda Gerencia desde el servidor' });
+    const despues = await estrenar(correo, r!.claveTemporal);
+    const [, ultimo] = (await despues('GET', '/api/registro')).cuerpo;
+    expect(ultimo).toMatchObject({ usuario: 'Administración del servidor', resumen: 'Dio una contraseña temporal a Segunda Gerencia desde el servidor' });
     expect((await despues('GET', '/api/registro/verificacion')).cuerpo.integro).toBe(true);
   });
 });

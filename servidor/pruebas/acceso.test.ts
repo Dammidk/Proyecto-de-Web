@@ -57,6 +57,13 @@ describe('acceso', () => {
       .toBe((await pedir('', 'POST', '/api/entrar', { correo: 'nadie@prueba.ec', clave: 'otra' })).cuerpo.mensaje);
     expect((await gerencia('POST', '/api/salir', undefined, { origin: 'https://otro.sitio' })).estado).toBe(403);
   });
+  it('toda respuesta le dice al navegador qué no permitir, también los errores', async () => {
+    for (const url of ['/api/estado', '/api/fincas', '/api/no-existe']) {
+      const { cabeceras } = await pedir('', 'GET', url);
+      expect(cabeceras, url).toMatchObject({ 'x-content-type-options': 'nosniff', 'cache-control': 'no-store', 'permissions-policy': expect.stringContaining('camera=()') });
+      expect(cabeceras['content-security-policy'], url).toContain("script-src 'self'");
+    }
+  });
   it('entrega una cookie que el navegador no expone y no guarda la sesión en claro', async () => {
     const r = await app.inject({ method: 'POST', url: '/api/entrar', payload: { correo: 'GERENCIA@prueba.ec', clave: CLAVE } });
     const cookie = String(r.headers['set-cookie']);

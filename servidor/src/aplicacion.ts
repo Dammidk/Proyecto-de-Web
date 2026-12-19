@@ -48,6 +48,8 @@ export async function crearAplicacion(base: Base, config: Configuracion) {
     referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
     strictTransportSecurity: config.COOKIE_SEGURA,
   });
+  // El mapa usa la ubicación si la persona lo pide. Nada más del equipo hace falta.
+  app.addHook('onRequest', async (_peticion, respuesta) => { respuesta.header('permissions-policy', 'geolocation=(self), camera=(), microphone=(), payment=(), usb=()'); });
   await app.register(cookie);
   await instalarFrenos(app);
 

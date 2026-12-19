@@ -122,6 +122,10 @@ export function instalarErrores(app: FastifyInstance) {
       respuesta.header('retry-after', error.segundos);
       return responder(429, 'DEMASIADOS_INTENTOS', error.message, { segundos: error.segundos });
     }
+    if (error.code === '57014') {
+      peticion.log.error(error);
+      return responder(503, 'TARDO_DEMASIADO', 'Esto tardó más de lo normal y lo detuvimos. No se guardó nada: vuelve a intentar.');
+    }
     if (error.code === '23505') return responder(409, 'YA_EXISTE', 'Ya hay un registro con esos datos.');
     if (error.statusCode === 413) return responder(413, 'ARCHIVO_GRANDE', 'El archivo supera los 5 MB.');
     if (error.statusCode && error.statusCode < 500) return responder(error.statusCode, 'PETICION_INVALIDA', 'No pudimos leer la petición.');

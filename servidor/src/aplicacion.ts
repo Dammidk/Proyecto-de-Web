@@ -29,6 +29,8 @@ export async function crearAplicacion(base: Base, config: Configuracion) {
     genReqId: () => randomUUID().slice(0, 8),
     trustProxy: (_direccion: string, salto: number) => salto < config.PROXIES_DE_CONFIANZA,
     bodyLimit: 1024 * 1024,
+    // Quien envía a cuentagotas no ocupa el servidor para siempre. Alcanza para 5 MB con mala señal.
+    requestTimeout: 2 * 60_000,
   });
   instalarErrores(app);
   exigirAccesoDeclarado(app);

@@ -1,6 +1,8 @@
 /** Cuánto se puede pedir: por dirección de internet, por persona y en tiempo. */
+import fastify from 'fastify';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { app, bodega, CLAVE, consulta, gerencia } from './entorno.ts';
+import { instalarErrores } from '../src/plataforma/http.ts';
+import { app, base, bodega, CLAVE, consulta, gerencia } from './entorno.ts';
 
 /** Pide siempre desde la misma dirección, al contrario que los navegadores de las demás pruebas. */
 const desde = (ip: string) => async (metodo: string, url: string, cuerpo?: object) => {
@@ -68,5 +70,20 @@ describe('límites por persona', () => {
     for (let i = 0; i < 30; i++) expect((await consulta('GET', '/api/registro/verificacion')).estado).toBe(200);
     expect((await consulta('GET', '/api/rastro?codigo=L-0001')).estado).toBe(429);
     expect((await gerencia('GET', '/api/registro/verificacion')).estado).toBe(200);
+  });
+});
+
+describe('tiempo máximo', () => {
+  it('una consulta atascada se detiene, y ninguna petición ocupa el servidor para siempre', async () => {
+    const [limite] = await base<{ statementTimeout: string }[]>`show statement_timeout`;
+    expect(limite!.statementTimeout).toBe('20s');
+    expect(app.server.requestTimeout).toBe(120_000);
+
+    const prueba = fastify();
+    instalarErrores(prueba);
+    prueba.get('/', () => base.begin(async (sql) => { await sql`set local statement_timeout = 50`; await sql`select pg_sleep(5)`; }));
+    const r = await prueba.inject('/');
+    expect([r.statusCode, r.json().codigo]).toEqual([503, 'TARDO_DEMASIADO']);
+    await prueba.close();
   });
 });

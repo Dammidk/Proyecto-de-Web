@@ -5,6 +5,8 @@ import type { PoliticaCompra, Rol } from '@tendal/nucleo';
 export function conectar(url: string, conexiones = 10) {
   return postgres(url, {
     max: conexiones,
+    // Una consulta atascada, o una transacción que alguien dejó abierta, suelta su conexión en vez de detener a todos.
+    connection: { application_name: 'tendal', statement_timeout: 20_000, idle_in_transaction_session_timeout: 30_000 },
     transform: { ...postgres.camel, json: false },
     onnotice: () => {},
     types: {

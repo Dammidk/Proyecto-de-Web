@@ -10,6 +10,8 @@ const CANDADO = 710_2026;
 export async function migrar(base: Base): Promise<string[]> {
   const archivos = (await readdir(CARPETA)).filter((a) => a.endsWith('.sql')).sort();
   return base.begin(async (sql) => {
+    // Una migración puede tardar más que una pantalla.
+    await sql`set local statement_timeout = 0`;
     await sql`select pg_advisory_xact_lock(${CANDADO})`;
     await sql`create table if not exists migraciones (archivo text primary key, aplicada_en timestamptz not null default now())`;
     const aplicadas = new Set((await sql<{ archivo: string }[]>`select archivo from migraciones`).map((m) => m.archivo));

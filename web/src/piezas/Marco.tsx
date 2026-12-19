@@ -1,7 +1,7 @@
 import { ChevronDown, LayoutDashboard, LogOut, MapPinned, Scale, Search, Settings, Ship, UserRound, Warehouse } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
-import { puede, ROLES } from '@tendal/nucleo';
+import { escribirGuia, leerGuia, puede, ROLES } from '@tendal/nucleo';
 import { cliente, pedir, useAccion, useSesion } from '../api.ts';
 import { BotonEnlace, Datos, useTitulo } from './basicas.tsx';
 
@@ -13,11 +13,18 @@ export const Marca = () => <span className="marca"><svg viewBox="0 0 24 18" aria
 function Buscar() {
   const ir = useNavigate();
   const [codigo, setCodigo] = useState('');
-  const enviar = (e: FormEvent) => { e.preventDefault(); if (codigo.trim()) { void ir(`/rastreo?codigo=${encodeURIComponent(codigo.trim())}`); setCodigo(''); } };
+  const enviar = (e: FormEvent) => {
+    e.preventDefault();
+    if (!codigo.trim()) return;
+    // Una guía de doce caracteres es pública: puede ser de un embarque o de un recibo.
+    const guia = leerGuia(codigo);
+    void ir(guia ? `/rastrear?guia=${escribirGuia(guia)}` : `/rastreo?codigo=${encodeURIComponent(codigo.trim())}`);
+    setCodigo('');
+  };
   return (
     <form className="cabecera-buscar" role="search" onSubmit={enviar}>
       <Search aria-hidden size={17} />
-      <input value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="Rastrear L-0012" aria-label="Rastrear un código de finca, compra, lote o embarque" maxLength={12} />
+      <input value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="Rastrear L-0012" aria-label="Rastrear un código de finca, compra, lote o embarque, o una guía" maxLength={20} />
     </form>
   );
 }

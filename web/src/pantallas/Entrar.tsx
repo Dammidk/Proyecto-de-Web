@@ -1,11 +1,12 @@
 import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
-import { Navigate, useSearchParams } from 'react-router';
+import { Link, Navigate, useSearchParams } from 'react-router';
 import { CANTONES, CLAVE_MINIMA, type SesionActual } from '@tendal/nucleo';
 import { CLAVE_SESION, cliente, pedir, useDatos, useSesion } from '../api.ts';
 import { ActivarFactor, FormularioClave } from '../piezas/Acceso.tsx';
 import { Boton, Nota, useTitulo } from '../piezas/basicas.tsx';
 import { CampoLista, CampoTexto, useFormulario } from '../piezas/formulario.tsx';
 import { Marca } from '../piezas/Marco.tsx';
+import { CajaRastreo } from '../piezas/Viaje.tsx';
 
 /** Solo se vuelve a direcciones de esta misma aplicación. */
 const destinoSeguro = (ruta: string | null) => (ruta?.startsWith('/') && !ruta.startsWith('//') && !ruta.includes('\\') ? ruta : '/');
@@ -29,9 +30,11 @@ export default function Entrar() {
       <section className="entrar-marca surcos">
         <Marca />
         <div>
-          <p className="entrar-lema">Del productor al puerto, con el origen de cada gramo demostrado.</p>
+          <p className="entrar-lema">De la finca a quien lo recibe, con el origen de cada gramo demostrado.</p>
           <ol className="entrar-pasos"><li>Origen</li><li>Acopio</li><li>Bodega</li><li>Embarques</li></ol>
         </div>
+        <div className="entrar-rastreo"><h2>¿Tienes una guía?</h2><p>No necesitas una cuenta para saber dónde va.</p><CajaRastreo /></div>
+        <Link to="/rastrear" className="entrar-rastreo-enlace">Rastrear una guía</Link>
       </section>
       <main className="entrar-forma">
         {!sesion.data ? <Puerta /> : activando ? (

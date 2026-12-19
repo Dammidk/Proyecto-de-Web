@@ -20,6 +20,10 @@ Las mismas tres comprobaciones corren en cada envío.
   historial en la misma transacción.
 - **Un cambio en la base** va en una migración nueva y numerada. Las ya publicadas no se editan.
 - **Un movimiento de cacao** pasa siempre por `bodega/libro.ts`. Nadie más escribe en el libro.
+- **Una ruta nueva** declara qué permiso exige. Si no lo hace, el servidor no arranca.
+- **Una pantalla nueva** se arma con las piezas de `web/src/piezas/` y pasa la [lista de diseño](docs/diseno.md#lista-para-una-pantalla-nueva).
+- **Una decisión que costaría deshacer** se escribe en [docs/decisiones](docs/decisiones/README.md).
+- **Un diagrama** se cambia en `scripts/diagramas/dibujar.mjs` y se regenera con `npm run diagramas`.
 
 ## Convenciones
 
@@ -27,7 +31,8 @@ Las mismas tres comprobaciones corren en cada envío.
 - La masa va en gramos y el dinero en centavos, siempre enteros. Se convierten al mostrarlos.
 - Un mensaje de error dice qué pasó y qué hacer. Se lee con prisa, junto a una báscula.
 - Un comentario explica el porqué. El qué ya lo dice el código.
-- Toda regla nueva se agrega a [docs/reglas-y-pruebas.md](docs/reglas-y-pruebas.md) junto a su prueba.
+- Toda regla nueva se agrega a [docs/reglas-y-pruebas.md](docs/reglas-y-pruebas.md) junto a su prueba. Si un documento
+  cita una prueba, una regla o un enlace que no existe, las pruebas fallan.
 
 ## Ramas y versiones
 

@@ -79,7 +79,7 @@ describe('acopio', () => {
     expect(publico.estado).toBe(200);
     expect(publico.cuerpo.recepcion.liquidacion.totalCentavos).toBe(liquidacion.totalCentavos);
     expect(publico.texto).not.toMatch(/0801|verificada en visita|Gerente Uno|geometria/);
-    expect((await pedir('', 'GET', `/api/publico/recibo/${pedido.id}`)).estado).toBe(404);
+    expect((await pedir('', 'GET', `/api/publico/recibo/${pedido.id}`)).estado, 'el identificador interno no es una guía').toBe(400);
   });
   it('no paga dos veces ni anula lo pagado o lo ya movido', async () => {
     const f = await nuevaFinca();
@@ -179,7 +179,7 @@ describe('embarque', () => {
     expect(publico.cuerpo).toMatchObject({ huella: e.huella, gramos: 180_000, productores: 2 });
     expect(publico.texto).not.toMatch(/Productora|0801/);
 
-    expect((await gerencia('POST', `/api/embarques/${id}/despacho`, { contenedor: 'MSCU1234567' })).estado).toBe(200);
+    expect((await gerencia('POST', `/api/embarques/${id}/despacho`, { contenedor: 'MSCU1234567', puertoSalida: 'GUAYAQUIL', puertoDestino: 'AMBERES' })).estado).toBe(200);
     expect((await gerencia('POST', `/api/embarques/${id}/anulacion`, { motivo: 'Cambio de planes del comprador' })).cuerpo.codigo).toBe('PASO_NO_PERMITIDO');
 
     // Si después se detecta deforestación, el sistema señala los embarques alcanzados.

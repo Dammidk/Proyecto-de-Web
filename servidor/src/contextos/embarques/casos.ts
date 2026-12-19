@@ -1,7 +1,7 @@
-import { randomBytes } from 'node:crypto';
+import { randomInt } from 'node:crypto';
 import { z } from 'zod';
 import {
-  estaRetenido, kg, aGramos, canonico, extraer, FECHA_DE_CORTE, puedePasar, ReglaIncumplida,
+  estaRetenido, kg, aGramos, canonico, extraer, FECHA_DE_CORTE, nuevaGuia, puedePasar, ReglaIncumplida,
   type Destino, type EstadoEmbarque, type Geometria, type Variedad,
 } from '@tendal/nucleo';
 import { siguienteCodigo, type Contexto } from '../../plataforma/base.ts';
@@ -21,10 +21,6 @@ export const DatosEmbarque = z.object({
 });
 export const DatosEmbarqueEditado = DatosEmbarque.omit({ destino: true });
 export const DatosCarga = z.object({ loteId: z.uuid('Elige el lote.'), kilos: z.number('Indica el peso.').positive('Indica un peso mayor que cero.') });
-export const DatosDespacho = z.object({
-  contenedor: z.string().trim().min(4, 'Escribe el número de contenedor o la placa.').max(40),
-  referenciaDds: opcional(60),
-});
 export const DatosMotivo = z.object({ motivo: z.string().trim().min(10, 'Explica el motivo (al menos 10 caracteres).').max(300) });
 
 type Fila = { id: string; codigo: string; estado: EstadoEmbarque; destino: Destino };
@@ -126,15 +122,8 @@ export async function cerrarEmbarque(c: Contexto, id: string) {
   const huella = huellaDe(expediente);
   await c.sql`
     update embarques set estado = 'CERRADO', expediente = ${expediente}, huella = ${huella}, cerrado_en = ${c.ahora},
-      codigo_publico = ${randomBytes(9).toString('base64url')} where id = ${id}`;
+      codigo_publico = ${nuevaGuia(randomInt)} where id = ${id}`;
   await registrar(c, { tipo: 'embarque.cerrado', entidad: 'embarque', entidadId: id, resumen: `Cerró el embarque ${e.codigo} con ${kg(detalle.gramos)}`, datos: { huella, gramos: detalle.gramos, fincas: fincas.map((f) => f.codigo) } });
-}
-
-export async function despacharEmbarque(c: Contexto, id: string, d: z.output<typeof DatosDespacho>) {
-  const e = await bloquear(c, id);
-  exigirPaso(e, 'DESPACHADO', 'Solo se despacha un embarque cerrado.');
-  await c.sql`update embarques set estado = 'DESPACHADO', contenedor = ${d.contenedor}, referencia_dds = ${d.referenciaDds}, despachado_en = ${c.ahora} where id = ${id}`;
-  await registrar(c, { tipo: 'embarque.despachado', entidad: 'embarque', entidadId: id, resumen: `Despachó ${e.codigo} en ${d.contenedor}`, datos: d });
 }
 
 export async function anularEmbarque(c: Contexto, id: string, d: z.output<typeof DatosMotivo>) {

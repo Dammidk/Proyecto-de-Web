@@ -82,7 +82,7 @@ export function rutasIngreso(app: FastifyInstance, base: Base, config: Configura
     return responder(respuesta, await abrirSesion(base, cuenta.id, de, 'VERIFICADO'));
   });
 
-  app.post('/api/organizaciones', { config: { ...publica, ...freno('adivinable') } }, async (peticion, respuesta) => {
+  app.post('/api/organizaciones', { config: { ...publica, ...freno('organizaciones') } }, async (peticion, respuesta) => {
     if (!config.REGISTRO_ABIERTO) throw new ErrorHttp(403, 'REGISTRO_CERRADO', 'Esta instalación no admite organizaciones nuevas.');
     const d = validar(Organizacion, peticion.body);
     exigirClaveFuerte(d.clave, d, 'clave');

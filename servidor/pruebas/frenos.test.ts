@@ -20,6 +20,11 @@ describe('límites por dirección', () => {
     expect(r.espera).toBeGreaterThan(50);
     expect((await desde('198.51.100.2')('POST', '/api/entrar', { correo: 'gerencia@prueba.ec', clave: CLAVE })).estado).toBe(200);
   });
+  it('crear organizaciones en serie se frena por una hora', async () => {
+    const aqui = desde('198.51.100.7');
+    for (let i = 0; i < 10; i++) expect((await aqui('POST', '/api/organizaciones', {})).estado).toBe(403);
+    expect((await aqui('POST', '/api/organizaciones', {})).cuerpo.mensaje).toContain('Espera 60 minutos');
+  });
   it('treinta errores en una hora frenan la dirección aunque cada uno sea contra otra cuenta, y acertar no gasta', async () => {
     const aqui = desde('198.51.100.3');
     const buena = { correo: 'gerencia@prueba.ec', clave: CLAVE };

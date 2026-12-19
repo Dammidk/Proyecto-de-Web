@@ -12,6 +12,8 @@ export const LIMITES = {
   publica: { max: 60, timeWindow: MINUTO },
   /** Lo que se puede adivinar probando: contraseñas y códigos. */
   adivinable: { max: 10, timeWindow: MINUTO },
+  /** Crear organizaciones, si la instalación lo permite. */
+  organizaciones: { max: 10, timeWindow: HORA },
   /** Contraseñas y códigos equivocados desde una dirección, sin importar contra qué cuenta. Frena a quien prueba despacio. */
   errores: { max: 30, timeWindow: HORA },
   /** Lo que pide la contraseña actual con la sesión ya abierta. Por persona: cambiar de red no da más oportunidades. */

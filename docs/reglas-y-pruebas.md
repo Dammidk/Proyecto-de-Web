@@ -26,7 +26,7 @@ registran durante el trabajo diario y no al final.
 
 **Incluye** productores, fincas con lindero, revisión de bosque, tenencia, cupo por campaña, precios, compra en seco y
 en baba, pagos, lotes, secado, mezcla, división, merma, embarques, expediente, GeoJSON, viaje con hitos, guía pública,
-confirmación de entrega, recibo público, rastreo, usuarios, roles, segundo factor e historial.
+confirmación de entrega, recibo público, rastreo, usuarios, roles, código del teléfono e historial.
 
 **No incluye** la presentación ante el sistema europeo, la detección automática de deforestación, la posición del buque
 por satélite, la facturación electrónica, la contabilidad ni el trabajo sin conexión. Las razones están en [negocio.md](negocio.md#qué-no-hace).
@@ -116,6 +116,10 @@ Total                95,806 / 45,359 × 208        439,33 USD
 | R38 | La sesión dura 12 horas como máximo y 2 sin uso. Cada persona ve las suyas y las cierra. | A `se cierran con dos horas sin uso` · A `cada persona ve sus sesiones…` |
 | R39 | Un acceso con fecha de salida termina ese día, aunque la sesión esté abierta. | A `el acceso de un auditor termina en la fecha acordada…` |
 | R47 | Los contextos no se saltan sus fronteras, y solo el libro de masa escribe movimientos y saldos. | A `un contexto lee de otro por sus consultas…` · A `solo el libro de masa escribe…` |
+| R48 | Cada dirección de internet tiene un máximo de peticiones, también hacia lo que no existe, y de contraseñas equivocadas, sumando todas las cuentas. El aviso dice cuánto esperar. | A `a los diez intentos de entrar en un minuto se frena…` · A `treinta errores en una hora frenan la dirección…` · A `crear organizaciones en serie se frena…` · A `recorrer direcciones que no existen…` |
+| R49 | Cada persona tiene un máximo de cambios, de descargas y de intentos con su contraseña, sin importar la red. Llegar a él no afecta a las demás. | A `con una sesión abierta tampoco se puede adivinar…` · A `una persona no puede guardar ni descargar sin parar…` |
+| R50 | Ninguna petición ni consulta dura para siempre. Si se detiene, no queda nada a medias. | A `una consulta atascada se detiene…` |
+| R51 | Toda respuesta le prohíbe al navegador ejecutar código ajeno, mostrarse dentro de otra página y usar cámara, micrófono o pagos. | A `toda respuesta le dice al navegador qué no permitir…` |
 
 ### Permisos
 
@@ -147,5 +151,8 @@ Las tareas que no van en las mismas manos, y el riesgo que evita separarlas, est
 
 Estas cuatro se hicieron a mano en diciembre de 2026. Las automáticas corren en cada envío al repositorio.
 
-**Sin comprobar todavía:** marcar esquinas con el GPS de un teléfono en campo, la instalación en un servidor Dokploy y
-el comportamiento con miles de fincas.
+**Fuera de esta etapa.** El sistema funciona completo sin nada de esto:
+
+- **Instalarlo en el servidor.** La configuración está lista y validada en un equipo local.
+- **Probar el GPS en una finca.** Mientras tanto, el lindero se dibuja sobre la imagen satelital o se importa de un archivo.
+- **Medirlo con miles de fincas.**

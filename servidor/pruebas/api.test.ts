@@ -206,9 +206,17 @@ describe('embarque', () => {
     const expediente = await consulta('GET', `/api/embarques/${id}/expediente`);
     expect(createHash('sha256').update(expediente.texto).digest('hex')).toBe(e.huella);
     expect(expediente.cuerpo.fincas.reduce((s: number, f: { gramos: number }) => s + f.gramos, 0)).toBe(180_000);
+    // Lo que pide la declaración de diligencia debida: país, partida, masa neta y, por finca, quién, dónde, cuánto y cuándo.
+    expect(expediente.cuerpo.producto).toMatchObject({ paisDeProduccion: 'EC', partida: '1801.00', masaNetaKg: 180, productionPeriod: expect.any(Object) });
+    expect(expediente.cuerpo.fincas[0]).toMatchObject({
+      codigo: a.codigo, productor: expect.any(String), hectareas: expect.any(Number), geometria: { type: 'Polygon' },
+      productionPeriod: { from: r1.fecha, to: r1.fecha }, habilitacion: 'HABILITADA',
+      revision: { resultado: 'SIN_DEFORESTACION', fuente: 'SATELITE', fechaEvidencia: '2025-09-01' }, documentos: [{ clase: 'TENENCIA' }],
+    });
     const geojson = await consulta('GET', `/api/embarques/${id}/geojson`);
     expect(geojson.cuerpo.features).toHaveLength(2);
-    expect(geojson.cuerpo.features[0].properties).toMatchObject({ ProducerCountry: 'EC', Area: expect.any(Number) });
+    expect(geojson.cuerpo.features[0].properties).toMatchObject({ ProducerCountry: 'EC', Area: expect.any(Number), plotCode: a.codigo, eligibility: 'eligible' });
+    expect(Object.keys(geojson.cuerpo).sort(), 'sin miembros que la guía europea no conoce').toEqual(['features', 'type']);
     // Las coordenadas se escriben con seis decimales exactos, ceros finales incluidos, en los dos archivos.
     const coordenadas = (texto: string) => [...texto.matchAll(/"coordinates":(\[[-\d.,[\]]+\])/g)].flatMap((m) => m[1]!.match(/-?\d+(\.\d+)?/g)!);
     for (const texto of [expediente.texto, geojson.texto]) {

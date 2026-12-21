@@ -29,13 +29,15 @@ en baba, pagos, lotes, secado, mezcla, división, merma, embarques, expediente, 
 confirmación de entrega, recibo público, rastreo, usuarios, roles, código del teléfono e historial.
 
 **No incluye** la presentación ante el sistema europeo, la detección automática de deforestación, la posición del buque
-por satélite, la facturación electrónica, la contabilidad ni el trabajo sin conexión. Las razones están en [negocio.md](negocio.md#qué-no-hace).
+por satélite, la facturación electrónica, la contabilidad ni el trabajo sin conexión. Las razones están en [negocio.md](negocio.md#qué-no-hace),
+y la lista completa, con lo que cada punto implica, en [limitaciones.md](limitaciones.md). Cómo se atiende cada artículo del reglamento
+está en [cumplimiento-eudr.md](cumplimiento-eudr.md).
 
 ## Origen (O1)
 
 | | Regla | Prueba |
 |---|---|---|
-| R1 | Una finca queda **habilitada** con ubicación, revisión de bosque favorable, tenencia documentada y linderos sin conflicto. Si falta algo, queda pendiente e indica qué. | N `habilita cuando todo está en regla` · N `reúne todos los pendientes` · A `mide la finca, la habilita…` |
+| R1 | Una finca queda **habilitada** para Europa con ubicación, revisión de bosque favorable, tenencia documentada y linderos sin conflicto. Si falta algo, queda pendiente e indica qué. | N `habilita cuando todo está en regla` · N `reúne todos los pendientes` · A `mide la finca, la habilita…` |
 | R2 | Desde 4 ha se exige el lindero completo. Es un poco más estricta que el reglamento, que habla de *más de* 4 ha. | N `exige lindero completo desde 4 ha` |
 | R3 | La deforestación posterior al 31-dic-2020 **bloquea** la finca. Redibujar el lindero no la desbloquea. | N `la deforestación bloquea aunque haya cambiado el lindero` |
 | R4 | Si cambia el lindero, la revisión de bosque deja de valer. | N `invalida la revisión de bosque si cambió el lindero` |
@@ -43,6 +45,9 @@ por satélite, la facturación electrónica, la contabilidad ni el trabajo sin c
 | R6 | El lindero no se cruza, no tiene huecos y está en Ecuador. | N `rechaza linderos en ocho…` |
 | R7 | La cédula o el RUC deben tener un dígito verificador válido. | N `valida el dígito verificador de la cédula` |
 | R8 | Un documento se acepta por su contenido real (PDF, JPG o PNG), no por su nombre. | A `rechaza cédulas falsas, linderos cruzados y archivos disfrazados` |
+| R52 | Cada coordenada llega con **seis decimales o más**, contados en el texto tal como se midió. Con menos, el lindero no se guarda, tampoco desde un archivo importado. | N `exige seis decimales contados en el texto…` · N `lee un GeoJSON sin perder los decimales del archivo` · A `exige seis decimales en cada coordenada…` |
+| R53 | Para Europa, la tenencia necesita tipo, referencia y **un archivo** marcado como documento de tenencia. Otro documento cualquiera no cuenta. El mercado nacional no lo exige. | N `para Europa la tenencia necesita tipo, referencia y archivo` · A `sin el archivo de tenencia la finca vende solo al mercado nacional` |
+| R54 | Una revisión **sin deforestación** lleva la fuente y la fecha de su evidencia: no futura y posterior al 31-dic-2020. Una revisión sin esa fecha no habilita, y la base rechaza guardarla. | N `la evidencia de bosque tiene fecha…` · N `una revisión sin fecha de evidencia no basta para habilitar` · A `para declarar que no hubo deforestación pide la fecha…` |
 
 ## Acopio (O2)
 
@@ -76,6 +81,7 @@ Total                95,806 / 45,359 × 208        439,33 USD
 | R20 | Si una finca pierde la habilitación, sus lotes europeos quedan **retenidos**: no se embarcan ni se mezclan. | N `retiene el lote europeo…` · A `retiene un lote europeo…` |
 | R21 | Cualquier lote puede pasar a nacional. Volver al circuito europeo exige que todas sus fincas estén habilitadas. | A `volver al circuito europeo exige…` |
 | R22 | Dos retiros simultáneos no sacan más cacao del que hay. | A `dos retiros simultáneos…` · A `mezclar lotes cruzados en paralelo…` |
+| R57 | Cada destino declara qué exige al origen: la Unión Europea, los cuatro requisitos; el mercado nacional, ninguno. Retener lotes, cargar embarques y revisarlos sale de esa tabla. Un destino que no está en ella no se acepta. | N `Europa exige los cuatro requisitos y el mercado nacional ninguno` · N `al mercado nacional puede ir cualquier finca…` · N `un lote se retiene solo en un circuito…` · A `no mezcla grano nacional en un embarque europeo…` |
 
 ## Embarques (O4)
 
@@ -84,9 +90,11 @@ Total                95,806 / 45,359 × 208        439,33 USD
 | R23 | Para cerrar se revisan origen, ubicación, bosque, tenencia, linderos, cupo, humedad, comprador e historial. Un exceso de cupo autorizado avisa; lo demás impide. | N `se puede cerrar cuando todo cumple` · N `una sola finca pendiente impide el cierre…` · N `exceder el cupo avisa, pero no impide` |
 | R24 | Borrador → cerrado → en camino → entregado. Se puede anular antes del despacho, y la masa vuelve a su lote. | N `un embarque despachado no cambia de estado` · N `un embarque termina entregado, y sigue sellado` · A `…anular devuelve la masa a su lote` |
 | R25 | El expediente cerrado no se modifica, y su huella coincide con el archivo entregado. | A `recorre todo el camino…` |
-| R26 | El GeoJSON declara el área como número y el país con dos letras. | N `declara el área como número y el país en ISO2` |
+| R26 | El GeoJSON declara el área como número y el país con dos letras. Sus coordenadas y las del expediente llevan **seis decimales exactos**, ceros finales incluidos. | N `declara el área como número y el país en ISO2` · N `escribe siempre seis decimales…` · A `recorre todo el camino…` |
 | R27 | La página de origen no muestra nombres ni cédulas. El recibo no muestra asuntos internos. | A `recorre todo el camino…` · A `el recibo del productor se abre sin cuenta…` |
 | R28 | Si después del cierre se detecta deforestación, se señalan los embarques alcanzados. | A `recorre todo el camino…` |
+| R55 | Cada finca declara su **periodo de producción**: de la primera a la última compra suya que va en el embarque. El producto declara el periodo que abarca a todas. | N `el periodo de producción va de la primera a la última compra` · A `el expediente y el GeoJSON declaran el periodo de producción…` |
+| R56 | El expediente lleva país de producción, partida 1801.00, masa neta y, por finca, código, productor, área, geolocalización, periodo, estado, revisión y documentos. El GeoJSON agrega por finca código, periodo y estado, que el sistema europeo ignora, sin tocar la colección. | N `agrega para el importador el código de la finca…` · A `recorre todo el camino…` |
 
 ## Viaje y entrega (O6)
 

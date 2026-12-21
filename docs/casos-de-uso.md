@@ -16,13 +16,13 @@ ve a qué país llegó su cacao.
 | | Caso de uso | Quién | Reglas |
 |---|---|---|---|
 | CU1 | Registrar productor y finca | Campo | R7 |
-| CU2 | Dibujar o importar el lindero | Campo | R2, R5, R6 |
-| CU3 | Revisar bosque y tenencia | Campo | R1, R3, R4, R8 |
+| CU2 | Dibujar o importar el lindero | Campo | R2, R5, R6, R52 |
+| CU3 | Revisar bosque y tenencia | Campo | R1, R3, R4, R8, R53, R54 |
 | CU4 | Pesar, analizar y liquidar una compra | Acopio | R9 a R15 |
 | CU5 | Pagar la compra | Caja | R16, R29 |
 | CU6 | Secar, mezclar, dividir y dar de baja | Bodega | R17 a R22 |
-| CU7 | Armar la carga de un embarque | Bodega | R18, R20 |
-| CU8 | Cerrar y sellar el embarque | Gerencia | R23 a R26 |
+| CU7 | Armar la carga de un embarque | Bodega | R18, R20, R57 |
+| CU8 | Cerrar y sellar el embarque | Gerencia | R23 a R26, R55, R56 |
 | CU9 | Despachar y enviar guía y código | Bodega | R40, R43 |
 | CU10 | Reportar el avance del viaje | Bodega | R40, R41 |
 | CU11 | Seguir una guía en el mapa | Comprador, productor o cualquiera que la tenga | R27, R44, R45 |
@@ -40,6 +40,25 @@ Las reglas y sus pruebas están en [reglas-y-pruebas.md](reglas-y-pruebas.md). G
 demás roles, con el límite de no pagar lo que registró.
 
 ## Los que deciden el negocio
+
+### CU3. Revisar bosque y tenencia
+
+| | |
+|---|---|
+| **Actor** | Técnico de campo. Quien pesa y compra no puede evaluar fincas |
+| **Antes** | La finca está ubicada en el mapa |
+| **Al terminar** | La ficha dice si la finca puede vender a Europa y, si no, qué le falta |
+
+1. Compara la finca con su estado al 31 de diciembre de 2020: imagen satelital, mapa oficial o visita.
+2. Registra el resultado, la fuente, la fecha de la imagen o de la visita, y en qué se basó.
+3. Completa el tipo y la referencia de la tenencia, y adjunta el documento con el botón **Tenencia**.
+
+| Si… | entonces |
+|---|---|
+| declara "sin deforestación" sin fecha, o con una anterior a 2021 | no se guarda, y marca el campo |
+| encuentra deforestación | la finca queda bloqueada para Europa y se marcan los embarques que ya llevan su cacao |
+| falta el archivo de tenencia | la finca queda pendiente para Europa y sigue vendiendo al mercado nacional |
+| después cambia el lindero | la revisión deja de valer y hay que repetirla |
 
 ### CU4. Pesar, analizar y liquidar una compra
 
@@ -69,12 +88,15 @@ demás roles, con el límite de no pagar lo que registró.
 |---|---|
 | **Actor** | Gerencia. Bodega arma la carga y no puede cerrarla |
 | **Antes** | El embarque tiene lotes, comprador y país |
-| **Al terminar** | El expediente queda fijo, con su huella. Existen una guía y una página pública |
+| **Al terminar** | El expediente queda fijo, con su huella y todo lo que pide la declaración europea. Existen una guía y una página pública |
 
 1. Abre el embarque y lee la revisión: origen, ubicación, bosque, tenencia, linderos, cupo, humedad, comprador e
    historial.
 2. Corrige lo que impide cerrar desde los enlaces de cada punto.
-3. Cierra. El sistema verifica la cadena del historial, escribe el expediente y calcula su huella SHA-256.
+3. Cierra. El sistema verifica la cadena del historial, escribe el expediente y calcula su huella SHA-256. El
+   expediente lleva país, partida, masa neta y, por finca, su geolocalización con seis decimales, su periodo de
+   producción y su estado.
+4. Descarga el expediente y el GeoJSON para el importador, que es quien presenta la declaración.
 
 | Si… | entonces |
 |---|---|

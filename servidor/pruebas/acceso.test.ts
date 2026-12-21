@@ -74,7 +74,7 @@ describe('acceso', () => {
   });
   it('respeta la separación de funciones', async () => {
     const f = await nuevaFinca();
-    expect((await acopio('POST', `/api/fincas/${f.id}/revisiones`, { resultado: 'SIN_DEFORESTACION', fuente: 'VISITA', detalle: 'Todo en orden aquí' })).estado).toBe(403);
+    expect((await acopio('POST', `/api/fincas/${f.id}/revisiones`, { resultado: 'SIN_DEFORESTACION', fuente: 'VISITA', fechaEvidencia: '2025-09-01', detalle: 'Todo en orden aquí' })).estado).toBe(403);
     expect((await campo('POST', '/api/recepciones', compra(f.id, 10))).estado).toBe(403);
     expect((await consulta('POST', '/api/embarques', { destino: 'UE' })).estado).toBe(403);
     expect((await consulta('GET', '/api/lotes')).estado).toBe(200);

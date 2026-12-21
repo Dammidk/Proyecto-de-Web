@@ -76,7 +76,7 @@ export async function nuevaFinca({ habilitada = true, hectareas = 5, variedad = 
   }
   const lado = Math.sqrt(hectareas * 10_000);
   expect((await tecnica('PUT', `/api/fincas/${f.cuerpo.id}/trazado`, { geometria: cuadrado(-79.9 + (serie % 100) * 0.005, 0.1 + Math.floor(serie / 100) * 0.005, lado) })).estado).toBe(200);
-  if (habilitada) expect((await tecnica('POST', `/api/fincas/${f.cuerpo.id}/revisiones`, { resultado: 'SIN_DEFORESTACION', fuente: 'SATELITE', detalle: 'Cobertura estable desde 2018' })).estado).toBe(201);
+  if (habilitada) expect((await tecnica('POST', `/api/fincas/${f.cuerpo.id}/revisiones`, { resultado: 'SIN_DEFORESTACION', fuente: 'SATELITE', fechaEvidencia: '2025-09-01', detalle: 'Cobertura estable desde 2018' })).estado).toBe(201);
   return f.cuerpo;
 }
 export const analisis = { humedad: 7, fermentados: 80, violetas: 13, pizarrosos: 6, mohosos: 1, defectuosos: 0.5, materialExtrano: 0.5, infestado: false };

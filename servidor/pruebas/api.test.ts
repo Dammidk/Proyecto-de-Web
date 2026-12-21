@@ -27,6 +27,22 @@ describe('origen', () => {
     expect((await subir('TENENCIA')).estado).toBe(201);
     expect(await habilitacion()).toEqual({ estado: 'HABILITADA', motivos: [] });
   });
+  it('para declarar que no hubo deforestación pide la fecha y la fuente de la evidencia', async () => {
+    const f = await nuevaFinca({ habilitada: false });
+    const revisar = (extra: object) => campo('POST', `/api/fincas/${f.id}/revisiones`, { resultado: 'SIN_DEFORESTACION', fuente: 'OTRA', detalle: 'Ortofoto del GAD cantonal', ...extra });
+    const sinFecha = await revisar({});
+    expect(sinFecha.cuerpo).toMatchObject({ codigo: 'SIN_FECHA_DE_EVIDENCIA', detalles: { campos: { fechaEvidencia: expect.any(String) } } });
+    expect((await revisar({ fechaEvidencia: '2019-06-30' })).cuerpo.codigo).toBe('EVIDENCIA_ANTERIOR_AL_CORTE');
+    expect((await revisar({ fechaEvidencia: '2999-01-01' })).cuerpo.codigo).toBe('EVIDENCIA_FUTURA');
+    expect((await revisar({ fechaEvidencia: '2025-10-03' })).estado).toBe(201);
+    const d = (await campo<FincaDetalle>('GET', `/api/fincas/${f.id}`)).cuerpo;
+    expect(d.habilitacion.estado).toBe('HABILITADA');
+    expect(d.revisiones).toMatchObject([{ fuente: 'OTRA', fechaEvidencia: '2025-10-03' }]);
+    // La base tampoco acepta una revisión "sin deforestación" sin fecha, aunque llegue por otro camino.
+    const [r] = await base<{ organizacionId: string; usuarioId: string }[]>`select organizacion_id, usuario_id from revisiones_bosque where finca_id = ${f.id}`;
+    await expect(base`insert into revisiones_bosque (organizacion_id, finca_id, version_trazado, resultado, fuente, detalle, usuario_id)
+      values (${r!.organizacionId}, ${f.id}, 1, 'SIN_DEFORESTACION', 'VISITA', 'Sin fecha', ${r!.usuarioId})`).rejects.toThrow(/revisiones_bosque_evidencia_check/);
+  });
   it('detecta fincas que se pisan y lo resuelve al corregir el lindero', async () => {
     const a = await nuevaFinca(), b = await nuevaFinca();
     await campo('PUT', `/api/fincas/${a.id}/trazado`, { geometria: cuadrado(-79.3, 0.8, 200) });
@@ -154,7 +170,7 @@ describe('bodega', () => {
     const r = await recibir(f.id, 30);
     const pasar = () => bodega('POST', `/api/lotes/${r.lote.id}/destino`, { destino: 'UE', motivo: 'Finca ya verificada' });
     expect((await pasar()).cuerpo.codigo).toBe('ORIGEN_NO_HABILITADO');
-    await campo('POST', `/api/fincas/${f.id}/revisiones`, { resultado: 'SIN_DEFORESTACION', fuente: 'VISITA', detalle: 'Visita con registro fotográfico' });
+    await campo('POST', `/api/fincas/${f.id}/revisiones`, { resultado: 'SIN_DEFORESTACION', fuente: 'VISITA', fechaEvidencia: '2025-11-20', detalle: 'Visita con registro fotográfico' });
     expect((await pasar()).estado).toBe(200);
   });
 
@@ -166,7 +182,7 @@ describe('bodega', () => {
     const mezclar = () => bodega('POST', '/api/lotes/mezcla', { lotes: [sano.lote.id, dudoso.lote.id] });
     expect((await mezclar()).cuerpo.codigo).toBe('MEZCLA_RETENIDA');
     expect((await acopio('POST', '/api/recepciones', compra(a.id, 20, { loteId: dudoso.lote.id }))).cuerpo.codigo).toBe('LOTE_RETENIDO');
-    await campo('POST', `/api/fincas/${b.id}/revisiones`, { resultado: 'SIN_DEFORESTACION', fuente: 'VISITA', detalle: 'El claro es un patio de secado antiguo' });
+    await campo('POST', `/api/fincas/${b.id}/revisiones`, { resultado: 'SIN_DEFORESTACION', fuente: 'VISITA', fechaEvidencia: '2025-11-20', detalle: 'El claro es un patio de secado antiguo' });
     expect((await mezclar()).estado).toBe(201);
   });
 });

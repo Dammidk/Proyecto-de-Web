@@ -1,4 +1,4 @@
-import type { LoteDetalle, LoteResumen, MovimientoLote, OrigenDeLote } from '@tendal/nucleo';
+import { aptaPara, type Destino, type LoteDetalle, type LoteResumen, type MovimientoLote, type OrigenDeLote } from '@tendal/nucleo';
 import type { Contexto } from '../../plataforma/base.ts';
 import { noExiste } from '../../plataforma/http.ts';
 import { cargarFincas } from '../origen/consultas.ts';
@@ -14,19 +14,19 @@ export async function cargarLotes(c: Contexto, filtro: { id?: string; agotados?:
     order by creado_en desc, codigo desc ${filtro.agotados ? c.sql`limit 500` : c.sql``}`;
   if (filas.length === 0) return [];
   const cuentas = await contarFincas(c, filas.map((f) => f.id));
-  return filas.map(({ saldoG, ...f }) => ({ ...f, saldoGramos: saldoG, ...cuentas(f.id) }));
+  return filas.map(({ saldoG, ...f }) => ({ ...f, saldoGramos: saldoG, ...cuentas(f.id, f.destino) }));
 }
 
-/** Cuántas fincas aportan a cada lote y cuántas de ellas no están habilitadas hoy. */
+/** Cuántas fincas aportan a cada lote y cuántas de ellas no cumplen hoy lo que exige el destino del lote. */
 export async function contarFincas(c: Contexto, lotes: readonly string[]) {
   const pares = lotes.length === 0 ? [] : await c.sql<{ loteId: string; fincaId: string }[]>`
     select distinct x.lote_id, r.finca_id from composicion_lotes x join recepciones r on r.id = x.recepcion_id where x.lote_id in ${c.sql([...lotes])}`;
   const fincas = await cargarFincas(c, { ids: [...new Set(pares.map((f) => f.fincaId))] });
-  const habilitadas = new Set(fincas.filter((f) => f.habilitacion.estado === 'HABILITADA').map((f) => f.id));
+  const habilitacion = new Map(fincas.map((f) => [f.id, f.habilitacion]));
   const porLote = Map.groupBy(pares, (p) => p.loteId);
-  return (loteId: string) => {
+  return (loteId: string, destino: Destino) => {
     const suyas = porLote.get(loteId) ?? [];
-    return { fincas: suyas.length, fincasSinHabilitar: suyas.filter((x) => !habilitadas.has(x.fincaId)).length };
+    return { fincas: suyas.length, fincasSinHabilitar: suyas.filter((x) => !aptaPara(destino, habilitacion.get(x.fincaId)!)).length };
   };
 }
 

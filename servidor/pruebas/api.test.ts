@@ -246,6 +246,8 @@ describe('embarque', () => {
     const europeo = await recibir((await nuevaFinca()).id, 60);
     const id = await nuevoEmbarque();
     expect((await bodega('POST', `/api/embarques/${id}/lotes`, { loteId: nacional.lote.id, kilos: 20 })).cuerpo.codigo).toBe('LOTE_NACIONAL');
+    // Los destinos salen del catálogo del núcleo: uno que no está ahí todavía no tiene reglas y no se acepta.
+    expect((await bodega('POST', '/api/embarques', { destino: 'CO' })).cuerpo.codigo).toBe('DATOS_INVALIDOS');
     await bodega('POST', `/api/embarques/${id}/lotes`, { loteId: europeo.lote.id, kilos: 45 });
     expect((await lote(europeo.lote.id)).saldoGramos).toBe(15_000);
     await gerencia('POST', `/api/embarques/${id}/cierre`);

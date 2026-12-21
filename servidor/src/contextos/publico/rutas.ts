@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import {
   centro, escribirGuia, estaSellado, leerGuia,
-  type EstadoEmbarque, type Geometria, type GuiaEncontrada, type OrigenPublico, type ParteDelViaje, type PoliticaCompra, type ReciboPublico, type Variedad, type Viaje,
+  type Destino, type EstadoEmbarque, type Geometria, type GuiaEncontrada, type OrigenPublico, type ParteDelViaje, type PoliticaCompra, type ReciboPublico, type Variedad, type Viaje,
 } from '@tendal/nucleo';
 import type { Base, Transaccion } from '../../plataforma/base.ts';
 import { freno } from '../../plataforma/freno.ts';
@@ -13,7 +13,7 @@ import { cargarHitos, confirmarEntrega, DatosConfirmacion, devolverIntentoDeEntr
 const difuminar = (n: number) => Number(n.toFixed(2));
 
 type Expediente = {
-  embarque: { codigo: string; destino: 'UE' | 'NACIONAL'; paisDestino: string; cerradoEn: string };
+  embarque: { codigo: string; destino: Destino; paisDestino: string; cerradoEn: string };
   organizacion: { nombre: string; canton: string };
   producto: { gramos: number };
   fincas: { canton: string; gramos: number; hectareas: number; identificacion: string; variedad: Variedad; geometria: Geometria | null }[];

@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { z } from 'zod';
 import {
-  dinero, kg, aGramos, clasificar, equivalenteSeco, estaRetenido, evaluarCupo, humedadConjunta, liquidar, METODOS_PAGO, nuevaGuia, puede, ReglaIncumplida, revisarConteo, ROLES,
+  dinero, kg, aGramos, aptaPara, clasificar, DESTINOS, equivalenteSeco, estaRetenido, evaluarCupo, humedadConjunta, liquidar, METODOS_PAGO, nuevaGuia, puede, ReglaIncumplida, revisarConteo, ROLES,
   type MetodoPago, type Rol,
 } from '@tendal/nucleo';
 import { hoy, siguienteCodigo, type Contexto } from '../../plataforma/base.ts';
@@ -93,10 +93,10 @@ export async function recibir(c: Contexto, d: z.output<typeof DatosRecepcion>): 
     [lote] = await bloquearLotes(c, [d.loteId]);
     if (lote!.estado !== d.estadoGrano) throw new ReglaIncumplida('LOTE_OTRO_ESTADO', `El lote ${lote!.codigo} es de cacao ${lote!.estado === 'BABA' ? 'en baba' : 'seco'}.`);
     if (lote!.variedad !== 'MIXTO' && lote!.variedad !== finca!.variedad) throw new ReglaIncumplida('LOTE_OTRA_VARIEDAD', `El lote ${lote!.codigo} es de otra variedad.`);
-    if (lote!.destino === 'UE' && !habilitada) {
-      throw new ReglaIncumplida('ORIGEN_NO_HABILITADO', `${finca!.codigo} todavía no está habilitada. Ponerla en ${lote!.codigo} dejaría todo ese lote fuera de la Unión Europea.`);
+    if (!aptaPara(lote!.destino, finca!.habilitacion)) {
+      throw new ReglaIncumplida('ORIGEN_NO_HABILITADO', `${finca!.codigo} todavía no está habilitada. Ponerla en ${lote!.codigo} dejaría todo ese lote fuera del ${DESTINOS[lote!.destino].circuito}.`);
     }
-    if (estaRetenido({ ...lote!, ...(await contarFincas(c, [lote!.id]))(lote!.id) })) {
+    if (estaRetenido({ ...lote!, ...(await contarFincas(c, [lote!.id]))(lote!.id, lote!.destino) })) {
       throw new ReglaIncumplida('LOTE_RETENIDO', `${lote!.codigo} está retenido: una de sus fincas dejó de estar habilitada. Pon este cacao en otro lote.`);
     }
   } else {

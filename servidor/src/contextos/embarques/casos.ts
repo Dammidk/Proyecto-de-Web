@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { z } from 'zod';
 import {
-  estaRetenido, kg, aGramos, canonico, extraer, FECHA_DE_CORTE, geometriaEnJson, JsonEscrito, nuevaGuia, periodoDeProduccion, puedePasar, ReglaIncumplida,
+  estaRetenido, kg, aGramos, canonico, CLAVES_DESTINO, DESTINOS, exigeOrigen, extraer, FECHA_DE_CORTE, geometriaEnJson, JsonEscrito, nuevaGuia, periodoDeProduccion, puedePasar, ReglaIncumplida,
   type Destino, type EstadoEmbarque, type Geometria, type PeriodoDeProduccion, type Variedad,
 } from '@tendal/nucleo';
 import { siguienteCodigo, type Contexto } from '../../plataforma/base.ts';
@@ -14,7 +14,7 @@ import { detalleEmbarque } from './consultas.ts';
 const opcional = (max: number) => z.string().trim().max(max).nullish().transform((v) => v || null);
 
 export const DatosEmbarque = z.object({
-  destino: z.enum(['UE', 'NACIONAL'], 'Elige el destino.'),
+  destino: z.enum(CLAVES_DESTINO, 'Elige el destino.'),
   comprador: opcional(120),
   paisDestino: opcional(60),
   contrato: opcional(60),
@@ -55,10 +55,11 @@ export async function cargarLote(c: Contexto, id: string, d: z.output<typeof Dat
   const e = await bloquearBorrador(c, id);
   const [lote] = await bloquearLotes(c, [d.loteId]);
   if (lote!.estado !== 'SECO') throw new ReglaIncumplida('LOTE_EN_BABA', `${lote!.codigo} todavía está en baba. Sécalo antes de embarcarlo.`);
-  if (e.destino === 'UE' && lote!.destino !== 'UE') {
-    throw new ReglaIncumplida('LOTE_NACIONAL', `${lote!.codigo} es de mercado nacional. Incluirlo dejaría todo el embarque fuera de la Unión Europea.`);
+  // Un embarque de un destino exigente solo recibe lotes de su mismo circuito: el reglamento europeo no admite balance de masas.
+  if (exigeOrigen(e.destino) && lote!.destino !== e.destino) {
+    throw new ReglaIncumplida('LOTE_NACIONAL', `${lote!.codigo} es del ${DESTINOS[lote!.destino].circuito}. Incluirlo dejaría todo el embarque fuera del ${DESTINOS[e.destino].circuito}.`);
   }
-  if (e.destino === 'UE' && estaRetenido({ ...lote!, ...(await contarFincas(c, [d.loteId]))(d.loteId) })) {
+  if (exigeOrigen(e.destino) && estaRetenido({ ...lote!, ...(await contarFincas(c, [d.loteId]))(d.loteId, lote!.destino) })) {
     throw new ReglaIncumplida('LOTE_RETENIDO', `${lote!.codigo} está retenido: una de sus fincas dejó de estar habilitada.`);
   }
   const { sale } = extraer(await composicionDe(c, d.loteId), aGramos(d.kilos));

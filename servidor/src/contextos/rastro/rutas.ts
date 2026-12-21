@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { masa, type NodoRastro, type Rastro } from '@tendal/nucleo';
+import { DESTINOS, exigeOrigen, masa, type Destino, type NodoRastro, type Rastro } from '@tendal/nucleo';
 import type { Base, Contexto } from '../../plataforma/base.ts';
 import { enrutador, ErrorHttp } from '../../plataforma/http.ts';
 import { cargarFincas } from '../origen/consultas.ts';
@@ -73,15 +73,15 @@ async function describir(c: Contexto, ids: string[], nivel: Map<string, number>,
   };
   const fincas = await cargarFincas(c, { ids });
   const alertas = new Map(fincas.filter((f) => f.habilitacion.estado !== 'HABILITADA').map((f) => [f.id, f.habilitacion.motivos[0]!.mensaje]));
-  const lotes = await c.sql<{ id: string; codigo: string; estado: string; destino: string; saldoG: number }[]>`
+  const lotes = await c.sql<{ id: string; codigo: string; estado: string; destino: Destino; saldoG: number }[]>`
     select id, codigo, estado, destino, saldo_g from lotes where organizacion_id = ${c.org} and id in ${c.sql(ids)}`;
-  const embarques = await c.sql<{ id: string; codigo: string; estado: string; destino: string; comprador: string | null }[]>`
+  const embarques = await c.sql<{ id: string; codigo: string; estado: string; destino: Destino; comprador: string | null }[]>`
     select id, codigo, estado, destino, comprador from embarques where organizacion_id = ${c.org} and id in ${c.sql(ids)}`;
 
-  // Una finca no habilitada contamina todo lo que toca aguas abajo dentro del circuito europeo.
+  // Una finca no habilitada contamina todo lo que toca aguas abajo dentro de un circuito que exige origen.
   const tocados = new Set(alertas.keys());
   for (const actual of tocados) for (const e of enlaces) if (e.de === actual) tocados.add(e.a);
-  const contagio = (id: string, destino: string) => (destino === 'UE' && tocados.has(id) ? 'Contiene cacao de una finca que no está habilitada.' : null);
+  const contagio = (id: string, destino: Destino) => (exigeOrigen(destino) && tocados.has(id) ? 'Contiene cacao de una finca que no está habilitada.' : null);
 
   return [
     ...fincas.map((f): NodoRastro => ({ id: f.id, tipo: 'finca', codigo: f.codigo, nombre: f.nombre, detalle: f.productor.nombre, gramos: paso(f.id), alerta: alertas.get(f.id) ?? null, nivel: nivel.get(f.id)! })),
@@ -91,7 +91,7 @@ async function describir(c: Contexto, ids: string[], nivel: Map<string, number>,
       gramos: paso(l.id), alerta: contagio(l.id, l.destino), nivel: nivel.get(l.id)!,
     })),
     ...embarques.map((e): NodoRastro => ({
-      id: e.id, tipo: 'embarque', codigo: e.codigo, nombre: e.comprador ?? 'Sin comprador', detalle: e.destino === 'UE' ? 'Unión Europea' : 'Mercado nacional',
+      id: e.id, tipo: 'embarque', codigo: e.codigo, nombre: e.comprador ?? 'Sin comprador', detalle: DESTINOS[e.destino].nombre,
       gramos: paso(e.id), alerta: contagio(e.id, e.destino), nivel: nivel.get(e.id)!,
     })),
   ];

@@ -1,4 +1,4 @@
-import { estaSellado, etapaAlcanzada, periodoDeProduccion, revisarEmbarque, type EmbarqueDetalle, type EmbarqueResumen, type Entrega, type Hito, type Variedad, type Viaje } from '@tendal/nucleo';
+import { aptaPara, estaSellado, etapaAlcanzada, periodoDeProduccion, revisarEmbarque, type EmbarqueDetalle, type EmbarqueResumen, type Entrega, type Hito, type Variedad, type Viaje } from '@tendal/nucleo';
 import type { Contexto } from '../../plataforma/base.ts';
 import { noExiste } from '../../plataforma/http.ts';
 import { verificarRegistro } from '../../plataforma/registro.ts';
@@ -17,12 +17,13 @@ export async function cargarEmbarques(c: Contexto): Promise<EmbarqueResumen[]> {
     from composicion_embarques x join recepciones r on r.id = x.recepcion_id
     where x.embarque_id in ${c.sql(filas.map((f) => f.id))} group by 1, 2`;
   const fincas = await cargarFincas(c, { ids: [...new Set(partes.map((p) => p.fincaId))] });
-  const sinHabilitar = new Set(fincas.filter((f) => f.habilitacion.estado !== 'HABILITADA').map((f) => f.id));
+  const habilitacion = new Map(fincas.map((f) => [f.id, f.habilitacion]));
   return filas.map(({ hitos, ...f }) => {
     const suyas = partes.filter((p) => p.embarqueId === f.id);
     return {
       ...f, etapa: etapaAlcanzada(f.destino, hitos), gramos: suyas.reduce((s, p) => s + p.gramos, 0), fincas: suyas.length,
-      fincasEnRiesgo: estaSellado(f.estado) && f.destino === 'UE' ? suyas.filter((p) => sinHabilitar.has(p.fincaId)).length : 0,
+      // Al mercado nacional puede ir cualquier finca, así que sus embarques nunca tienen fincas en riesgo.
+      fincasEnRiesgo: estaSellado(f.estado) ? suyas.filter((p) => !aptaPara(f.destino, habilitacion.get(p.fincaId)!)).length : 0,
     };
   });
 }
@@ -62,7 +63,7 @@ export async function detalleEmbarque(c: Contexto, id: string): Promise<Embarque
       finca: { id: finca.id, codigo: finca.codigo, nombre: finca.nombre }, productor: finca.productor.nombre, gramos: g,
       estado: finca.habilitacion.estado, hectareas: finca.hectareas, geometria: finca.geometria, periodo: periodo(finca.id),
     })),
-    fincasEnRiesgo: estaSellado(e.estado) && e.destino === 'UE' ? grupos.filter((g) => g.finca.habilitacion.estado !== 'HABILITADA').length : 0,
+    fincasEnRiesgo: estaSellado(e.estado) ? grupos.filter((g) => !aptaPara(e.destino, g.finca.habilitacion)).length : 0,
     revision: e.estado !== 'BORRADOR' ? null : revisarEmbarque({
       destino: e.destino, gramos, comprador: e.comprador, paisDestino: e.paisDestino, lotes,
       fincas: grupos.map(({ finca, gramos: g }) => ({

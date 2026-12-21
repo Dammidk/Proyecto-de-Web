@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { kg, aGramos, comprobarMezcla, extraer, humedadConjunta, mezclar, pesoTotal, ReglaIncumplida, secar, } from '@tendal/nucleo';
+import {
+  kg, aGramos, aptaPara, CLAVES_DESTINO, comprobarMezcla, DESTINOS, exigeOrigen, extraer, humedadConjunta, mezclar, pesoTotal, ReglaIncumplida, secar,
+} from '@tendal/nucleo';
 import type { Contexto } from '../../plataforma/base.ts';
 import { registrar } from '../../plataforma/registro.ts';
 import { cargarFincas } from '../origen/consultas.ts';
@@ -15,14 +17,14 @@ export const DatosMezcla = z.object({ lotes: z.array(z.uuid()).min(2, 'Elige al 
 export const DatosSecado = z.object({ kilos, humedad, ubicacion });
 export const DatosDivision = z.object({ kilos, ubicacion });
 export const DatosMerma = z.object({ kilos, motivo });
-export const DatosDestino = z.object({ destino: z.enum(['UE', 'NACIONAL']), motivo });
+export const DatosDestino = z.object({ destino: z.enum(CLAVES_DESTINO), motivo });
 export const DatosMedicion = z.object({ humedad, ubicacion });
 
 
 export async function mezclarLotes(c: Contexto, d: z.output<typeof DatosMezcla>) {
   const lotes = await bloquearLotes(c, d.lotes);
   const cuentas = await contarFincas(c, d.lotes);
-  comprobarMezcla(lotes.map((l) => ({ ...l, ...cuentas(l.id) })));
+  comprobarMezcla(lotes.map((l) => ({ ...l, ...cuentas(l.id, l.destino) })));
   const agotado = lotes.find((l) => l.saldoG === 0);
   if (agotado) throw new ReglaIncumplida('LOTE_AGOTADO', `El lote ${agotado.codigo} ya no tiene cacao.`);
   const nuevo = await abrirLote(c, {
@@ -76,20 +78,20 @@ export async function registrarMerma(c: Contexto, id: string, d: z.output<typeof
   await registrar(c, { tipo: 'lote.merma', entidad: 'lote', entidadId: id, resumen: `Registró una merma de ${kg(pesoTotal(sale))} en ${lote!.codigo}`, datos: d });
 }
 
-/** Salir del circuito europeo siempre se puede; volver, solo si todas las fincas del lote están habilitadas. */
+/** Pasar a un destino que no exige nada siempre se puede; a uno exigente, solo si todas las fincas del lote cumplen lo que pide. */
 export async function cambiarDestino(c: Contexto, id: string, d: z.output<typeof DatosDestino>) {
   const [lote] = await bloquearLotes(c, [id]);
   if (lote!.destino === d.destino) throw new ReglaIncumplida('MISMO_DESTINO', 'El lote ya tiene ese destino.');
-  if (d.destino === 'UE') {
+  if (exigeOrigen(d.destino)) {
     const ids = (await c.sql<{ fincaId: string }[]>`
       select distinct r.finca_id from composicion_lotes x join recepciones r on r.id = x.recepcion_id where x.lote_id = ${id}`).map((f) => f.fincaId);
-    const faltan = (await cargarFincas(c, { ids })).filter((f) => f.habilitacion.estado !== 'HABILITADA');
+    const faltan = (await cargarFincas(c, { ids })).filter((f) => !aptaPara(d.destino, f.habilitacion));
     if (faltan.length > 0) {
-      throw new ReglaIncumplida('ORIGEN_NO_HABILITADO', `No puede ir a la Unión Europea: falta habilitar ${faltan.map((f) => f.codigo).join(', ')}.`);
+      throw new ReglaIncumplida('ORIGEN_NO_HABILITADO', `No puede pasar al ${DESTINOS[d.destino].circuito}: falta habilitar ${faltan.map((f) => f.codigo).join(', ')}.`);
     }
   }
   await c.sql`update lotes set destino = ${d.destino} where id = ${id}`;
-  await registrar(c, { tipo: 'lote.destino', entidad: 'lote', entidadId: id, resumen: `Pasó ${lote!.codigo} a ${d.destino === 'UE' ? 'Unión Europea' : 'mercado nacional'}`, datos: d });
+  await registrar(c, { tipo: 'lote.destino', entidad: 'lote', entidadId: id, resumen: `Pasó ${lote!.codigo} al ${DESTINOS[d.destino].circuito}`, datos: d });
 }
 
 export async function medirLote(c: Contexto, id: string, d: z.output<typeof DatosMedicion>) {

@@ -3,7 +3,7 @@
  * Recorre los mismos casos de uso que la aplicación, día por día, así que todo cuadra:
  * masa, cupos, precios e historial. Personas, fincas y precios son inventados.
  */
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { areaHectareas, completarCedula, escribirGeometria, POLITICA_INICIAL, TENENCIAS, type AnalisisCalidad, type GeometriaPoligono, type PuertoDeDestino, type PuertoDeSalida, type Rol, type Variedad } from '@tendal/nucleo';
 import { crearOrganizacion } from '../contextos/acceso/casos.ts';
 import { pagar, recibir } from '../contextos/acopio/casos.ts';
@@ -46,7 +46,9 @@ const inicio = new Date(fin.getTime() - 82 * DIA);
 const momento = (dia: number, hora: number) => new Date(inicio.getTime() - (inicio.getTime() % DIA) + dia * DIA + (hora + 5) * 3_600_000);
 const ultimoDia = Math.floor((fin.getTime() - momento(0, 0).getTime()) / DIA);
 
-const clave = process.env.CLAVE_DEMO || randomBytes(9).toString('base64url');
+// La misma para los seis usuarios y en cada carga, para enseñar la demostración sin buscarla.
+// Si la demostración queda a la vista de otros, cámbiala con CLAVE_DEMO.
+const clave = process.env.CLAVE_DEMO || 'Tendal-Demo-2026';
 const { organizacionId: org, usuarioId } = await crearOrganizacion(base, {
   organizacion: 'Asociación Cacaotera Río Viche', canton: 'Quinindé', nombre: 'Marlene Cedeño', correo: 'gerencia@demo.tendal.ec', clave,
 }, momento(0, 7));

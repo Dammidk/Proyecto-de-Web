@@ -15,6 +15,9 @@ Abre http://localhost:8400 y crea una organización. El puerto solo se abre para
 docker compose exec tendal node servidor/src/demo/cargar.ts
 ```
 
+Los seis usuarios entran con `Tendal-Demo-2026`. En un servidor que otros pueden abrir, elige otra contraseña:
+`docker compose exec -e CLAVE_DEMO=otra-frase-larga tendal node servidor/src/demo/cargar.ts`.
+
 `docker compose down` lo detiene y conserva los datos. Con `-v` los borra.
 
 ## En un servidor con Dokploy

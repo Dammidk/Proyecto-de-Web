@@ -51,11 +51,13 @@ Necesitas [Node.js](https://nodejs.org) 22.18 o posterior. La base de datos se d
 ```bash
 npm install
 npm run bd      # PostgreSQL local. Déjalo abierto y sigue en otra terminal
-npm run demo    # Una asociación ficticia con 35 fincas y más de 200 compras. Muestra la contraseña al terminar
+npm run demo    # Una asociación ficticia con 35 fincas y más de 200 compras
 npm run dev     # Abre http://localhost:5173
 ```
 
 Cada rol ve lo suyo: entra con `gerencia@`, `campo@`, `acopio@`, `caja@`, `bodega@` o `consulta@demo.tendal.ec`.
+La contraseña es `Tendal-Demo-2026` para todos y no cambia al recargar. Si la demostración va a quedar a la vista de
+otros, elige otra con la variable `CLAVE_DEMO`.
 
 Con Docker basta `docker compose up --build` y abrir http://localhost:8400.
 Para un servidor con dominio, sigue [docs/operacion.md](docs/operacion.md).

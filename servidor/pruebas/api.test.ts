@@ -1,7 +1,7 @@
 /** El recorrido del cacao de extremo a extremo, por la API. */
 import { createHash, randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import type { FincaDetalle, LoteResumen, OrigenPublico, Rastro, RecepcionDetalle } from '@tendal/nucleo';
+import { escribirGeometria, type FincaDetalle, type LoteResumen, type OrigenPublico, type Rastro, type RecepcionDetalle } from '@tendal/nucleo';
 import { acopio, ajena, analisis, base, bodega, caja, campo, compra, consulta, cuadrado, embarque, gerencia, lote, nuevaFinca, nuevoEmbarque, pedir, recibir, type Respuesta } from './entorno.ts';
 
 describe('origen', () => {
@@ -27,7 +27,7 @@ describe('origen', () => {
   it('rechaza cédulas falsas, linderos cruzados y archivos disfrazados', async () => {
     expect((await campo('POST', '/api/productores', { identificacion: '0801234567', nombre: 'Falsa', canton: 'Muisne', sector: 'X' })).cuerpo.codigo).toBe('DATOS_INVALIDOS');
     const f = await nuevaFinca();
-    const ocho = { type: 'Polygon', coordinates: [[[-79.5, 0.4], [-79.49, 0.41], [-79.49, 0.4], [-79.5, 0.41], [-79.5, 0.4]]] };
+    const ocho = escribirGeometria({ type: 'Polygon', coordinates: [[[-79.5, 0.4], [-79.49, 0.41], [-79.49, 0.4], [-79.5, 0.41], [-79.5, 0.4]]] });
     expect((await campo('PUT', `/api/fincas/${f.id}/trazado`, { geometria: ocho })).cuerpo.codigo).toBe('SE_CRUZA');
     const subir = (c: Buffer) => campo('POST', `/api/fincas/${f.id}/documentos?nombre=escritura.pdf`, c, { 'content-type': 'application/octet-stream' });
     expect((await subir(Buffer.from('<script>alert(1)</script>'))).estado).toBe(415);
@@ -36,6 +36,15 @@ describe('origen', () => {
     const descarga = await campo('GET', `/api/documentos/${ok.cuerpo.id}`);
     expect(descarga.cabeceras['content-type']).toBe('application/pdf');
     expect((await ajena('GET', `/api/documentos/${ok.cuerpo.id}`)).estado).toBe(404);
+  });
+  it('exige seis decimales en cada coordenada, contados en el texto que llega', async () => {
+    const f = await nuevaFinca();
+    const trazar = (coordinates: unknown) => campo('PUT', `/api/fincas/${f.id}/trazado`, { geometria: { type: 'Point', coordinates } });
+    expect((await trazar(['-79.412', '0.123456'])).cuerpo.codigo).toBe('POCA_PRECISION');
+    // Como número, 0.400000 llegaría como 0.4: no se sabría cuántos decimales se midieron.
+    expect((await trazar([-79.412345, 0.123456])).cuerpo.codigo).toBe('DATOS_INVALIDOS');
+    expect((await trazar(['-79.400000', '0.100000'])).estado).toBe(200);
+    expect((await campo<FincaDetalle>('GET', `/api/fincas/${f.id}`)).cuerpo.geometria).toEqual({ type: 'Point', coordinates: [-79.4, 0.1] });
   });
 });
 
@@ -171,6 +180,12 @@ describe('embarque', () => {
     const geojson = await consulta('GET', `/api/embarques/${id}/geojson`);
     expect(geojson.cuerpo.features).toHaveLength(2);
     expect(geojson.cuerpo.features[0].properties).toMatchObject({ ProducerCountry: 'EC', Area: expect.any(Number) });
+    // Las coordenadas se escriben con seis decimales exactos, ceros finales incluidos, en los dos archivos.
+    const coordenadas = (texto: string) => [...texto.matchAll(/"coordinates":(\[[-\d.,[\]]+\])/g)].flatMap((m) => m[1]!.match(/-?\d+(\.\d+)?/g)!);
+    for (const texto of [expediente.texto, geojson.texto]) {
+      expect(coordenadas(texto).length).toBeGreaterThan(8);
+      expect(coordenadas(texto).filter((n) => !/^-?\d+\.\d{6}$/.test(n))).toEqual([]);
+    }
 
     expect((await bodega('DELETE', `/api/embarques/${id}/lotes/${r1.lote.id}`)).cuerpo.codigo).toBe('EMBARQUE_CERRADO');
     await expect(base`update embarques set expediente = '{}' where id = ${id}`).rejects.toThrow(/no se puede modificar/);

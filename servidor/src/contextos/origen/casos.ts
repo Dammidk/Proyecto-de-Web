@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import {
-  hectareas as textoHectareas, areaHectareas, caja, CANTONES, FUENTES_BOSQUE, hectareasComunes, identificacionValida, normalizar, ReglaIncumplida,
-  revisarTrazado, TENENCIAS, VARIEDADES, type FuenteBosque, type Geometria, type Tenencia, type Variedad,
+  hectareas as textoHectareas, areaHectareas, caja, CANTONES, FUENTES_BOSQUE, hectareasComunes, identificacionValida, leerGeometria, normalizar,
+  PATRON_COORDENADA, ReglaIncumplida, revisarPrecision, revisarTrazado, TENENCIAS, VARIEDADES,
+  type FuenteBosque, type Geometria, type GeometriaEscrita, type Tenencia, type Variedad,
 } from '@tendal/nucleo';
 import { hoy, siguienteCodigo, type Contexto } from '../../plataforma/base.ts';
 import { ErrorHttp, noExiste } from '../../plataforma/http.ts';
@@ -31,7 +32,10 @@ export const DatosFincaNueva = z.object({
 });
 export const DatosFincaEditada = DatosFincaNueva.omit({ productorId: true });
 
-const posicion = z.tuple([z.number(), z.number()]);
+// Las coordenadas llegan como texto: un número de JSON pierde los ceros finales y con ellos la precisión medida.
+const coordenada = z.string('Envía cada coordenada como texto, por ejemplo "-79.412345", para conservar sus decimales.')
+  .trim().regex(PATRON_COORDENADA, 'Escribe la coordenada en grados decimales, como -79.412345.');
+const posicion = z.tuple([coordenada, coordenada]);
 export const DatosTrazado = z.object({
   geometria: z.discriminatedUnion('type', [
     z.object({ type: z.literal('Point'), coordinates: posicion }),
@@ -84,8 +88,11 @@ export async function bloquearFinca(c: Contexto, id: string): Promise<FilaBloque
 }
 
 /** Guarda el lindero, mide la finca y recalcula con qué vecinas se pisa. */
-export async function trazarFinca(c: Contexto, id: string, d: z.output<typeof DatosTrazado>) {
-  const geometria = normalizar(d.geometria as Geometria);
+export async function trazarFinca(c: Contexto, id: string, d: { geometria: GeometriaEscrita }) {
+  // La precisión se mira antes de pasar a números, que es cuando se perdería.
+  const precision = revisarPrecision(d.geometria);
+  if (precision) throw new ReglaIncumplida(precision.codigo, precision.mensaje);
+  const geometria = normalizar(leerGeometria(d.geometria));
   const problema = revisarTrazado(geometria);
   if (problema) throw new ReglaIncumplida(problema.codigo, problema.mensaje);
   const f = await bloquearFinca(c, id);

@@ -1,7 +1,7 @@
 /** Aplicación completa contra un PostgreSQL real, con dos organizaciones y una persona por rol. */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect } from 'vitest';
-import { completarCedula, type EmbarqueDetalle, type LoteDetalle, type RecepcionDetalle } from '@tendal/nucleo';
+import { completarCedula, escribirGeometria, type EmbarqueDetalle, type LoteDetalle, type RecepcionDetalle } from '@tendal/nucleo';
 import { crearAplicacion } from '../src/aplicacion.ts';
 import { crearOrganizacion } from '../src/contextos/acceso/casos.ts';
 import { conectar } from '../src/plataforma/base.ts';
@@ -54,10 +54,10 @@ export const CLAVE = 'una-clave-larga';
 export let gerencia: Cliente, acopio: Cliente, caja: Cliente, campo: Cliente, bodega: Cliente, consulta: Cliente, ajena: Cliente;
 let serie = 100;
 
-/** Cuadrado de lado aproximado en metros. Cada finca se separa de las demás para no solaparse. */
+/** Cuadrado de lado aproximado en metros, escrito como lo envía la web. Cada finca se separa de las demás para no solaparse. */
 export function cuadrado(lon: number, lat: number, metros: number) {
   const d = metros / 111_000;
-  return { type: 'Polygon', coordinates: [[[lon, lat], [lon + d, lat], [lon + d, lat + d], [lon, lat + d], [lon, lat]]] };
+  return escribirGeometria({ type: 'Polygon', coordinates: [[[lon, lat], [lon + d, lat], [lon + d, lat + d], [lon, lat + d], [lon, lat]]] });
 }
 export async function nuevaFinca({ habilitada = true, hectareas = 5, variedad = 'NACIONAL' } = {}): Promise<{ id: string; codigo: string }> {
   serie += 1;

@@ -4,7 +4,7 @@
  * masa, cupos, precios e historial. Personas, fincas y precios son inventados.
  */
 import { randomBytes, randomUUID } from 'node:crypto';
-import { areaHectareas, completarCedula, POLITICA_INICIAL, type AnalisisCalidad, type GeometriaPoligono, type PuertoDeDestino, type PuertoDeSalida, type Rol, type Variedad } from '@tendal/nucleo';
+import { areaHectareas, completarCedula, escribirGeometria, POLITICA_INICIAL, type AnalisisCalidad, type GeometriaPoligono, type PuertoDeDestino, type PuertoDeSalida, type Rol, type Variedad } from '@tendal/nucleo';
 import { crearOrganizacion } from '../contextos/acceso/casos.ts';
 import { pagar, recibir } from '../contextos/acopio/casos.ts';
 import { mezclarLotes, registrarMerma, secarLote } from '../contextos/bodega/casos.ts';
@@ -142,7 +142,8 @@ for (const [i, nombre] of NOMBRES.entries()) {
     if (n === 20 && previo) [lon, lat] = [previo.lon + Math.sqrt(previo.hectareas) * 0.00055, previo.lat];
     const soloPunto = n === 7;
     if (n !== 27) {
-      await como('CAMPO', ahora, (c) => trazarFinca(c, f.id, { geometria: soloPunto ? { type: 'Point', coordinates: [lon, lat] } : contorno(lon, lat, hectareas) }));
+      const geometria = escribirGeometria(soloPunto ? { type: 'Point', coordinates: [lon, lat] } : contorno(lon, lat, hectareas));
+      await como('CAMPO', ahora, (c) => trazarFinca(c, f.id, { geometria }));
       if (n !== 15) {
         await como('CAMPO', new Date(ahora.getTime() + 2 * DIA), (c) => revisarBosque(c, f.id, n === 30
           ? { resultado: 'CON_DEFORESTACION', fuente: 'SATELITE', detalle: 'Claro de unas 0,8 ha abierto en 2022 dentro del lindero.' }

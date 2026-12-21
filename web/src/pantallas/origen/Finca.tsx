@@ -2,7 +2,7 @@ import { Download, FileText, PencilLine, ScanSearch, Spline, Upload } from 'luci
 import { useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
-  FUENTES_BOSQUE, TENENCIAS, UMBRAL_POLIGONO_HA, VARIEDADES, type ClaseDocumento, type FincaDetalle, type Requisito, type ResultadoEvaluacion,
+  FUENTES_BOSQUE, TENENCIAS, UMBRAL_POLIGONO_HA, VARIEDADES, type ClaseDocumento, type FincaDetalle, type Requisito, type ResultadoEvaluacion, type RevisionBosque,
 } from '@tendal/nucleo';
 import { pedir, useAccion, useActual, useDatos } from '../../api.ts';
 import { fecha, fechaHora, hectareas, kg, masa, porciento } from '../../formato.ts';
@@ -13,6 +13,12 @@ import {
 import { ClaveMapa, Mapa } from '../../piezas/Mapa.tsx';
 import { TablaCompras } from '../acopio/TablaCompras.tsx';
 import { VentanaFinca, VentanaRevision } from './formularios.tsx';
+
+/** De dónde salió la revisión: "imagen satelital del 3 de octubre de 2025". */
+const evidencia = (r: RevisionBosque, mayuscula = false) => {
+  const texto = `${FUENTES_BOSQUE[r.fuente].toLowerCase()} del ${fecha(r.fechaEvidencia!)}`;
+  return mayuscula ? texto[0]!.toUpperCase() + texto.slice(1) : texto;
+};
 
 const RESULTADOS: Record<ResultadoEvaluacion, [Tono, string]> = {
   SIN_DEFORESTACION: ['verde', 'Sin deforestación'], CON_DEFORESTACION: ['rojo', 'Con deforestación'], NO_CONCLUYENTE: ['ambar', 'No concluyente'],
@@ -118,7 +124,9 @@ function Detalle({ f }: { f: FincaDetalle }) {
                 <li key={r.id}>
                   <Sello tono={RESULTADOS[r.resultado][0]}>{RESULTADOS[r.resultado][1]}</Sello>
                   <p>{r.detalle}</p>
-                  <span className="menor suave">{r.usuario}, {fechaHora(r.creadaEn)}. {FUENTES_BOSQUE[r.fuente]}{r.versionTrazado !== f.versionTrazado && '. Hecha con un lindero anterior'}</span>
+                  <span className="menor suave">
+                    {r.usuario}, {fechaHora(r.creadaEn)}. {r.fechaEvidencia ? evidencia(r, true) : FUENTES_BOSQUE[r.fuente]}{r.versionTrazado !== f.versionTrazado && '. Hecha con un lindero anterior'}
+                  </span>
                 </li>
               ))}
             </ol>
@@ -142,7 +150,8 @@ function Requisitos({ f, alRevisar, alEditar, alAdjuntar }: { f: FincaDetalle; a
       accion: permite('origen.editar') && <BotonEnlace to="lindero" chico>{f.geometria ? 'Trazar lindero' : 'Ubicar'}</BotonEnlace>,
     },
     {
-      r: 'BOSQUE', titulo: 'Sin deforestación desde 2021', bien: ultima ? `Revisada por ${ultima.usuario} el ${fecha(ultima.creadaEn)}.` : '',
+      r: 'BOSQUE', titulo: 'Sin deforestación desde 2021',
+      bien: ultima ? `Revisada por ${ultima.usuario} el ${fecha(ultima.creadaEn)}${ultima.fechaEvidencia ? `, con ${evidencia(ultima)}` : ''}.` : '',
       accion: permite('origen.evaluar') && f.geometria && <Boton chico onClick={alRevisar}><ScanSearch aria-hidden />Revisar</Boton>,
     },
     {

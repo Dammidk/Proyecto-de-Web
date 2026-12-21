@@ -1,6 +1,6 @@
 import { CANTONES, completarCedula, FUENTES_BOSQUE, TENENCIAS, VARIEDADES, type FincaDetalle, type ProductorResumen, type ResultadoEvaluacion } from '@tendal/nucleo';
 import { pedir, useDatos } from '../../api.ts';
-import { escribirNumero, leerNumero } from '../../formato.ts';
+import { escribirNumero, hoy, leerNumero } from '../../formato.ts';
 import { Nota } from '../../piezas/basicas.tsx';
 import { Buscador } from '../../piezas/Buscador.tsx';
 import { CampoArea, CampoLista, CampoOpciones, CampoTexto, VentanaFormulario } from '../../piezas/formulario.tsx';
@@ -64,14 +64,18 @@ export function VentanaFinca({ finca, dueno, alCerrar, alTerminar }: { finca?: F
 export function VentanaRevision({ finca, alCerrar }: { finca: FincaDetalle; alCerrar: () => void }) {
   return (
     <VentanaFormulario titulo={`Revisión de bosque de ${finca.codigo}`} alCerrar={alCerrar} boton="Guardar revisión" exito="Revisión guardada"
-      inicial={{ resultado: '', fuente: 'SATELITE', detalle: '' }} enviar={(v) => pedir('POST', `/api/fincas/${finca.id}/revisiones`, v)}>
+      inicial={{ resultado: '', fuente: 'SATELITE', fechaEvidencia: '', detalle: '' }} enviar={(v) => pedir('POST', `/api/fincas/${finca.id}/revisiones`, v)}>
       {(f) => <>
         <p className="suave">Compara el lugar con su estado al 31 de diciembre de 2020. La revisión queda firmada con tu nombre y vale para el lindero actual.</p>
         <CampoOpciones<ResultadoEvaluacion> etiqueta="¿Qué encontraste?" {...f.campo('resultado')} opciones={[
           { valor: 'SIN_DEFORESTACION', texto: 'Sin deforestación', detalle: 'La habilita' }, { valor: 'NO_CONCLUYENTE', texto: 'No es claro', detalle: 'Pide una visita' }, { valor: 'CON_DEFORESTACION', texto: 'Hubo deforestación', detalle: 'La bloquea' },
         ]} />
-        <CampoLista etiqueta="¿Con qué lo comprobaste?" opciones={pares(FUENTES_BOSQUE)} {...f.campo('fuente')} />
-        <CampoArea etiqueta="En qué te basaste" ayuda="Fechas de las imágenes, qué se ve en el lindero, quién acompañó la visita." maxLength={1000} {...f.campo('detalle')} />
+        <div className="fila-campos">
+          <CampoLista etiqueta="¿Con qué lo comprobaste?" opciones={pares(FUENTES_BOSQUE)} {...f.campo('fuente')} />
+          <CampoTexto etiqueta={f.valores.fuente === 'VISITA' ? 'Fecha de la visita' : 'Fecha de la imagen'} tipo="date" max={hoy()} opcional={f.valores.resultado !== 'SIN_DEFORESTACION'}
+            {...f.campo('fechaEvidencia')} ayuda="La más reciente que revisaste. Tiene que ser posterior al 31 de diciembre de 2020." />
+        </div>
+        <CampoArea etiqueta="En qué te basaste" ayuda="Qué imágenes comparaste, qué se ve en el lindero, quién acompañó la visita." maxLength={1000} {...f.campo('detalle')} />
         {f.valores.resultado === 'CON_DEFORESTACION' && <Nota tono="ambar">El cacao de esta finca dejará de poder ir a la Unión Europea, y se marcarán los embarques que ya lo contienen.</Nota>}
       </>}
     </VentanaFormulario>

@@ -2,7 +2,7 @@ import { Download, FileText, PencilLine, ScanSearch, Spline, Upload } from 'luci
 import { useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
-  FUENTES_BOSQUE, TENENCIAS, UMBRAL_POLIGONO_HA, VARIEDADES, type FincaDetalle, type Requisito, type ResultadoEvaluacion,
+  FUENTES_BOSQUE, TENENCIAS, UMBRAL_POLIGONO_HA, VARIEDADES, type ClaseDocumento, type FincaDetalle, type Requisito, type ResultadoEvaluacion,
 } from '@tendal/nucleo';
 import { pedir, useAccion, useActual, useDatos } from '../../api.ts';
 import { fecha, fechaHora, hectareas, kg, masa, porciento } from '../../formato.ts';
@@ -31,6 +31,9 @@ function Detalle({ f }: { f: FincaDetalle }) {
   const [vecina, setVecina] = useState<string | null>(null);
   const editar = permite('origen.editar');
   const h = f.habilitacion;
+  // Los hooks van siempre; quien no puede editar no ve los botones.
+  const subidaPosible = useSubida(f);
+  const subida = editar && f.documentos ? subidaPosible : null;
   return (
     <>
       <Encabezado antes={<Codigo>{f.codigo}</Codigo>} titulo={f.nombre}
@@ -68,7 +71,12 @@ function Detalle({ f }: { f: FincaDetalle }) {
         <div className="pila-seccion">
           <section>
             <div className="seccion-cabeza"><h2>¿Puede ir a Europa?</h2><SelloFinca estado={h.estado} relleno /></div>
-            <Requisitos f={f} alRevisar={() => setVentana('revision')} alEditar={() => setVentana('editar')} />
+            <Requisitos f={f} alRevisar={() => setVentana('revision')} alEditar={() => setVentana('editar')} alAdjuntar={subida && (() => subida.abrir('TENENCIA'))} />
+            {h.estado !== 'HABILITADA' && (
+              <p className="menor suave">
+                {h.estado === 'BLOQUEADA' ? 'Su cacao' : 'Mientras tanto, su cacao'} se compra igual para el mercado nacional, que no exige estos requisitos.
+              </p>
+            )}
           </section>
           <section className="pila-corta">
             <div className="seccion-cabeza"><h2>Cupo de la campaña</h2><strong>{porciento(f.cupo.uso)}</strong></div>
@@ -78,9 +86,10 @@ function Detalle({ f }: { f: FincaDetalle }) {
               {f.cupo.nivel === 'EXCEDIDO' && ' Pasó lo que es creíble para su superficie: conviene visitarla.'}
             </p>
           </section>
-          {f.documentos && <Documentos f={f} documentos={f.documentos} puede={editar} />}
+          {f.documentos && <Documentos documentos={f.documentos} subida={subida} />}
         </div>
       </div>
+      {subida?.selector}
       {f.entregas && <section className="bloque">
         <h2>Compras a esta finca</h2>
         <TablaCompras compras={f.entregas} sinFinca vacio="Todavía no ha entregado cacao." />
@@ -123,9 +132,10 @@ function Detalle({ f }: { f: FincaDetalle }) {
 }
 
 /** Los cuatro requisitos, cada uno con lo que falta y el botón que lo resuelve. */
-function Requisitos({ f, alRevisar, alEditar }: { f: FincaDetalle; alRevisar: () => void; alEditar: () => void }) {
+function Requisitos({ f, alRevisar, alEditar, alAdjuntar }: { f: FincaDetalle; alRevisar: () => void; alEditar: () => void; alAdjuntar: (() => void) | null }) {
   const { permite } = useActual();
   const ultima = f.revisiones[0];
+  const conArchivo = f.documentos?.some((d) => d.clase === 'TENENCIA');
   const lista: { r: Requisito; titulo: string; bien: string; accion: ReactNode }[] = [
     {
       r: 'UBICACION', titulo: 'Ubicación', bien: f.geometria?.type === 'Point' ? `Punto registrado. Basta con menos de ${UMBRAL_POLIGONO_HA} ha.` : 'Lindero completo.',
@@ -136,8 +146,13 @@ function Requisitos({ f, alRevisar, alEditar }: { f: FincaDetalle; alRevisar: ()
       accion: permite('origen.evaluar') && f.geometria && <Boton chico onClick={alRevisar}><ScanSearch aria-hidden />Revisar</Boton>,
     },
     {
-      r: 'TENENCIA', titulo: 'Tenencia de la tierra', bien: f.tenencia ? `${TENENCIAS[f.tenencia]}.` : '',
-      accion: permite('origen.editar') && <Boton chico onClick={alEditar}>Completar</Boton>,
+      r: 'TENENCIA', titulo: 'Tenencia de la tierra', bien: f.tenencia ? `${TENENCIAS[f.tenencia]} ${f.referenciaTenencia}, con el documento adjunto.` : '',
+      accion: permite('origen.editar') && (
+        <div className="grupo">
+          {(!f.tenencia || !f.referenciaTenencia) && <Boton chico onClick={alEditar}>Completar</Boton>}
+          {!conArchivo && alAdjuntar && <Boton chico onClick={alAdjuntar}><Upload aria-hidden />Adjuntar</Boton>}
+        </div>
+      ),
     },
     {
       r: 'LINDEROS', titulo: 'Linderos sin conflicto', bien: 'No pisa a otras fincas.',
@@ -162,28 +177,49 @@ function Requisitos({ f, alRevisar, alEditar }: { f: FincaDetalle; alRevisar: ()
 }
 
 const TIPOS = ['application/pdf', 'image/png', 'image/jpeg'];
-function Documentos({ f, documentos, puede }: { f: FincaDetalle; documentos: NonNullable<FincaDetalle['documentos']>; puede: boolean }) {
+type Subida = { abrir: (clase: ClaseDocumento) => void; ocupado: boolean; selector: ReactNode };
+
+/** Un solo selector de archivos para los dos botones: el documento de tenencia y cualquier otro. */
+function useSubida(f: FincaDetalle): Subida {
   const entrada = useRef<HTMLInputElement>(null);
-  const subir = useAccion((a: File) => pedir('POST', `/api/fincas/${f.id}/documentos?nombre=${encodeURIComponent(a.name)}`, a), () => avisar('Documento guardado'));
+  const clase = useRef<ClaseDocumento>('OTRO');
+  const subir = useAccion(
+    ({ archivo, clase }: { archivo: File; clase: ClaseDocumento }) =>
+      pedir('POST', `/api/fincas/${f.id}/documentos?nombre=${encodeURIComponent(archivo.name)}&clase=${clase}`, archivo),
+    (_, { clase }) => avisar(clase === 'TENENCIA' ? 'Documento de tenencia guardado' : 'Documento guardado'));
   const elegir = (a: File | undefined) => {
     if (!a) return;
     if (!TIPOS.includes(a.type)) avisar('Adjunta un PDF, JPG o PNG.', true);
     else if (a.size > 5 * 1024 * 1024) avisar('El archivo supera los 5 MB. Redúcelo y vuelve a intentar.', true);
-    else subir.mutate(a, { onError: (e) => avisar(e.message, true) });
+    else subir.mutate({ archivo: a, clase: clase.current }, { onError: (e) => avisar(e.message, true) });
     entrada.current!.value = '';
   };
+  return {
+    abrir: (c) => { clase.current = c; entrada.current?.click(); },
+    ocupado: subir.isPending,
+    selector: <input ref={entrada} type="file" hidden accept=".pdf,.png,.jpg,.jpeg" onChange={(e) => elegir(e.target.files?.[0])} />,
+  };
+}
+
+function Documentos({ documentos, subida }: { documentos: NonNullable<FincaDetalle['documentos']>; subida: Subida | null }) {
   return (
     <section className="pila-corta">
       <div className="seccion-cabeza">
         <h2>Documentos</h2>
-        {puede && <Boton chico ocupado={subir.isPending} onClick={() => entrada.current?.click()}><Upload aria-hidden />{subir.isPending ? 'Subiendo…' : 'Adjuntar'}</Boton>}
+        {subida && (
+          <div className="grupo">
+            <Boton chico ocupado={subida.ocupado} onClick={() => subida.abrir('TENENCIA')}><Upload aria-hidden />Tenencia</Boton>
+            <Boton chico ocupado={subida.ocupado} onClick={() => subida.abrir('OTRO')}><Upload aria-hidden />Otro</Boton>
+          </div>
+        )}
       </div>
-      <input ref={entrada} type="file" hidden accept=".pdf,.png,.jpg,.jpeg" onChange={(e) => elegir(e.target.files?.[0])} />
       {documentos.length === 0 ? <Nota>Escritura, certificado o fotos de la visita. Su huella queda en el expediente de cada embarque.</Nota> : (
         <ul className="documentos">
           {documentos.map((d) => (
             <li key={d.id}>
-              <FileText aria-hidden size={18} /><a href={`/api/documentos/${d.id}`} target="_blank" rel="noreferrer">{d.nombre}</a><span className="menor suave">{fecha(d.creadoEn)}</span>
+              <FileText aria-hidden size={18} /><a href={`/api/documentos/${d.id}`} target="_blank" rel="noreferrer">{d.nombre}</a>
+              {d.clase === 'TENENCIA' && <Sello tono="verde">Tenencia</Sello>}
+              <span className="menor suave">{fecha(d.creadoEn)}</span>
               <a href={`/api/documentos/${d.id}`} download={d.nombre} aria-label={`Descargar ${d.nombre}`}><Download size={17} aria-hidden /></a>
             </li>
           ))}

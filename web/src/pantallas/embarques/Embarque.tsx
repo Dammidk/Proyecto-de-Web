@@ -1,9 +1,9 @@
 import { Ban, Copy, Download, ExternalLink, Lock, PackagePlus, PencilLine, Truck, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { escribirGuia, estaRetenido, HUMEDAD_MAXIMA, PUERTOS_DESTINO, PUERTOS_SALIDA, VARIEDADES, type Comprobacion, type EmbarqueDetalle, type LoteResumen } from '@tendal/nucleo';
+import { escribirGuia, estaRetenido, HUMEDAD_MAXIMA, PUERTOS_DESTINO, PUERTOS_SALIDA, VARIEDADES, type Comprobacion, type EmbarqueDetalle, type LoteResumen, type PeriodoDeProduccion } from '@tendal/nucleo';
 import { pedir, useAccion, useActual, useDatos } from '../../api.ts';
-import { cuantos, decimal, escribirNumero, fechaHora, hectareas, kg, leerNumero, masa, porciento } from '../../formato.ts';
+import { cuantos, decimal, escribirNumero, fecha, fechaCorta, fechaHora, hectareas, kg, leerNumero, masa, porciento } from '../../formato.ts';
 import { avisar } from '../../piezas/avisos.tsx';
 import {
   Boton, BotonDescarga, BotonEnlace, Codigo, Datos, Encabezado, FilaEnlace, NOMBRE_DESTINO, Nota, Sello, SelloEmbarque, SelloFinca, useTitulo, Vacio, type Tono,
@@ -16,6 +16,10 @@ import { CamposComprador } from './Embarques.tsx';
 import { CodigoDeEntrega, Viaje } from './Viaje.tsx';
 
 type Abierta = 'editar' | 'cargar' | 'cerrar' | 'despachar' | 'anular';
+
+/** De la primera a la última compra de la finca que va en el embarque: es la fecha de producción que se declara. */
+const periodo = ({ from, to }: PeriodoDeProduccion) =>
+  from === to ? fecha(to) : `${from.slice(0, 4) === to.slice(0, 4) ? fechaCorta(from) : fecha(from)} a ${fecha(to)}`;
 
 export default function Embarque() {
   const { id } = useParams();
@@ -86,9 +90,9 @@ function Detalle({ e }: { e: EmbarqueDetalle }) {
               <ClaveMapa tonos={[['HABILITADA', 'Habilitada hoy'], ['PENDIENTE', 'Con pendientes'], ['BLOQUEADA', 'Bloqueada']]} />
             </div>
             <div className="tabla-marco tabla-alta"><table className="tabla">
-              <thead><tr><th>Finca</th><th>Estado hoy</th><th className="derecha">Peso</th><th className="derecha">Parte</th></tr></thead>
+              <thead><tr><th>Finca</th><th>Estado hoy</th><th>Producción</th><th className="derecha">Peso</th><th className="derecha">Parte</th></tr></thead>
               <tbody>{e.origenes.map((o) => (
-                <FilaEnlace key={o.finca.id} a={`/origen/fincas/${o.finca.id}`}><td><Codigo a={`/origen/fincas/${o.finca.id}`}>{o.finca.codigo}</Codigo> {o.productor}</td><td><SelloFinca estado={o.estado} /></td><td className="derecha">{kg(o.gramos)}</td><td className="derecha">{porciento(o.gramos / e.gramos)}</td></FilaEnlace>
+                <FilaEnlace key={o.finca.id} a={`/origen/fincas/${o.finca.id}`}><td><Codigo a={`/origen/fincas/${o.finca.id}`}>{o.finca.codigo}</Codigo> {o.productor}</td><td><SelloFinca estado={o.estado} /></td><td>{periodo(o.periodo)}</td><td className="derecha">{kg(o.gramos)}</td><td className="derecha">{porciento(o.gramos / e.gramos)}</td></FilaEnlace>
               ))}</tbody></table></div>
           </div>
         </section>

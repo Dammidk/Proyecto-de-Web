@@ -4,6 +4,7 @@ import type { AnalisisCalidad, Grado } from './calidad.ts';
 import type { FuenteBosque, MetodoPago, Tenencia } from './catalogos.ts';
 import type { NivelCupo, Variedad } from './cupo.ts';
 import type { Comprobacion, EstadoEmbarque } from './embarque.ts';
+import type { PeriodoDeProduccion } from './expediente.ts';
 import type { Geometria, Posicion } from './geometria.ts';
 import type { Habilitacion, ResultadoEvaluacion } from './habilitacion.ts';
 import type { Destino } from './lotes.ts';
@@ -114,7 +115,8 @@ export type EmbarqueDetalle = EmbarqueResumen & {
   contrato: string | null; contenedor: string | null; referenciaDds: string | null;
   huella: string | null; codigoPublico: string | null;
   lotes: { id: string; codigo: string; variedad: Variedad; gramos: Gramos; humedad: number | null }[];
-  origenes: (OrigenDeLote & { hectareas: number; geometria: Geometria | null })[];
+  /** `periodo` va de la primera a la última compra de la finca que está en el embarque. */
+  origenes: (OrigenDeLote & { hectareas: number; geometria: Geometria | null; periodo: PeriodoDeProduccion })[];
   revision: { puntos: Comprobacion[]; puedeCerrar: boolean } | null;
 };
 

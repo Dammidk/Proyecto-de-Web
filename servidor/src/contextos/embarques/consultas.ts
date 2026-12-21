@@ -1,4 +1,4 @@
-import { estaSellado, etapaAlcanzada, revisarEmbarque, type EmbarqueDetalle, type EmbarqueResumen, type Entrega, type Hito, type Variedad, type Viaje } from '@tendal/nucleo';
+import { estaSellado, etapaAlcanzada, periodoDeProduccion, revisarEmbarque, type EmbarqueDetalle, type EmbarqueResumen, type Entrega, type Hito, type Variedad, type Viaje } from '@tendal/nucleo';
 import type { Contexto } from '../../plataforma/base.ts';
 import { noExiste } from '../../plataforma/http.ts';
 import { verificarRegistro } from '../../plataforma/registro.ts';
@@ -44,11 +44,12 @@ export async function detalleEmbarque(c: Contexto, id: string): Promise<Embarque
     select l.id, l.codigo, l.variedad, l.humedad, sum(x.gramos)::bigint as gramos
     from composicion_embarques x join lotes l on l.id = x.lote_id where x.embarque_id = ${id}
     group by l.id order by l.codigo`;
-  const partes = await c.sql<{ fincaId: string; gramos: number; excedio: boolean }[]>`
-    select r.finca_id, x.gramos, r.motivo_exceso_cupo is not null as excedio
+  const partes = await c.sql<{ fincaId: string; gramos: number; excedio: boolean; fecha: string }[]>`
+    select r.finca_id, x.gramos, r.motivo_exceso_cupo is not null as excedio, r.fecha
     from composicion_embarques x join recepciones r on r.id = x.recepcion_id where x.embarque_id = ${id}`;
   const grupos = await agruparPorFinca(c, partes);
   const excedidas = new Set(partes.filter((p) => p.excedio).map((p) => p.fincaId));
+  const periodo = (fincaId: string) => periodoDeProduccion(partes.filter((p) => p.fincaId === fincaId).map((p) => ({ from: p.fecha, to: p.fecha })))!;
   const gramos = lotes.reduce((s, l) => s + l.gramos, 0);
   return {
     ...e, etapa: etapaAlcanzada(e.destino, hitos),
@@ -59,7 +60,7 @@ export async function detalleEmbarque(c: Contexto, id: string): Promise<Embarque
     gramos, lotes, fincas: grupos.length,
     origenes: grupos.map(({ finca, gramos: g }) => ({
       finca: { id: finca.id, codigo: finca.codigo, nombre: finca.nombre }, productor: finca.productor.nombre, gramos: g,
-      estado: finca.habilitacion.estado, hectareas: finca.hectareas, geometria: finca.geometria,
+      estado: finca.habilitacion.estado, hectareas: finca.hectareas, geometria: finca.geometria, periodo: periodo(finca.id),
     })),
     fincasEnRiesgo: estaSellado(e.estado) && e.destino === 'UE' ? grupos.filter((g) => g.finca.habilitacion.estado !== 'HABILITADA').length : 0,
     revision: e.estado !== 'BORRADOR' ? null : revisarEmbarque({

@@ -1,5 +1,6 @@
 import { geometriaEnJson } from './coordenadas.ts';
 import { UMBRAL_POLIGONO_HA, type Geometria } from './geometria.ts';
+import type { EstadoFinca } from './habilitacion.ts';
 
 /**
  * Fechas de producción que pide el art. 9.1.d del reglamento, en AAAA-MM-DD. Se toman de la primera y la última compra
@@ -13,12 +14,19 @@ export function periodoDeProduccion(periodos: readonly PeriodoDeProduccion[]): P
   return { from: periodos.map((p) => p.from).sort()[0]!, to: periodos.map((p) => p.to).sort().at(-1)! };
 }
 
-export type FincaDeclarada = { productor: string; lugar: string; hectareas: number; geometria: Geometria; productionPeriod?: PeriodoDeProduccion };
+export type FincaDeclarada = {
+  codigo?: string; productor: string; lugar: string; hectareas: number; geometria: Geometria;
+  productionPeriod?: PeriodoDeProduccion; habilitacion?: EstadoFinca;
+};
+
+/** Para quien lee el GeoJSON en Europa. */
+const ELEGIBILIDAD: Record<EstadoFinca, string> = { HABILITADA: 'eligible', PENDIENTE: 'pending', BLOQUEADA: 'blocked' };
 
 /**
  * GeoJSON con las propiedades que reconoce el sistema de información europeo, en texto: las coordenadas llevan
  * siempre seis decimales, ceros finales incluidos. El área de un punto debe ir como número: si falta, el sistema
- * asume 4 ha, y si llega como texto, la toma como cero.
+ * asume 4 ha, y si llega como texto, la toma como cero. Los datos del embarque (partida, masa neta) no van aquí:
+ * son campos del formulario de la declaración y están en el expediente.
  */
 export function geojsonEuropeo(fincas: readonly FincaDeclarada[]): string {
   return canonico({
@@ -30,8 +38,11 @@ export function geojsonEuropeo(fincas: readonly FincaDeclarada[]): string {
         ProducerCountry: 'EC',
         ProductionPlace: f.lugar,
         Area: Number((f.hectareas || UMBRAL_POLIGONO_HA).toFixed(2)),
-        // El sistema europeo ignora las propiedades que no reconoce; para el importador, esta es la fecha de producción.
+        // El sistema europeo ignora las propiedades que no reconoce. Estas son para el importador: qué finca es,
+        // cuándo se produjo su cacao (art. 9.1.d) y con qué estado salió.
+        plotCode: f.codigo,
         productionPeriod: f.productionPeriod,
+        eligibility: f.habilitacion && ELEGIBILIDAD[f.habilitacion],
       },
       geometry: new JsonEscrito(geometriaEnJson(f.geometria)),
     })),

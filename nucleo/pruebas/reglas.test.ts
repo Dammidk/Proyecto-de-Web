@@ -269,6 +269,12 @@ describe('expediente', () => {
     expect(JSON.parse(texto).features[0].properties).toEqual({ ProducerName: 'Rosa Quiñónez', ProducerCountry: 'EC', ProductionPlace: 'La Unión, Quinindé', Area: 2.35 });
     expect(texto).toContain('"coordinates":[-79.400000,0.100000]');
   });
+  it('agrega para el importador el código de la finca y con qué estado salió', () => {
+    const texto = geojsonEuropeo([{ codigo: 'F-0007', productor: 'Rosa', lugar: 'La Unión', hectareas: 2, geometria: { type: 'Point', coordinates: [-79.4, 0.1] }, habilitacion: 'HABILITADA' }]);
+    const g = JSON.parse(texto);
+    expect(g.features[0].properties).toMatchObject({ ProducerCountry: 'EC', plotCode: 'F-0007', eligibility: 'eligible' });
+    expect(Object.keys(g).sort()).toEqual(['features', 'type']);
+  });
   it('el periodo de producción va de la primera a la última compra', () => {
     expect(periodoDeProduccion([{ from: '2026-11-03', to: '2026-12-01' }, { from: '2026-10-20', to: '2026-11-15' }])).toEqual({ from: '2026-10-20', to: '2026-12-01' });
     expect(periodoDeProduccion([])).toBeNull();

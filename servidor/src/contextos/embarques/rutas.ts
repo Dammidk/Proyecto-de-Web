@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { geojsonEuropeo, type Geometria, type PeriodoDeProduccion } from '@tendal/nucleo';
+import { geojsonEuropeo, type EstadoFinca, type Geometria, type PeriodoDeProduccion } from '@tendal/nucleo';
 import type { Base } from '../../plataforma/base.ts';
 import { enrutador, noExiste } from '../../plataforma/http.ts';
 import * as casos from './casos.ts';
@@ -34,7 +34,10 @@ export function rutasEmbarques(app: FastifyInstance, base: Base) {
   ruta('GET', '/api/embarques/:id/geojson', { accion: 'ver.expediente', limite: 'pesadas' }, async (c, { parametros, respuesta }) => {
     const e = await expedienteDe(c, parametros.id!);
     const { fincas } = JSON.parse(e.expediente) as {
-      fincas: { productor: string; nombre: string; sector: string; canton: string; hectareas: number; geometria: Geometria; productionPeriod?: PeriodoDeProduccion }[];
+      fincas: {
+        codigo: string; productor: string; nombre: string; sector: string; canton: string; hectareas: number; geometria: Geometria;
+        productionPeriod?: PeriodoDeProduccion; habilitacion?: EstadoFinca;
+      }[];
     };
     descarga(respuesta, `${e.codigo}-fincas.geojson`, 'application/geo+json; charset=utf-8');
     return geojsonEuropeo(fincas.map((f) => ({ ...f, lugar: `${f.nombre}, ${f.sector}, ${f.canton}` })));

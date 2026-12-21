@@ -115,14 +115,17 @@ export async function cerrarEmbarque(c: Contexto, id: string) {
     embarque: { codigo: e.codigo, destino: e.destino, comprador: detalle.comprador, paisDestino: detalle.paisDestino, contrato: detalle.contrato, cerradoEn: c.ahora.toISOString() },
     organizacion: org,
     producto: {
-      nombre: 'Cacao en grano', especie: 'Theobroma cacao L.', partida: '1801.00', paisDeProduccion: 'EC', gramos: detalle.gramos,
+      nombre: 'Cacao en grano', especie: 'Theobroma cacao L.', partida: '1801.00', descripcionPartida: 'Cacao en grano, entero o partido, crudo o tostado',
+      paisDeProduccion: 'EC', gramos: detalle.gramos, masaNetaKg: detalle.gramos / 1000,
       productionPeriod: periodoDeProduccion(fincas.map((f) => f.productionPeriod)),
     },
     declaracion: { reglamento: 'Reglamento (UE) 2023/1115', fechaDeCorte: FECHA_DE_CORTE },
     lotes: detalle.lotes.map(({ codigo, variedad, gramos, humedad }) => ({ codigo, variedad, gramos, humedad })),
-    fincas: fincas.map(({ id: fincaId, ...f }) => ({
-      ...f, geometria: new JsonEscrito(geometriaEnJson(f.geometria)), gramos: detalle.origenes.find((o) => o.finca.id === fincaId)!.gramos,
-    })),
+    fincas: fincas.map(({ id: fincaId, ...f }) => {
+      const origen = detalle.origenes.find((o) => o.finca.id === fincaId)!;
+      // El estado con que salió: en un embarque europeo todas están habilitadas; en uno nacional puede haber pendientes.
+      return { ...f, geometria: new JsonEscrito(geometriaEnJson(f.geometria)), gramos: origen.gramos, habilitacion: origen.estado };
+    }),
     comprobaciones: detalle.revision.puntos.map(({ titulo, resultado, detalle: texto }) => ({ titulo, resultado, detalle: texto })),
     registro: { eslabones: registro.registros, huella: registro.huella },
   });

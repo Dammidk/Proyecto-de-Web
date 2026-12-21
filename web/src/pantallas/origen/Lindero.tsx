@@ -3,7 +3,7 @@ import { FileUp, LocateFixed, MapPin, Redo2, Save, Trash2, Undo2 } from 'lucide-
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import {
-  areaHectareas, hectareasComunes, normalizar, revisarTrazado, UMBRAL_POLIGONO_HA,
+  areaHectareas, escribirGeometria, hectareasComunes, normalizar, revisarTrazado, UMBRAL_POLIGONO_HA,
   type FincaDetalle, type FincaResumen, type Geometria, type Posicion,
 } from '@tendal/nucleo';
 import { pedir, useAccion, useDatos } from '../../api.ts';
@@ -49,7 +49,8 @@ function Editor({ f }: { f: FincaDetalle }) {
     () => (!geometria || problema ? [] : otras.map((x) => ({ x, ha: hectareasComunes(geometria, x.geometria) })).filter((p) => p.ha > 0.001)),
     [geometria, problema, otras]);
   const cambio = JSON.stringify(geometria) !== JSON.stringify(f.geometria);
-  const guardar = useAccion(() => pedir('PUT', `/api/fincas/${f.id}/trazado`, { geometria }), () => {
+  // El mapa y el GPS dan más decimales de los necesarios; se envían como texto con seis, ceros finales incluidos.
+  const guardar = useAccion(() => pedir('PUT', `/api/fincas/${f.id}/trazado`, { geometria: geometria && escribirGeometria(geometria) }), () => {
     avisar('Lindero guardado');
     void ir(`/origen/fincas/${f.id}`);
   });
@@ -188,7 +189,7 @@ function Editor({ f }: { f: FincaDetalle }) {
         </section>
         <section className="pila-corta">
           <h2>Importar un archivo</h2>
-          <p className="menor suave">GeoJSON o KML, como los que exportan Google Earth y las aplicaciones de GPS.</p>
+          <p className="menor suave">GeoJSON o KML, como los que exportan Google Earth y las aplicaciones de GPS. Cada coordenada debe traer al menos 6 decimales.</p>
           <div><Boton chico onClick={() => archivo.current?.click()}><FileUp aria-hidden />Elegir archivo</Boton></div>
           <input ref={archivo} type="file" hidden accept=".geojson,.json,.kml" onChange={(e) => void importar(e.target.files?.[0])} />
         </section>

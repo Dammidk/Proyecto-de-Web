@@ -40,6 +40,8 @@ export type FincaResumen = {
 
 export type RevisionBosque = {
   id: string; resultado: ResultadoEvaluacion; fuente: FuenteBosque; detalle: string;
+  /** Fecha de la imagen o de la visita. Las revisiones anteriores a que se pidiera no la tienen. */
+  fechaEvidencia: string | null;
   versionTrazado: number; usuario: string; creadaEn: string;
 };
 export type DocumentoFinca = { id: string; nombre: string; clase: ClaseDocumento; tipoMime: string; bytes: number; huella: string; creadoEn: string };

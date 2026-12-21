@@ -19,6 +19,7 @@ export const FUENTES_BOSQUE = {
   SATELITE: 'Imagen satelital',
   MAPA_OFICIAL: 'Mapa oficial de cobertura',
   VISITA: 'Visita a la finca',
+  OTRA: 'Otra fuente',
 } as const;
 export type FuenteBosque = keyof typeof FUENTES_BOSQUE;
 

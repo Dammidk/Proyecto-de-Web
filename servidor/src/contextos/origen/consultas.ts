@@ -20,7 +20,7 @@ export async function cargarFincas(c: Contexto, filtro: { ids?: string[]; produc
   const filas = await c.sql<FilaFinca[]>`
     select f.id, f.codigo, f.nombre, f.canton, f.sector, f.variedad, f.hectareas, f.geometria, f.version_trazado,
       f.tenencia, f.referencia_tenencia, p.id as productor_id, p.nombre as productor, p.codigo as productor_codigo,
-      (select json_build_object('resultado', r.resultado, 'versionTrazado', r.version_trazado)
+      (select json_build_object('resultado', r.resultado, 'versionTrazado', r.version_trazado, 'fechaEvidencia', r.fecha_evidencia)
         from revisiones_bosque r where r.finca_id = f.id order by r.creada_en desc limit 1) as evaluacion,
       (select coalesce(json_agg(json_build_object('codigo', v.codigo, 'proporcion', s.hectareas / least(f.hectareas, v.hectareas))), '[]')
         from solapes s join fincas v on v.id = case when s.finca_a = f.id then s.finca_b else s.finca_a end
@@ -52,7 +52,7 @@ export async function detalleFinca(c: Contexto, id: string): Promise<FincaDetall
   const [extra] = await c.sql<Pick<FincaDetalle, 'anioSiembra' | 'tenencia' | 'referenciaTenencia' | 'versionTrazado'>[]>`
     select anio_siembra, tenencia, referencia_tenencia, version_trazado from fincas where id = ${id} and organizacion_id = ${c.org}`;
   const revisiones = await c.sql<FincaDetalle['revisiones']>`
-    select r.id, r.resultado, r.fuente, r.detalle, r.version_trazado, u.nombre as usuario, r.creada_en
+    select r.id, r.resultado, r.fuente, r.detalle, r.fecha_evidencia, r.version_trazado, u.nombre as usuario, r.creada_en
     from revisiones_bosque r join usuarios u on u.id = r.usuario_id
     where r.finca_id = ${id} and r.organizacion_id = ${c.org} order by r.creada_en desc`;
   const documentos = !puede(c.usuario.rol, 'ver.documentos') ? null : await c.sql<NonNullable<FincaDetalle['documentos']>>`

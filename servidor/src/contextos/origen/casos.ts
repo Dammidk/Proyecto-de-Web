@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import {
   hectareas as textoHectareas, areaHectareas, caja, CANTONES, FUENTES_BOSQUE, hectareasComunes, identificacionValida, leerGeometria, normalizar,
-  PATRON_COORDENADA, ReglaIncumplida, revisarPrecision, revisarTrazado, TENENCIAS, VARIEDADES,
+  PATRON_COORDENADA, ReglaIncumplida, revisarEvidencia, revisarPrecision, revisarTrazado, TENENCIAS, VARIEDADES,
   type ClaseDocumento, type FuenteBosque, type Geometria, type GeometriaEscrita, type Tenencia, type Variedad,
 } from '@tendal/nucleo';
 import { hoy, siguienteCodigo, type Contexto } from '../../plataforma/base.ts';
@@ -46,6 +46,8 @@ export const DatosTrazado = z.object({
 export const DatosRevisionBosque = z.object({
   resultado: z.enum(['SIN_DEFORESTACION', 'CON_DEFORESTACION', 'NO_CONCLUYENTE'], 'Elige el resultado.'),
   fuente: z.enum(claves<FuenteBosque>(FUENTES_BOSQUE), 'Elige la fuente.'),
+  /** Fecha de la imagen o de la visita. Obligatoria para declarar que no hubo deforestación. */
+  fechaEvidencia: z.union([z.literal('').transform(() => null), z.iso.date('Escribe una fecha válida.'), z.null()]).default(null),
   detalle: z.string().trim().min(10, 'Explica en qué te basaste (al menos 10 caracteres).').max(1000),
 });
 
@@ -121,6 +123,7 @@ export async function trazarFinca(c: Contexto, id: string, d: { geometria: Geome
 }
 
 export async function revisarBosque(c: Contexto, id: string, d: z.output<typeof DatosRevisionBosque>) {
+  revisarEvidencia(d, hoy(c.ahora));
   const f = await bloquearFinca(c, id);
   if (!f.geometria) throw new ReglaIncumplida('SIN_UBICACION', 'Primero ubica la finca en el mapa: la revisión se hace sobre ese lugar.');
   await c.sql`insert into revisiones_bosque ${c.sql({ ...d, organizacionId: c.org, fincaId: id, versionTrazado: f.versionTrazado, usuarioId: c.usuario.id, creadaEn: c.ahora })}`;

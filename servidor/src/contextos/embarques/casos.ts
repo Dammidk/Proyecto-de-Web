@@ -96,12 +96,12 @@ export async function cerrarEmbarque(c: Contexto, id: string) {
   const fincas = await c.sql<{
     codigo: string; nombre: string; canton: string; sector: string; hectareas: number; variedad: Variedad; anioSiembra: number | null;
     geometria: Geometria; versionTrazado: number; tenencia: string; referenciaTenencia: string; productor: string; identificacion: string;
-    revision: { fecha: string; resultado: string; fuente: string; detalle: string };
+    revision: { fecha: string; resultado: string; fuente: string; fechaEvidencia: string; detalle: string };
     documentos: { nombre: string; clase: string; huella: string }[]; productionPeriod: PeriodoDeProduccion; id: string;
   }[]>`
     select f.id, f.codigo, f.nombre, f.canton, f.sector, f.hectareas, f.variedad, f.anio_siembra, f.geometria, f.version_trazado, f.tenencia,
       f.referencia_tenencia, p.nombre as productor, p.identificacion,
-      (select json_build_object('fecha', r.creada_en, 'resultado', r.resultado, 'fuente', r.fuente, 'detalle', r.detalle)
+      (select json_build_object('fecha', r.creada_en, 'resultado', r.resultado, 'fuente', r.fuente, 'fechaEvidencia', r.fecha_evidencia, 'detalle', r.detalle)
         from revisiones_bosque r where r.finca_id = f.id order by r.creada_en desc limit 1) as revision,
       (select coalesce(json_agg(json_build_object('nombre', d.nombre, 'clase', d.clase, 'huella', d.huella) order by d.creado_en), '[]') from documentos d where d.finca_id = f.id) as documentos,
       (select json_build_object('from', min(r.fecha), 'to', max(r.fecha)) from composicion_embarques x join recepciones r on r.id = x.recepcion_id

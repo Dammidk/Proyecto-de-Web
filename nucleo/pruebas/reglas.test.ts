@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   aGramos, areaHectareas, campanaDe, canonico, cedulaValida, clasificar, completarCedula, comprobarMezcla,
-  cupoDeFinca, escribirGeometria, etapaDeLote, evaluarCupo, evaluarFinca, extraer, geojsonEuropeo, geometriaDeGeojson, geometriaEnJson,
+  cupoDeFinca, escribirGeometria, etapaDeLote, evaluarCupo, FECHA_DE_CORTE, evaluarFinca, extraer, geojsonEuropeo, geometriaDeGeojson, geometriaEnJson,
   hectareasComunes, humedadConjunta, identificacionValida, JsonEscrito, LIMITES_POR_GRADO, liquidar, mezclar, normalizar, periodoDeProduccion,
-  pesoTotal, POLITICA_INICIAL, puedePasar, repartir, revisarConteo, revisarEmbarque, revisarPrecision, revisarTrazado, secar,
-  type AnalisisCalidad, type DatosFinca, type DatosRevision, type GeometriaPoligono, type Posicion,
+  pesoTotal, POLITICA_INICIAL, puedePasar, repartir, revisarConteo, revisarEmbarque, revisarEvidencia, revisarPrecision, revisarTrazado, secar,
+  type AnalisisCalidad, type DatosFinca, type DatosRevision, type GeometriaPoligono, type Posicion, type ResultadoEvaluacion,
 } from '../src/index.ts';
 
 /** Cuadrado de lado aproximado en metros, con la esquina suroeste en la posición dada. */
@@ -129,7 +129,7 @@ describe('cupo por finca', () => {
 describe('habilitación de la finca', () => {
   const buena: DatosFinca = {
     tipoGeometria: 'Polygon', hectareas: 6, versionTrazado: 2, tenencia: 'ESCRITURA', referenciaTenencia: 'Notaría 2, 1450', documentosTenencia: 1,
-    evaluacion: { resultado: 'SIN_DEFORESTACION', versionTrazado: 2 }, solapes: [{ codigo: 'F-0009', proporcion: 0.02 }],
+    evaluacion: { resultado: 'SIN_DEFORESTACION', versionTrazado: 2, fechaEvidencia: '2026-08-14' }, solapes: [{ codigo: 'F-0009', proporcion: 0.02 }],
   };
   it('habilita cuando todo está en regla, con tolerancia de GPS', () => expect(evaluarFinca(buena)).toEqual({ estado: 'HABILITADA', motivos: [] }));
   it('exige lindero completo desde 4 ha', () => {
@@ -139,7 +139,20 @@ describe('habilitación de la finca', () => {
   it('invalida la revisión de bosque si cambió el lindero', () =>
     expect(evaluarFinca({ ...buena, versionTrazado: 3 }).motivos[0]?.requisito).toBe('BOSQUE'));
   it('la deforestación bloquea aunque haya cambiado el lindero', () =>
-    expect(evaluarFinca({ ...buena, versionTrazado: 9, evaluacion: { resultado: 'CON_DEFORESTACION', versionTrazado: 2 } }).estado).toBe('BLOQUEADA'));
+    expect(evaluarFinca({ ...buena, versionTrazado: 9, evaluacion: { resultado: 'CON_DEFORESTACION', versionTrazado: 2, fechaEvidencia: null } }).estado).toBe('BLOQUEADA'));
+  it('una revisión sin fecha de evidencia no basta para habilitar', () =>
+    expect(evaluarFinca({ ...buena, evaluacion: { resultado: 'SIN_DEFORESTACION', versionTrazado: 2, fechaEvidencia: null } }))
+      .toMatchObject({ estado: 'PENDIENTE', motivos: [{ requisito: 'BOSQUE', mensaje: expect.stringContaining('repetirla') }] }));
+  it('la evidencia de bosque tiene fecha, no es futura y es posterior al corte', () => {
+    const revisar = (resultado: ResultadoEvaluacion, fechaEvidencia: string | null) => () => revisarEvidencia({ resultado, fechaEvidencia }, '2026-12-21');
+    expect(revisar('SIN_DEFORESTACION', '2026-12-21')).not.toThrow();
+    expect(revisar('SIN_DEFORESTACION', null)).toThrow(regla('SIN_FECHA_DE_EVIDENCIA'));
+    expect(revisar('SIN_DEFORESTACION', FECHA_DE_CORTE)).toThrow(regla('EVIDENCIA_ANTERIOR_AL_CORTE'));
+    expect(revisar('SIN_DEFORESTACION', '2026-12-22')).toThrow(regla('EVIDENCIA_FUTURA'));
+    expect(revisar('NO_CONCLUYENTE', null)).not.toThrow();
+    expect(revisar('CON_DEFORESTACION', '2027-01-01')).toThrow(regla('EVIDENCIA_FUTURA'));
+    expect(revisar('SIN_DEFORESTACION', null)).toThrow(expect.objectContaining({ detalles: { campos: { fechaEvidencia: expect.any(String) } } }));
+  });
   it('para Europa la tenencia necesita tipo, referencia y archivo', () => {
     const tenencia = (d: Partial<DatosFinca>) => evaluarFinca({ ...buena, ...d }).motivos.filter((m) => m.requisito === 'TENENCIA').map((m) => m.mensaje);
     expect(tenencia({ documentosTenencia: 0 })).toEqual([expect.stringContaining('adjuntar el documento')]);

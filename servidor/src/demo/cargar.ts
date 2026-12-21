@@ -175,9 +175,12 @@ for (const [i, nombre] of NOMBRES.entries()) {
       const geometria = escribirGeometria(soloPunto ? { type: 'Point', coordinates: [lon, lat] } : contorno(lon, lat, hectareas));
       await como('CAMPO', ahora, (c) => trazarFinca(c, f.id, { geometria }));
       if (n !== 15) {
+        // La visita fue el día anterior a registrarla; la imagen satelital más reciente, de unas semanas antes.
+        const visita = n % 5 === 0;
+        const fechaEvidencia = hoy(new Date(ahora.getTime() + (visita ? 1 : -(10 + (n % 4) * 9)) * DIA));
         await como('CAMPO', new Date(ahora.getTime() + 2 * DIA), (c) => revisarBosque(c, f.id, n === 30
-          ? { resultado: 'CON_DEFORESTACION', fuente: 'SATELITE', detalle: 'Claro de unas 0,8 ha abierto en 2022 dentro del lindero.' }
-          : { resultado: 'SIN_DEFORESTACION', fuente: n % 5 === 0 ? 'VISITA' : 'SATELITE', detalle: n % 5 === 0 ? 'Recorrido del lindero. Plantación adulta con sombra de laurel y guayacán.' : 'Serie de imágenes de 2018 a 2026 sin pérdida de cobertura arbórea.' }));
+          ? { resultado: 'CON_DEFORESTACION', fuente: 'SATELITE', fechaEvidencia, detalle: 'Claro de unas 0,8 ha abierto en 2022 dentro del lindero.' }
+          : { resultado: 'SIN_DEFORESTACION', fuente: visita ? 'VISITA' : 'SATELITE', fechaEvidencia, detalle: visita ? 'Recorrido del lindero. Plantación adulta con sombra de laurel y guayacán.' : 'Serie de imágenes de 2018 a 2026 sin pérdida de cobertura arbórea.' }));
       }
     }
     const buena = ![7, 12, 15, 19, 20, 27, 30].includes(n);
@@ -315,7 +318,7 @@ const [alcanzada] = await base<{ id: string }[]>`
   select r.finca_id as id from composicion_embarques x join recepciones r on r.id = x.recepcion_id join embarques e on e.id = x.embarque_id
   where e.codigo in ('E-0002', 'E-0004') group by r.finca_id having count(distinct e.id) = 2 order by min(x.gramos) limit 1`;
 await como('CAMPO', momento(ultimoDia, 14), (c) => revisarBosque(c, alcanzada!.id, {
-  resultado: 'NO_CONCLUYENTE', fuente: 'SATELITE', detalle: 'La imagen de noviembre muestra un claro en el borde norte. Puede ser renovación de cacao viejo: falta visita.',
+  resultado: 'NO_CONCLUYENTE', fuente: 'SATELITE', fechaEvidencia: hoy(momento(ultimoDia - 3, 10)), detalle: 'La imagen de noviembre muestra un claro en el borde norte. Puede ser renovación de cacao viejo: falta visita.',
 }));
 
 const [r] = await base<Record<string, number>[]>`select (select count(*) from fincas) as fincas, (select count(*) from recepciones) as compras, (select count(*) from lotes) as lotes, (select count(*) from eventos) as eventos`;

@@ -1,8 +1,8 @@
 import { randomInt } from 'node:crypto';
 import { z } from 'zod';
 import {
-  estaRetenido, kg, aGramos, canonico, extraer, FECHA_DE_CORTE, nuevaGuia, puedePasar, ReglaIncumplida,
-  type Destino, type EstadoEmbarque, type Geometria, type Variedad,
+  estaRetenido, kg, aGramos, canonico, extraer, FECHA_DE_CORTE, nuevaGuia, periodoDeProduccion, puedePasar, ReglaIncumplida,
+  type Destino, type EstadoEmbarque, type Geometria, type PeriodoDeProduccion, type Variedad,
 } from '@tendal/nucleo';
 import { siguienteCodigo, type Contexto } from '../../plataforma/base.ts';
 import { noExiste } from '../../plataforma/http.ts';
@@ -97,13 +97,15 @@ export async function cerrarEmbarque(c: Contexto, id: string) {
     codigo: string; nombre: string; canton: string; sector: string; hectareas: number; variedad: Variedad; anioSiembra: number | null;
     geometria: Geometria; versionTrazado: number; tenencia: string; referenciaTenencia: string; productor: string; identificacion: string;
     revision: { fecha: string; resultado: string; fuente: string; detalle: string };
-    documentos: { nombre: string; huella: string }[]; id: string;
+    documentos: { nombre: string; huella: string }[]; productionPeriod: PeriodoDeProduccion; id: string;
   }[]>`
     select f.id, f.codigo, f.nombre, f.canton, f.sector, f.hectareas, f.variedad, f.anio_siembra, f.geometria, f.version_trazado, f.tenencia,
       f.referencia_tenencia, p.nombre as productor, p.identificacion,
       (select json_build_object('fecha', r.creada_en, 'resultado', r.resultado, 'fuente', r.fuente, 'detalle', r.detalle)
         from revisiones_bosque r where r.finca_id = f.id order by r.creada_en desc limit 1) as revision,
-      (select coalesce(json_agg(json_build_object('nombre', d.nombre, 'huella', d.huella) order by d.creado_en), '[]') from documentos d where d.finca_id = f.id) as documentos
+      (select coalesce(json_agg(json_build_object('nombre', d.nombre, 'huella', d.huella) order by d.creado_en), '[]') from documentos d where d.finca_id = f.id) as documentos,
+      (select json_build_object('from', min(r.fecha), 'to', max(r.fecha)) from composicion_embarques x join recepciones r on r.id = x.recepcion_id
+        where x.embarque_id = ${id} and r.finca_id = f.id) as production_period
     from fincas f join productores p on p.id = f.productor_id
     where f.organizacion_id = ${c.org} and f.id in ${c.sql(detalle.origenes.map((o) => o.finca.id))} order by f.codigo`;
   const [org] = await c.sql<{ nombre: string; ruc: string | null; canton: string; provincia: string }[]>`select nombre, ruc, canton, provincia from organizaciones where id = ${c.org}`;
@@ -112,7 +114,10 @@ export async function cerrarEmbarque(c: Contexto, id: string) {
     formato: 'tendal.expediente/1',
     embarque: { codigo: e.codigo, destino: e.destino, comprador: detalle.comprador, paisDestino: detalle.paisDestino, contrato: detalle.contrato, cerradoEn: c.ahora.toISOString() },
     organizacion: org,
-    producto: { nombre: 'Cacao en grano', especie: 'Theobroma cacao L.', partida: '1801.00', paisDeProduccion: 'EC', gramos: detalle.gramos },
+    producto: {
+      nombre: 'Cacao en grano', especie: 'Theobroma cacao L.', partida: '1801.00', paisDeProduccion: 'EC', gramos: detalle.gramos,
+      productionPeriod: periodoDeProduccion(fincas.map((f) => f.productionPeriod)),
+    },
     declaracion: { reglamento: 'Reglamento (UE) 2023/1115', fechaDeCorte: FECHA_DE_CORTE },
     lotes: detalle.lotes.map(({ codigo, variedad, gramos, humedad }) => ({ codigo, variedad, gramos, humedad })),
     fincas: fincas.map(({ id: fincaId, ...f }) => ({ ...f, gramos: detalle.origenes.find((o) => o.finca.id === fincaId)!.gramos })),

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   aGramos, areaHectareas, campanaDe, canonico, cedulaValida, clasificar, completarCedula, comprobarMezcla,
   cupoDeFinca, etapaDeLote, evaluarCupo, evaluarFinca, extraer, geojsonEuropeo, hectareasComunes, humedadConjunta,
-  identificacionValida, LIMITES_POR_GRADO, liquidar, mezclar, normalizar, pesoTotal, POLITICA_INICIAL, puedePasar,
+  identificacionValida, LIMITES_POR_GRADO, liquidar, mezclar, normalizar, periodoDeProduccion, pesoTotal, POLITICA_INICIAL, puedePasar,
   repartir, revisarConteo, revisarEmbarque, revisarTrazado, secar,
   type AnalisisCalidad, type DatosFinca, type DatosRevision, type GeometriaPoligono, type Posicion,
 } from '../src/index.ts';
@@ -226,6 +226,12 @@ describe('expediente', () => {
   it('declara el área como número y el país en ISO2', () => {
     const g = geojsonEuropeo([{ productor: 'Rosa Quiñónez', lugar: 'La Unión, Quinindé', hectareas: 2.345, geometria: { type: 'Point', coordinates: [-79.4, 0.1] } }]);
     expect(g.features[0]?.properties).toEqual({ ProducerName: 'Rosa Quiñónez', ProducerCountry: 'EC', ProductionPlace: 'La Unión, Quinindé', Area: 2.35 });
+  });
+  it('el periodo de producción va de la primera a la última compra', () => {
+    expect(periodoDeProduccion([{ from: '2026-11-03', to: '2026-12-01' }, { from: '2026-10-20', to: '2026-11-15' }])).toEqual({ from: '2026-10-20', to: '2026-12-01' });
+    expect(periodoDeProduccion([])).toBeNull();
+    const g = geojsonEuropeo([{ productor: 'Rosa', lugar: 'La Unión', hectareas: 2, geometria: { type: 'Point', coordinates: [-79.4, 0.1] }, productionPeriod: { from: '2026-10-20', to: '2026-12-01' } }]);
+    expect(g.features[0]?.properties.productionPeriod).toEqual({ from: '2026-10-20', to: '2026-12-01' });
   });
   it('el texto canónico no depende del orden de las claves', () => {
     expect(canonico({ b: 1, a: [{ d: null, c: 'ñ' }], x: undefined })).toBe('{"a":[{"c":"ñ","d":null}],"b":1}');

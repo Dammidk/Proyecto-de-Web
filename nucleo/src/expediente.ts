@@ -1,6 +1,18 @@
 import { UMBRAL_POLIGONO_HA, type Geometria } from './geometria.ts';
 
-export type FincaDeclarada = { productor: string; lugar: string; hectareas: number; geometria: Geometria };
+/**
+ * Fechas de producción que pide el art. 9.1.d del reglamento, en AAAA-MM-DD. Se toman de la primera y la última compra
+ * de la finca que forman parte del embarque: el cacao se cosecha todo el año y llega a la báscula días después.
+ */
+export type PeriodoDeProduccion = { from: string; to: string };
+
+/** El periodo que abarca a todos los demás. Sin compras no hay periodo. */
+export function periodoDeProduccion(periodos: readonly PeriodoDeProduccion[]): PeriodoDeProduccion | null {
+  if (periodos.length === 0) return null;
+  return { from: periodos.map((p) => p.from).sort()[0]!, to: periodos.map((p) => p.to).sort().at(-1)! };
+}
+
+export type FincaDeclarada = { productor: string; lugar: string; hectareas: number; geometria: Geometria; productionPeriod?: PeriodoDeProduccion };
 
 /**
  * GeoJSON con las propiedades que reconoce el sistema de información europeo. El área de un punto
@@ -16,6 +28,8 @@ export function geojsonEuropeo(fincas: readonly FincaDeclarada[]) {
         ProducerCountry: 'EC',
         ProductionPlace: f.lugar,
         Area: Number((f.hectareas || UMBRAL_POLIGONO_HA).toFixed(2)),
+        // El sistema europeo ignora las propiedades que no reconoce; para el importador, esta es la fecha de producción.
+        productionPeriod: f.productionPeriod,
       },
       geometry: f.geometria,
     })),

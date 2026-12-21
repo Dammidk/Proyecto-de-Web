@@ -40,7 +40,8 @@ export function geojsonEuropeo(fincas: readonly FincaDeclarada[]): string {
 
 /** Un valor que ya está escrito en JSON y debe salir tal cual, como las coordenadas con sus seis decimales. */
 export class JsonEscrito {
-  constructor(readonly texto: string) {}
+  readonly texto: string;
+  constructor(texto: string) { this.texto = texto; }
 }
 
 /** Texto único para un mismo contenido: claves ordenadas y sin espacios. Sobre él se calcula la huella. */

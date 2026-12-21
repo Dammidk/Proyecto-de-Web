@@ -1,5 +1,5 @@
 import { ReglaIncumplida } from './errores.ts';
-import type { Destino } from './lotes.ts';
+import type { Destino } from './destinos.ts';
 import type { Gramos } from './masa.ts';
 
 /** Lo que pasa con un embarque desde que sale de la bodega hasta que el comprador lo recibe. */

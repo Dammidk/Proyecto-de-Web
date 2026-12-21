@@ -7,7 +7,7 @@ import type { Comprobacion, EstadoEmbarque } from './embarque.ts';
 import type { PeriodoDeProduccion } from './expediente.ts';
 import type { Geometria, Posicion } from './geometria.ts';
 import type { Habilitacion, ResultadoEvaluacion } from './habilitacion.ts';
-import type { Destino } from './lotes.ts';
+import type { Destino } from './destinos.ts';
 import type { Gramos } from './masa.ts';
 import type { Rol } from './permisos.ts';
 import type { PuertoDeDestino, PuertoDeSalida } from './puertos.ts';

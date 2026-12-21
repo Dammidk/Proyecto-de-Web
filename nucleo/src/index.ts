@@ -4,6 +4,7 @@ export * from './catalogos.ts';
 export * from './contratos.ts';
 export * from './coordenadas.ts';
 export * from './cupo.ts';
+export * from './destinos.ts';
 export * from './embarque.ts';
 export * from './errores.ts';
 export * from './expediente.ts';

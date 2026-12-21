@@ -1,4 +1,5 @@
 import { HUMEDAD_MAXIMA } from './calidad.ts';
+import { exigeOrigen, type Destino } from './destinos.ts';
 import { ReglaIncumplida } from './errores.ts';
 import { kg } from './formato.ts';
 import { repartir, type Gramos } from './masa.ts';
@@ -6,7 +7,6 @@ import type { EstadoGrano, PoliticaCompra } from './precio.ts';
 
 /** Gramos que aporta cada recepción a un lote. Es la respuesta a "¿de quién es este cacao?". */
 export type Composicion = ReadonlyMap<string, Gramos>;
-export type Destino = 'UE' | 'NACIONAL';
 
 export const pesoTotal = (c: Composicion): Gramos => [...c.values()].reduce((a, b) => a + b, 0);
 
@@ -39,8 +39,11 @@ export const DIAS_MAXIMOS_EN_BABA = 8;
 export type EtapaLote = 'BABA' | 'POR_SECAR' | 'LISTO_UE' | 'LISTO_NACIONAL';
 export type SituacionLote = { estado: EstadoGrano; destino: Destino; humedad: number | null; fincasSinHabilitar: number };
 
-/** Un lote europeo con una finca que perdió la habilitación queda retenido: no se exporta ni se junta con otros. */
-export const estaRetenido = (l: Pick<SituacionLote, 'destino' | 'fincasSinHabilitar'>) => l.destino === 'UE' && l.fincasSinHabilitar > 0;
+/**
+ * Un lote de un destino exigente con una finca que ya no cumple lo que ese destino pide queda retenido: no se exporta
+ * ni se junta con otros. fincasSinHabilitar cuenta esas fincas.
+ */
+export const estaRetenido = (l: Pick<SituacionLote, 'destino' | 'fincasSinHabilitar'>) => exigeOrigen(l.destino) && l.fincasSinHabilitar > 0;
 
 export function etapaDeLote(l: SituacionLote): EtapaLote {
   if (l.estado === 'BABA') return 'BABA';

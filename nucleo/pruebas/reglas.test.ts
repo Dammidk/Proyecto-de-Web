@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  aGramos, areaHectareas, campanaDe, canonico, cedulaValida, clasificar, completarCedula, comprobarMezcla,
-  cupoDeFinca, escribirGeometria, etapaDeLote, evaluarCupo, FECHA_DE_CORTE, evaluarFinca, extraer, geojsonEuropeo, geometriaDeGeojson, geometriaEnJson,
+  aGramos, aptaPara, areaHectareas, campanaDe, canonico, cedulaValida, CLAVES_DESTINO, clasificar, completarCedula, comprobarMezcla,
+  cupoDeFinca, escribirGeometria, estaRetenido, etapaDeLote, evaluarCupo, evaluarFinca, exigeOrigen, extraer, FECHA_DE_CORTE, geojsonEuropeo,
+  geometriaDeGeojson, geometriaEnJson,
   hectareasComunes, humedadConjunta, identificacionValida, JsonEscrito, LIMITES_POR_GRADO, liquidar, mezclar, normalizar, periodoDeProduccion,
-  pesoTotal, POLITICA_INICIAL, puedePasar, repartir, revisarConteo, revisarEmbarque, revisarEvidencia, revisarPrecision, revisarTrazado, secar,
+  pesoTotal, POLITICA_INICIAL, puedePasar, repartir, requisitosDe, revisarConteo, revisarEmbarque, revisarEvidencia, revisarPrecision, revisarTrazado, secar,
   type AnalisisCalidad, type DatosFinca, type DatosRevision, type GeometriaPoligono, type Posicion, type ResultadoEvaluacion,
 } from '../src/index.ts';
 
@@ -239,6 +240,25 @@ describe('embarque', () => {
     expect(puedePasar('BORRADOR', 'CERRADO')).toBe(true);
     expect(puedePasar('BORRADOR', 'DESPACHADO')).toBe(false);
     expect(puedePasar('DESPACHADO', 'ANULADO')).toBe(false);
+  });
+});
+
+describe('circuitos de destino', () => {
+  const pendiente = { estado: 'PENDIENTE' as const, motivos: [{ requisito: 'TENENCIA' as const, bloquea: false, mensaje: 'Falta el archivo' }] };
+  const bloqueada = { estado: 'BLOQUEADA' as const, motivos: [{ requisito: 'BOSQUE' as const, bloquea: true, mensaje: 'Deforestación' }] };
+  it('Europa exige los cuatro requisitos y el mercado nacional ninguno', () => {
+    expect(CLAVES_DESTINO).toEqual(['UE', 'NACIONAL']);
+    expect(requisitosDe('UE')).toEqual(['UBICACION', 'BOSQUE', 'TENENCIA', 'LINDEROS']);
+    expect([exigeOrigen('UE'), exigeOrigen('NACIONAL')]).toEqual([true, false]);
+  });
+  it('al mercado nacional puede ir cualquier finca; a Europa, solo las habilitadas', () => {
+    expect([pendiente, bloqueada].map((h) => aptaPara('NACIONAL', h))).toEqual([true, true]);
+    expect([pendiente, bloqueada].map((h) => aptaPara('UE', h))).toEqual([false, false]);
+    expect(aptaPara('UE', { estado: 'HABILITADA', motivos: [] })).toBe(true);
+  });
+  it('un lote se retiene solo en un circuito que exige origen', () => {
+    expect(estaRetenido({ destino: 'UE', fincasSinHabilitar: 1 })).toBe(true);
+    expect(estaRetenido({ destino: 'NACIONAL', fincasSinHabilitar: 1 })).toBe(false);
   });
 });
 

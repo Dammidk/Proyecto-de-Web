@@ -1,6 +1,6 @@
 import { HUMEDAD_MAXIMA } from './calidad.ts';
 import type { Habilitacion, Requisito } from './habilitacion.ts';
-import type { Destino } from './lotes.ts';
+import { requisitosDe, type Destino } from './destinos.ts';
 import type { Gramos } from './masa.ts';
 
 export type EstadoEmbarque = 'BORRADOR' | 'CERRADO' | 'DESPACHADO' | 'ENTREGADO' | 'ANULADO';
@@ -62,7 +62,8 @@ export function revisarEmbarque(d: DatosRevision): { puntos: Comprobacion[]; pue
         : 'El peso del embarque no cuadra con el de sus fincas.',
   });
 
-  for (const r of d.destino === 'UE' ? REQUISITOS : []) {
+  // Cada destino revisa lo que exige: el europeo, los cuatro requisitos; el nacional, ninguno.
+  for (const r of REQUISITOS.filter((x) => requisitosDe(d.destino).includes(x.requisito))) {
     const afectados = d.fincas.flatMap((f) => {
       const motivo = f.habilitacion.motivos.find((m) => m.requisito === r.requisito);
       return motivo ? [{ tipo: 'finca' as const, id: f.id, codigo: f.codigo, motivo: motivo.mensaje }] : [];

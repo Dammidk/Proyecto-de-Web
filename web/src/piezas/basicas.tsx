@@ -2,7 +2,7 @@ import { AlertTriangle, Ban, Check, CircleDashed, Info, Lock, Ship, TriangleAler
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { useEffect } from 'react';
 import { Link, useNavigate, type LinkProps } from 'react-router';
-import { ROLES, type Accion, type EstadoEmbarque, type EstadoFinca, type EstadoPago, type NivelCupo } from '@tendal/nucleo';
+import { CLAVES_DESTINO, DESTINOS, ROLES, type Accion, type Destino, type EstadoEmbarque, type EstadoFinca, type EstadoPago, type NivelCupo } from '@tendal/nucleo';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useActual, type ErrorApi } from '../api.ts';
 
@@ -33,7 +33,8 @@ const EMBARQUE: Record<EstadoEmbarque, [Tono, string]> = { BORRADOR: ['neutro', 
 export const SelloEmbarque = ({ estado, relleno }: { estado: EstadoEmbarque; relleno?: boolean }) => <Sello tono={EMBARQUE[estado][0]} {...(relleno ? { relleno } : {})}>{EMBARQUE[estado][1]}</Sello>;
 const PAGO: Record<EstadoPago, [Tono, string]> = { PENDIENTE: ['ambar', 'Por pagar'], PAGADA: ['verde', 'Pagada'], ANULADA: ['rojo', 'Anulada'] };
 export const SelloPago = ({ estado, relleno }: { estado: EstadoPago; relleno?: boolean }) => <Sello tono={PAGO[estado][0]} {...(relleno ? { relleno } : {})}>{PAGO[estado][1]}</Sello>;
-export const NOMBRE_DESTINO = { UE: 'Unión Europea', NACIONAL: 'Mercado nacional' } as const;
+/** Los nombres salen del catálogo de destinos del núcleo: un destino nuevo aparece aquí sin tocar la web. */
+export const NOMBRE_DESTINO = Object.fromEntries(CLAVES_DESTINO.map((d) => [d, DESTINOS[d].nombre])) as Record<Destino, string>;
 
 export function Nota({ tono, titulo, children }: { tono?: 'ambar' | 'rojo' | 'verde'; titulo?: string; children?: ReactNode }) {
   const Icono = tono === 'verde' ? Check : tono ? AlertTriangle : Info;

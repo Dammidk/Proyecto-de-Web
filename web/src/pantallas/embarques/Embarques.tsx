@@ -1,7 +1,7 @@
 import { Plus, Ship } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { ETAPAS_VIAJE, type Destino, type EmbarqueResumen } from '@tendal/nucleo';
+import { CLAVES_DESTINO, DESTINOS, ETAPAS_VIAJE, exigeOrigen, type Destino, type EmbarqueResumen } from '@tendal/nucleo';
 import { pedir, useActual, useDatos } from '../../api.ts';
 import { cuantos, fecha, masa } from '../../formato.ts';
 import { Boton, Codigo, Datos, Encabezado, FilaEnlace, NOMBRE_DESTINO, Sello, SelloEmbarque, useTitulo, Vacio } from '../../piezas/basicas.tsx';
@@ -40,7 +40,9 @@ export default function Embarques() {
         <VentanaFormulario titulo="Preparar embarque" boton="Crear embarque" exito="Embarque abierto. Agrega los lotes." alCerrar={() => setCreando(false)} inicial={{ destino: 'UE', comprador: '', paisDestino: '', contrato: '' }}
           enviar={(v) => pedir<{ id: string }>('POST', '/api/embarques', v)} alTerminar={(r) => void ir(`/embarques/${r.id}`)}>
           {(f) => <>
-            <CampoOpciones<Destino> etiqueta="¿A dónde va?" {...f.campo('destino')} opciones={[{ valor: 'UE', texto: 'Unión Europea', detalle: 'Exige todas las fincas habilitadas' }, { valor: 'NACIONAL', texto: 'Mercado nacional', detalle: 'Acepta cualquier lote seco' }]} />
+            <CampoOpciones<Destino> etiqueta="¿A dónde va?" {...f.campo('destino')} opciones={CLAVES_DESTINO.map((d) => ({
+              valor: d, texto: DESTINOS[d].nombre, detalle: exigeOrigen(d) ? 'Exige todas las fincas habilitadas' : 'Acepta cualquier lote seco',
+            }))} />
             <CamposComprador f={f} />
             <p className="menor suave">Puedes dejar el comprador para después. Hará falta para cerrar.</p>
           </>}

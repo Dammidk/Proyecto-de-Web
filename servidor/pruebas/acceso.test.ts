@@ -32,7 +32,7 @@ describe('matriz de acceso', () => {
     const r = await recibir(f.id, 30);
     const finca = async (c: Cliente) => (await c('GET', `/api/fincas/${f.id}`)).cuerpo;
     expect((await finca(gerencia)).entregas).toHaveLength(1);
-    expect(await finca(campo)).toMatchObject({ entregas: null, documentos: [] });
+    expect(await finca(campo)).toMatchObject({ entregas: null, documentos: [{ clase: 'TENENCIA', nombre: 'escritura.pdf' }] });
     expect(await finca(bodega)).toMatchObject({ entregas: null, documentos: null });
     expect((await campo('GET', '/api/productores')).cuerpo.every((p: { porPagarCentavos: unknown }) => p.porPagarCentavos === null)).toBe(true);
     const panorama = await bodega('GET', '/api/panorama');

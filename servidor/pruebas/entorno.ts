@@ -52,6 +52,7 @@ export async function estrenar(correo: string, temporal: string): Promise<Client
 
 export const CLAVE = 'una-clave-larga';
 export let gerencia: Cliente, acopio: Cliente, caja: Cliente, campo: Cliente, bodega: Cliente, consulta: Cliente, ajena: Cliente;
+let tecnicas: Cliente[];
 let serie = 100;
 
 /** Cuadrado de lado aproximado en metros, escrito como lo envía la web. Cada finca se separa de las demás para no solaparse. */
@@ -59,14 +60,23 @@ export function cuadrado(lon: number, lat: number, metros: number) {
   const d = metros / 111_000;
   return escribirGeometria({ type: 'Polygon', coordinates: [[[lon, lat], [lon + d, lat], [lon + d, lat + d], [lon, lat + d], [lon, lat]]] });
 }
-export async function nuevaFinca({ habilitada = true, hectareas = 5, variedad = 'NACIONAL' } = {}): Promise<{ id: string; codigo: string }> {
+/**
+ * Una finca de base, completa para ir a Europa salvo lo que se pida quitar. La registran por turnos otras dos personas
+ * de Campo, para que preparar el terreno no agote el límite de cambios por minuto de nadie.
+ */
+export async function nuevaFinca({ habilitada = true, hectareas = 5, variedad = 'NACIONAL', tenencia = true } = {}): Promise<{ id: string; codigo: string }> {
   serie += 1;
-  const p = await campo('POST', '/api/productores', { identificacion: completarCedula(`0801${String(serie).padStart(5, '0')}`), nombre: `Productora ${serie}`, canton: 'Quinindé', sector: 'La Unión' });
-  const f = await campo('POST', '/api/fincas', { productorId: p.cuerpo.id, nombre: `Finca ${serie}`, canton: 'Quinindé', sector: 'La Unión', variedad, hectareas, tenencia: 'ESCRITURA', referenciaTenencia: 'Notaría 1' });
+  const tecnica = tecnicas[serie % tecnicas.length]!;
+  const p = await tecnica('POST', '/api/productores', { identificacion: completarCedula(`0801${String(serie).padStart(5, '0')}`), nombre: `Productora ${serie}`, canton: 'Quinindé', sector: 'La Unión' });
+  const f = await tecnica('POST', '/api/fincas', { productorId: p.cuerpo.id, nombre: `Finca ${serie}`, canton: 'Quinindé', sector: 'La Unión', variedad, hectareas, tenencia: 'ESCRITURA', referenciaTenencia: 'Notaría 1' });
   expect(f.estado).toBe(201);
+  if (tenencia) {
+    const escritura = await tecnica('POST', `/api/fincas/${f.cuerpo.id}/documentos?nombre=escritura.pdf&clase=TENENCIA`, Buffer.from(`%PDF-1.7 escritura ${serie}`), { 'content-type': 'application/octet-stream' });
+    expect(escritura.estado).toBe(201);
+  }
   const lado = Math.sqrt(hectareas * 10_000);
-  expect((await campo('PUT', `/api/fincas/${f.cuerpo.id}/trazado`, { geometria: cuadrado(-79.9 + (serie % 100) * 0.005, 0.1 + Math.floor(serie / 100) * 0.005, lado) })).estado).toBe(200);
-  if (habilitada) expect((await campo('POST', `/api/fincas/${f.cuerpo.id}/revisiones`, { resultado: 'SIN_DEFORESTACION', fuente: 'SATELITE', detalle: 'Cobertura estable desde 2018' })).estado).toBe(201);
+  expect((await tecnica('PUT', `/api/fincas/${f.cuerpo.id}/trazado`, { geometria: cuadrado(-79.9 + (serie % 100) * 0.005, 0.1 + Math.floor(serie / 100) * 0.005, lado) })).estado).toBe(200);
+  if (habilitada) expect((await tecnica('POST', `/api/fincas/${f.cuerpo.id}/revisiones`, { resultado: 'SIN_DEFORESTACION', fuente: 'SATELITE', detalle: 'Cobertura estable desde 2018' })).estado).toBe(201);
   return f.cuerpo;
 }
 export const analisis = { humedad: 7, fermentados: 80, violetas: 13, pizarrosos: 6, mohosos: 1, defectuosos: 0.5, materialExtrano: 0.5, infestado: false };
@@ -90,12 +100,12 @@ beforeAll(async () => {
   await crearOrganizacion(base, { organizacion: 'Otra asociación', canton: 'Muisne', nombre: 'Gerente Dos', correo: 'ajena@prueba.ec', clave: CLAVE });
   gerencia = await entrar('gerencia@prueba.ec', CLAVE);
   ajena = await entrar('ajena@prueba.ec', CLAVE);
-  const conRol = async (rol: string) => {
-    const correo = `${rol.toLowerCase()}@prueba.ec`;
+  const conRol = async (rol: string, correo = `${rol.toLowerCase()}@prueba.ec`) => {
     const r = await gerencia('POST', '/api/usuarios', { nombre: `Persona ${rol}`, correo, rol });
     return estrenar(correo, r.cuerpo.claveTemporal);
   };
   [acopio, caja, campo, bodega, consulta] = [await conRol('ACOPIO'), await conRol('CAJA'), await conRol('CAMPO'), await conRol('BODEGA'), await conRol('CONSULTA')];
+  tecnicas = [await conRol('CAMPO', 'tecnica1@prueba.ec'), await conRol('CAMPO', 'tecnica2@prueba.ec')];
   for (const [variedad, estado, centavosQuintal] of [['NACIONAL', 'SECO', 20000], ['NACIONAL', 'BABA', 7000], ['CCN51', 'SECO', 18000]]) {
     expect((await gerencia('POST', '/api/precios', { variedad, estado, centavosQuintal, desde: '2026-01-01' })).estado).toBe(201);
   }

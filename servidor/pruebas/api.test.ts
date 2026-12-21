@@ -14,6 +14,19 @@ describe('origen', () => {
     d = (await campo<FincaDetalle>('GET', `/api/fincas/${f.id}`)).cuerpo;
     expect(d.habilitacion).toMatchObject({ estado: 'PENDIENTE', motivos: [{ requisito: 'BOSQUE' }] });
   });
+  it('sin el archivo de tenencia la finca vende solo al mercado nacional', async () => {
+    const f = await nuevaFinca({ tenencia: false });
+    const habilitacion = async () => (await campo<FincaDetalle>('GET', `/api/fincas/${f.id}`)).cuerpo.habilitacion;
+    expect(await habilitacion()).toMatchObject({ estado: 'PENDIENTE', motivos: [{ requisito: 'TENENCIA', mensaje: expect.stringContaining('adjuntar') }] });
+    expect((await lote((await recibir(f.id, 20)).lote.id)).destino).toBe('NACIONAL');
+    // Un documento cualquiera no basta: tiene que estar marcado como el de tenencia.
+    const subir = (clase: string) => campo('POST', `/api/fincas/${f.id}/documentos?nombre=acta.pdf&clase=${clase}`, Buffer.from('%PDF-1.7 acta'), { 'content-type': 'application/octet-stream' });
+    expect((await subir('OTRO')).estado).toBe(201);
+    expect((await habilitacion()).estado).toBe('PENDIENTE');
+    expect((await subir('CUALQUIERA')).cuerpo.codigo).toBe('DATOS_INVALIDOS');
+    expect((await subir('TENENCIA')).estado).toBe(201);
+    expect(await habilitacion()).toEqual({ estado: 'HABILITADA', motivos: [] });
+  });
   it('detecta fincas que se pisan y lo resuelve al corregir el lindero', async () => {
     const a = await nuevaFinca(), b = await nuevaFinca();
     await campo('PUT', `/api/fincas/${a.id}/trazado`, { geometria: cuadrado(-79.3, 0.8, 200) });

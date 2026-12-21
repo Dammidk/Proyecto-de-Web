@@ -3,6 +3,11 @@
   "version": "2.0.0",
   "private": true,
   "description": "Trazabilidad de cacao desde la finca hasta el embarque",
+  "author": "Damian Saavedra (https://github.com/Dammidk)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Dammidk/Proyecto-de-Web.git"
+  },
   "type": "module",
   "workspaces": [
     "nucleo",

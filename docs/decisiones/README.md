@@ -19,6 +19,8 @@ cambiarla. Cuando una deja de valer no se borra: se escribe otra que la reemplaz
 | [0012](0012-posicion-estimada.md) | Posición estimada | El mapa orienta y dice que estima |
 | [0013](0013-typescript-sin-compilar.md) | Una imagen, sin compilar el servidor | Menos piezas que coordinar |
 | [0014](0014-limites-de-uso.md) | Límites de uso | Frenar a quien abusa sin castigar a la oficina |
+| [0015](0015-coordenadas-como-texto.md) | Coordenadas como texto | Seis decimales que no se pierden al leer ni al escribir |
+| [0016](0016-catalogo-de-destinos.md) | Catálogo de destinos | Cada mercado dice qué exige al origen, en un solo lugar |
 
 ## Escribir una nueva
 

@@ -26,4 +26,5 @@ Más lotes, más pequeños, y bodega suficiente para tenerlos separados.
 
 ## Cuándo revisarla
 
-Si cambia el reglamento. La regla está en un solo lugar del núcleo.
+Si cambia el reglamento. La regla está en un solo lugar del núcleo: desde la [decisión 0016](0016-catalogo-de-destinos.md),
+el catálogo de destinos.

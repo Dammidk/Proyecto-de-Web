@@ -10,7 +10,8 @@ const leer = (archivo: string) => readFileSync(join(raiz, archivo), 'utf8');
 /** Solo lo que forma parte del repositorio: puede haber notas personales en la misma carpeta. */
 const DOCUMENTOS = [
   'README.md', 'CONTRIBUTING.md', 'CHANGELOG.md',
-  ...['negocio', 'casos-de-uso', 'arquitectura', 'seguridad', 'diseno', 'reglas-y-pruebas', 'manual', 'operacion'].map((n) => `docs/${n}.md`),
+  ...['negocio', 'casos-de-uso', 'arquitectura', 'seguridad', 'diseno', 'reglas-y-pruebas', 'manual', 'operacion', 'cumplimiento-eudr', 'limitaciones']
+    .map((n) => `docs/${n}.md`),
   ...readdirSync(join(raiz, 'docs/decisiones')).map((n) => `docs/decisiones/${n}`),
 ];
 /** Como GitHub: minúsculas, sin signos y con guiones en lugar de espacios. */

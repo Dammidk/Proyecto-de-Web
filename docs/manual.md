@@ -48,14 +48,17 @@ alguien se va, quita su acceso: se corta en el acto y sus registros permanecen.
 2. **Ubicar la finca.** Hay tres formas, y se pueden combinar:
    - Tocar las esquinas sobre la imagen satelital. Arrastra una para corregirla.
    - Caminar el lindero con **Usar mi ubicación** y **Marcar esquina aquí**.
-   - Importar un archivo KML o GeoJSON.
+   - Importar un archivo KML o GeoJSON. Cada coordenada debe traer al menos seis decimales; si el archivo trae menos, se
+     rechaza y hay que volver a tomarlas.
 
    Con menos de 4 ha basta un punto. El lindero completo ayuda además a detectar solapes.
-3. **Revisar** el bosque: compara la imagen actual con la de diciembre de 2020 e indica en qué te basaste.
-4. **Completar** la tenencia y adjuntar el documento.
+3. **Revisar** el bosque: compara la imagen actual con la de diciembre de 2020. Indica con qué lo comprobaste, la fecha
+   de la imagen o de la visita, que debe ser de 2021 en adelante, y en qué te basaste.
+4. **Completar** el tipo y la referencia de la tenencia, y adjuntar el documento con el botón **Tenencia**. Las fotos de la
+   visita y otros papeles van con **Otro**: no cuentan como tenencia.
 
-La ficha dice en todo momento si la finca está habilitada para Europa y qué le falta. Si cambias el lindero, hay que
-repetir la revisión de bosque.
+La ficha dice en todo momento si la finca está habilitada para Europa y qué le falta. Mientras tanto, su cacao se compra
+igual para el mercado nacional. Si cambias el lindero, hay que repetir la revisión de bosque.
 
 ## Acopio: comprar
 
@@ -90,7 +93,9 @@ Un lote **retenido** tiene cacao de una finca que perdió la habilitación. Resu
 3. Completar los **Datos del comprador**.
 4. Seguir la **revisión**: cada punto dice si cumple y enlaza la finca o el lote que hay que corregir.
 5. Gerencia pulsa **Cerrar y generar expediente**. Desde ahí no se modifica.
-6. Entrega al comprador el **Expediente**, las **Fincas en GeoJSON** y el enlace de la **página pública**.
+6. Entrega al comprador el **Expediente**, las **Fincas en GeoJSON** y el enlace de la **página pública**. El expediente
+   trae lo que el importador necesita para su declaración: país, partida, masa neta y, por finca, la ubicación con seis
+   decimales y el periodo de producción. El GeoJSON es el archivo que él sube al sistema europeo.
 7. **Despachar**, con el contenedor, los puertos de salida y de destino y, si ya la tienes, la referencia de la declaración
    europea.
 

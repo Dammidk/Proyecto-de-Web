@@ -27,15 +27,26 @@ masas: si una parte no puede demostrar su origen, la carga completa queda fuera.
 
 | Qué exige | Dónde se lee | Cómo lo atiende Tendal |
 |---|---|---|
-| Tierra sin deforestación después del 31-dic-2020 | [Reglamento (UE) 2023/1115](https://eur-lex.europa.eu/eli/reg/2023/1115/oj), art. 2(13) | Revisión de bosque por finca, que caduca si cambia el lindero |
-| Ubicación de cada parcela con seis decimales; con más de 4 ha, como polígono | Art. 2(28) | Editor de linderos y regla que exige polígono desde 4 ha |
-| Cumplir la ley del país: tierra, ambiente, trabajo, tributos y otras | Art. 2(40) y art. 3 | Documento y referencia de tenencia. Para lo demás se pueden adjuntar archivos, pero el sistema **no lo evalúa** |
+| Tierra sin deforestación después del 31-dic-2020 | [Reglamento (UE) 2023/1115](https://eur-lex.europa.eu/eli/reg/2023/1115/oj), art. 2(13) | Revisión de bosque por finca con la fuente y la fecha de su evidencia, que caduca si cambia el lindero |
+| Ubicación de cada parcela con seis decimales; con más de 4 ha, como polígono | Art. 2(28) y art. 9(1)(d) | Editor de linderos que rechaza coordenadas con menos de seis decimales y exige polígono desde 4 ha |
+| Fecha o intervalo de producción | Art. 9(1)(d) | Periodo de cada finca, de la primera a la última compra suya que va en el embarque |
+| Descripción, cantidad y país | Art. 9(1)(a) a (c) | Partida 1801.00, masa neta y país en el expediente |
+| Cumplir la ley del país: tierra, ambiente, trabajo, tributos y otras | Art. 2(40), art. 3 y art. 9(1)(h) | Tipo, referencia y archivo del documento de tenencia, obligatorios para Europa. Para lo demás se pueden adjuntar archivos, pero el sistema **no lo evalúa** |
 | No mezclar con grano de origen desconocido o no conforme | [Preguntas frecuentes de la Comisión](https://transition-pathways.europa.eu/system/files/media/document/2026-08/FAQ-UPDATE-5th-Iteration-EN.pdf) (quinta edición) y [Fairtrade sobre el balance de masas](https://www.fairtrade.net/content/dam/fairtrade/fairtrade-iberica/documentos/recursos-es-2026-12/eudr-06-balance-de-masas.pdf) | Circuitos separados, lotes retenidos y mezclas bloqueadas |
 | Formato del archivo de parcelas | [Guía GeoJSON del sistema europeo](https://acceptance.eudr.webcloud.ec.europa.eu/tracesnt/help/eudr-documentation/operator/geojson-description.html) | Exportación con los campos y la precisión que pide la guía |
 | Entrada en aplicación: 30-dic-2026 y 30-jun-2027 | [Comisión Europea](https://green-forum.ec.europa.eu/nature-and-biodiversity/deforestation-regulation-implementation_en) | |
 
 Fechas y requisitos consultados en diciembre de 2026. El calendario ya se aplazó antes: conviene revisarlo antes de
-cada decisión comercial.
+cada decisión comercial. El detalle, artículo por artículo y con la prueba que respalda cada regla, está en
+[cumplimiento-eudr.md](cumplimiento-eudr.md).
+
+### Dos circuitos
+
+El cacao de una finca habilitada va al **circuito europeo**; el de las demás, al **nacional**, que no exige ubicación,
+revisión de bosque ni tenencia. Se compra igual, sin premio, y el productor sigue vendiendo mientras completa su finca.
+Los dos circuitos no se mezclan nunca. Otros mercados, como Colombia o Perú, tienen su lugar en un catálogo de destinos,
+pero todavía no reglas: se empezó por Ecuador y la Unión Europea porque es la exigencia con fecha y la que pide más
+pruebas. Las razones completas están en [cumplimiento-eudr.md](cumplimiento-eudr.md#por-qué-ecuador-y-la-unión-europea-primero).
 
 El mismo sistema resuelve problemas que existían sin el reglamento: el productor que no entiende por qué le pagaron
 menos, la merma que nadie explica, el kardex en un cuaderno y la sospecha de que alguien entrega cacao ajeno con papeles
@@ -92,11 +103,15 @@ programados como límites en el sistema.
 
 ## Qué no hace
 
-Decirlo evita una venta que termine mal:
+Decirlo evita una venta que termine mal. La lista completa, con lo que implica cada punto, está en
+[limitaciones.md](limitaciones.md).
+
 
 - **No presenta la declaración de diligencia debida** en el sistema europeo. Prepara los datos y guarda la referencia.
-- **No detecta deforestación.** Una persona revisa la finca con imágenes, mapas oficiales o una visita, y responde por ello.
-- **No evalúa toda la legalidad.** Comprueba la tenencia. Lo laboral, ambiental y tributario lo revisa la organización.
+- **No detecta deforestación.** Una persona revisa la finca con imágenes, mapas oficiales o una visita, indica la fecha de
+  esa evidencia y responde por ello.
+- **No evalúa toda la legalidad.** Exige el documento de tenencia, pero no lo lee ni verifica su autenticidad. Lo laboral,
+  ambiental y tributario lo revisa la organización.
 - **No sigue el buque por satélite.** El mapa estima la posición por los días de viaje, y lo dice.
 - **No certifica.** El origen es una declaración de la organización, y la página pública lo dice con esas palabras.
 - **No emite facturas electrónicas** del SRI ni lleva contabilidad.

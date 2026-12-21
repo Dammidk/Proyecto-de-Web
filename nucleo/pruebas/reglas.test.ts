@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   aGramos, areaHectareas, campanaDe, canonico, cedulaValida, clasificar, completarCedula, comprobarMezcla,
-  cupoDeFinca, etapaDeLote, evaluarCupo, evaluarFinca, extraer, geojsonEuropeo, hectareasComunes, humedadConjunta,
-  identificacionValida, LIMITES_POR_GRADO, liquidar, mezclar, normalizar, periodoDeProduccion, pesoTotal, POLITICA_INICIAL, puedePasar,
-  repartir, revisarConteo, revisarEmbarque, revisarTrazado, secar,
+  cupoDeFinca, escribirGeometria, etapaDeLote, evaluarCupo, evaluarFinca, extraer, geojsonEuropeo, geometriaDeGeojson, geometriaEnJson,
+  hectareasComunes, humedadConjunta, identificacionValida, JsonEscrito, LIMITES_POR_GRADO, liquidar, mezclar, normalizar, periodoDeProduccion,
+  pesoTotal, POLITICA_INICIAL, puedePasar, repartir, revisarConteo, revisarEmbarque, revisarPrecision, revisarTrazado, secar,
   type AnalisisCalidad, type DatosFinca, type DatosRevision, type GeometriaPoligono, type Posicion,
 } from '../src/index.ts';
 
@@ -222,16 +222,38 @@ describe('embarque', () => {
   });
 });
 
+describe('coordenadas como texto', () => {
+  it('exige seis decimales contados en el texto, no en el número', () => {
+    expect(revisarPrecision({ type: 'Point', coordinates: ['-79.400000', '0.100000'] })).toBeNull();
+    expect(revisarPrecision({ type: 'Point', coordinates: ['-79.412', '0.123456'] })).toMatchObject({ codigo: 'POCA_PRECISION', mensaje: expect.stringContaining('-79.412') });
+    expect(revisarPrecision({ type: 'Polygon', coordinates: [[['-79.5', '0.4'], ['-79.49', '0.4'], ['-79.49', '0.41'], ['-79.5', '0.4']]] })?.mensaje).toMatch(/^8 coordenadas/);
+  });
+  it('escribe siempre seis decimales, también los ceros finales', () => {
+    expect(escribirGeometria({ type: 'Point', coordinates: [-79.4, 0.1] }).coordinates).toEqual(['-79.400000', '0.100000']);
+    expect(geometriaEnJson({ type: 'Point', coordinates: [-79.4, 0.1234567] })).toBe('{"coordinates":[-79.400000,0.123457],"type":"Point"}');
+    expect(canonico({ g: new JsonEscrito('[1.000000]') })).toBe('{"g":[1.000000]}');
+  });
+  it('lee un GeoJSON sin perder los decimales del archivo', () => {
+    const archivo = '{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"nota":"[1, 2]","Area":2.5},"geometry":{"type":"Point","coordinates":[-79.400000,0.100000,12.5]}}]}';
+    expect(geometriaDeGeojson(archivo)).toEqual({ type: 'Point', coordinates: ['-79.400000', '0.100000'] });
+    expect(revisarPrecision(geometriaDeGeojson('{"type":"Point","coordinates":[-79.4123,0.1]}')!)?.codigo).toBe('POCA_PRECISION');
+    const dos = { type: 'MultiPolygon', coordinates: [cuadrado(-79.5, 0.4, 100).coordinates, cuadrado(-79.4, 0.4, 100).coordinates] };
+    expect(() => geometriaDeGeojson(JSON.stringify(dos))).toThrow(regla('VARIOS_POLIGONOS'));
+    expect(geometriaDeGeojson('no es json')).toBeNull();
+  });
+});
+
 describe('expediente', () => {
   it('declara el área como número y el país en ISO2', () => {
-    const g = geojsonEuropeo([{ productor: 'Rosa Quiñónez', lugar: 'La Unión, Quinindé', hectareas: 2.345, geometria: { type: 'Point', coordinates: [-79.4, 0.1] } }]);
-    expect(g.features[0]?.properties).toEqual({ ProducerName: 'Rosa Quiñónez', ProducerCountry: 'EC', ProductionPlace: 'La Unión, Quinindé', Area: 2.35 });
+    const texto = geojsonEuropeo([{ productor: 'Rosa Quiñónez', lugar: 'La Unión, Quinindé', hectareas: 2.345, geometria: { type: 'Point', coordinates: [-79.4, 0.1] } }]);
+    expect(JSON.parse(texto).features[0].properties).toEqual({ ProducerName: 'Rosa Quiñónez', ProducerCountry: 'EC', ProductionPlace: 'La Unión, Quinindé', Area: 2.35 });
+    expect(texto).toContain('"coordinates":[-79.400000,0.100000]');
   });
   it('el periodo de producción va de la primera a la última compra', () => {
     expect(periodoDeProduccion([{ from: '2026-11-03', to: '2026-12-01' }, { from: '2026-10-20', to: '2026-11-15' }])).toEqual({ from: '2026-10-20', to: '2026-12-01' });
     expect(periodoDeProduccion([])).toBeNull();
     const g = geojsonEuropeo([{ productor: 'Rosa', lugar: 'La Unión', hectareas: 2, geometria: { type: 'Point', coordinates: [-79.4, 0.1] }, productionPeriod: { from: '2026-10-20', to: '2026-12-01' } }]);
-    expect(g.features[0]?.properties.productionPeriod).toEqual({ from: '2026-10-20', to: '2026-12-01' });
+    expect(JSON.parse(g).features[0].properties.productionPeriod).toEqual({ from: '2026-10-20', to: '2026-12-01' });
   });
   it('el texto canónico no depende del orden de las claves', () => {
     expect(canonico({ b: 1, a: [{ d: null, c: 'ñ' }], x: undefined })).toBe('{"a":[{"c":"ñ","d":null}],"b":1}');

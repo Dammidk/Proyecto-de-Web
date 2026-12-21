@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { z } from 'zod';
 import {
-  estaRetenido, kg, aGramos, canonico, extraer, FECHA_DE_CORTE, nuevaGuia, periodoDeProduccion, puedePasar, ReglaIncumplida,
+  estaRetenido, kg, aGramos, canonico, extraer, FECHA_DE_CORTE, geometriaEnJson, JsonEscrito, nuevaGuia, periodoDeProduccion, puedePasar, ReglaIncumplida,
   type Destino, type EstadoEmbarque, type Geometria, type PeriodoDeProduccion, type Variedad,
 } from '@tendal/nucleo';
 import { siguienteCodigo, type Contexto } from '../../plataforma/base.ts';
@@ -111,7 +111,7 @@ export async function cerrarEmbarque(c: Contexto, id: string) {
   const [org] = await c.sql<{ nombre: string; ruc: string | null; canton: string; provincia: string }[]>`select nombre, ruc, canton, provincia from organizaciones where id = ${c.org}`;
   const registro = await verificarRegistro(c);
   const expediente = canonico({
-    formato: 'tendal.expediente/1',
+    formato: 'tendal.expediente/2',
     embarque: { codigo: e.codigo, destino: e.destino, comprador: detalle.comprador, paisDestino: detalle.paisDestino, contrato: detalle.contrato, cerradoEn: c.ahora.toISOString() },
     organizacion: org,
     producto: {
@@ -120,7 +120,9 @@ export async function cerrarEmbarque(c: Contexto, id: string) {
     },
     declaracion: { reglamento: 'Reglamento (UE) 2023/1115', fechaDeCorte: FECHA_DE_CORTE },
     lotes: detalle.lotes.map(({ codigo, variedad, gramos, humedad }) => ({ codigo, variedad, gramos, humedad })),
-    fincas: fincas.map(({ id: fincaId, ...f }) => ({ ...f, gramos: detalle.origenes.find((o) => o.finca.id === fincaId)!.gramos })),
+    fincas: fincas.map(({ id: fincaId, ...f }) => ({
+      ...f, geometria: new JsonEscrito(geometriaEnJson(f.geometria)), gramos: detalle.origenes.find((o) => o.finca.id === fincaId)!.gramos,
+    })),
     comprobaciones: detalle.revision.puntos.map(({ titulo, resultado, detalle: texto }) => ({ titulo, resultado, detalle: texto })),
     registro: { eslabones: registro.registros, huella: registro.huella },
   });

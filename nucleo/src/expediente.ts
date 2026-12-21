@@ -1,3 +1,4 @@
+import { geometriaEnJson } from './coordenadas.ts';
 import { UMBRAL_POLIGONO_HA, type Geometria } from './geometria.ts';
 
 /**
@@ -15,14 +16,15 @@ export function periodoDeProduccion(periodos: readonly PeriodoDeProduccion[]): P
 export type FincaDeclarada = { productor: string; lugar: string; hectareas: number; geometria: Geometria; productionPeriod?: PeriodoDeProduccion };
 
 /**
- * GeoJSON con las propiedades que reconoce el sistema de información europeo. El área de un punto
- * debe ir como número: si falta, el sistema asume 4 ha, y si llega como texto, la toma como cero.
+ * GeoJSON con las propiedades que reconoce el sistema de información europeo, en texto: las coordenadas llevan
+ * siempre seis decimales, ceros finales incluidos. El área de un punto debe ir como número: si falta, el sistema
+ * asume 4 ha, y si llega como texto, la toma como cero.
  */
-export function geojsonEuropeo(fincas: readonly FincaDeclarada[]) {
-  return {
-    type: 'FeatureCollection' as const,
+export function geojsonEuropeo(fincas: readonly FincaDeclarada[]): string {
+  return canonico({
+    type: 'FeatureCollection',
     features: fincas.map((f) => ({
-      type: 'Feature' as const,
+      type: 'Feature',
       properties: {
         ProducerName: f.productor,
         ProducerCountry: 'EC',
@@ -31,13 +33,19 @@ export function geojsonEuropeo(fincas: readonly FincaDeclarada[]) {
         // El sistema europeo ignora las propiedades que no reconoce; para el importador, esta es la fecha de producción.
         productionPeriod: f.productionPeriod,
       },
-      geometry: f.geometria,
+      geometry: new JsonEscrito(geometriaEnJson(f.geometria)),
     })),
-  };
+  });
+}
+
+/** Un valor que ya está escrito en JSON y debe salir tal cual, como las coordenadas con sus seis decimales. */
+export class JsonEscrito {
+  constructor(readonly texto: string) {}
 }
 
 /** Texto único para un mismo contenido: claves ordenadas y sin espacios. Sobre él se calcula la huella. */
 export function canonico(valor: unknown): string {
+  if (valor instanceof JsonEscrito) return valor.texto;
   if (valor === null || typeof valor !== 'object') return JSON.stringify(valor ?? null);
   if (Array.isArray(valor)) return `[${valor.map(canonico).join(',')}]`;
   const objeto = valor as Record<string, unknown>;

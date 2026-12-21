@@ -37,7 +37,7 @@ export function rutasEmbarques(app: FastifyInstance, base: Base) {
       fincas: { productor: string; nombre: string; sector: string; canton: string; hectareas: number; geometria: Geometria; productionPeriod?: PeriodoDeProduccion }[];
     };
     descarga(respuesta, `${e.codigo}-fincas.geojson`, 'application/geo+json; charset=utf-8');
-    return JSON.stringify(geojsonEuropeo(fincas.map((f) => ({ ...f, lugar: `${f.nombre}, ${f.sector}, ${f.canton}` }))));
+    return geojsonEuropeo(fincas.map((f) => ({ ...f, lugar: `${f.nombre}, ${f.sector}, ${f.canton}` })));
   });
 }
 

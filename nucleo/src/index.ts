@@ -2,6 +2,7 @@ export * from './acceso.ts';
 export * from './calidad.ts';
 export * from './catalogos.ts';
 export * from './contratos.ts';
+export * from './coordenadas.ts';
 export * from './cupo.ts';
 export * from './embarque.ts';
 export * from './errores.ts';

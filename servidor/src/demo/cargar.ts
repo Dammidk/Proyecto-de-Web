@@ -4,13 +4,13 @@
  * masa, cupos, precios e historial. Personas, fincas y precios son inventados.
  */
 import { randomBytes, randomUUID } from 'node:crypto';
-import { areaHectareas, completarCedula, escribirGeometria, POLITICA_INICIAL, type AnalisisCalidad, type GeometriaPoligono, type PuertoDeDestino, type PuertoDeSalida, type Rol, type Variedad } from '@tendal/nucleo';
+import { areaHectareas, completarCedula, escribirGeometria, POLITICA_INICIAL, TENENCIAS, type AnalisisCalidad, type GeometriaPoligono, type PuertoDeDestino, type PuertoDeSalida, type Rol, type Variedad } from '@tendal/nucleo';
 import { crearOrganizacion } from '../contextos/acceso/casos.ts';
 import { pagar, recibir } from '../contextos/acopio/casos.ts';
 import { mezclarLotes, registrarMerma, secarLote } from '../contextos/bodega/casos.ts';
 import { cargarLote, cerrarEmbarque, crearEmbarque } from '../contextos/embarques/casos.ts';
 import { confirmarEntrega, despacharEmbarque, reportarHito } from '../contextos/embarques/viaje.ts';
-import { crearFinca, crearProductor, revisarBosque, trazarFinca } from '../contextos/origen/casos.ts';
+import { adjuntarDocumento, crearFinca, crearProductor, revisarBosque, trazarFinca } from '../contextos/origen/casos.ts';
 import { conectar, hoy, type Contexto } from '../plataforma/base.ts';
 import { leerConfiguracion } from '../plataforma/configuracion.ts';
 import { migrar } from '../plataforma/migrar.ts';
@@ -113,6 +113,28 @@ function contorno(lon: number, lat: number, hectareas: number): GeometriaPoligon
 type Finca = { id: string; codigo: string; variedad: Variedad; hectareas: number; buena: boolean; peso: number };
 const fincas: Finca[] = [];
 const ocupados: [number, number][] = [];
+/** Un PDF de una página, para que la ficha tenga un documento de tenencia que se pueda abrir. Es tan inventado como todo lo demás. */
+function pdfDeDemostracion(lineas: string[]): Buffer {
+  const texto = lineas.map((l, i) => `BT /F1 ${i === 0 ? 16 : 11} Tf 60 ${760 - i * 24} Td (${l.replace(/[\\()]/g, '\\$&')}) Tj ET`).join('\n');
+  const objetos = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+    `<< /Length ${Buffer.byteLength(texto, 'latin1')} >>\nstream\n${texto}\nendstream`,
+  ];
+  let pdf = '%PDF-1.4\n';
+  const inicios = objetos.map((o, i) => {
+    const inicio = Buffer.byteLength(pdf, 'latin1');
+    pdf += `${i + 1} 0 obj\n${o}\nendobj\n`;
+    return inicio;
+  });
+  const indice = Buffer.byteLength(pdf, 'latin1');
+  pdf += `xref\n0 ${objetos.length + 1}\n0000000000 65535 f \n${inicios.map((p) => `${String(p).padStart(10, '0')} 00000 n \n`).join('')}`;
+  pdf += `trailer\n<< /Size ${objetos.length + 1} /Root 1 0 R >>\nstartxref\n${indice}\n%%EOF\n`;
+  return Buffer.from(pdf, 'latin1');
+}
+
 function lugarLibre(zona: (typeof ZONAS)[number]): [number, number] {
   for (;;) {
     const p: [number, number] = [zona.lon + entre(-0.017, 0.017), zona.lat + entre(-0.017, 0.017)];
@@ -132,11 +154,19 @@ for (const [i, nombre] of NOMBRES.entries()) {
     const hectareas = n === 4 ? 1.1 : Number(entre(2.2, 8.5).toFixed(2));
     const variedad: Variedad = n % 4 === 3 ? 'CCN51' : n % 11 === 10 ? 'MIXTO' : 'NACIONAL';
     const sinTenencia = n === 12;
+    const tenencia = sinTenencia ? null : elegir(['ESCRITURA', 'ADJUDICACION', 'POSESION'] as const);
+    const referenciaTenencia = sinTenencia ? null : `Trámite ${entero(1000, 9999)}-${entero(2004, 2022)}`;
     const f = await como('CAMPO', ahora, (c) => crearFinca(c, {
       productorId: productor.id, nombre: APODOS[n % APODOS.length]!, canton: zona.canton, sector: zona.sector, variedad, anioSiembra: entero(1994, 2017), hectareas,
-      tenencia: sinTenencia ? null : elegir(['ESCRITURA', 'ADJUDICACION', 'POSESION'] as const),
-      referenciaTenencia: sinTenencia ? null : `Trámite ${entero(1000, 9999)}-${entero(2004, 2022)}`,
+      tenencia, referenciaTenencia,
     }));
+    if (tenencia) {
+      const pdf = pdfDeDemostracion([
+        'Documento de demostración', `${TENENCIAS[tenencia]}: ${referenciaTenencia}`, `Finca ${f.codigo}, ${zona.sector}, ${zona.canton}`, `A nombre de ${nombre}`,
+        'Datos inventados para probar Tendal. No tiene valor legal.',
+      ]);
+      await como('CAMPO', ahora, (c) => adjuntarDocumento(c, f.id, `tenencia-${f.codigo}.pdf`, pdf, 'TENENCIA'));
+    }
     let [lon, lat] = lugarLibre(zona);
     // Una finca queda pisando a la anterior, para mostrar el conflicto de linderos.
     if (n === 20 && previo) [lon, lat] = [previo.lon + Math.sqrt(previo.hectareas) * 0.00055, previo.lat];

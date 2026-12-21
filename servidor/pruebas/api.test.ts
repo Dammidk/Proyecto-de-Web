@@ -201,6 +201,22 @@ describe('embarque', () => {
     expect((await lote(europeo.lote.id)).saldoGramos).toBe(60_000);
     expect((await embarque(id))).toMatchObject({ estado: 'ANULADO', gramos: 0 });
   });
+  it('el expediente y el GeoJSON declaran el periodo de producción de cada finca', async () => {
+    const f = await nuevaFinca();
+    const [antigua, reciente] = [await recibir(f.id, 50), await recibir(f.id, 40)];
+    // Una de las compras se hizo hace cuarenta días.
+    const [{ desde }] = await base<[{ desde: string }]>`update recepciones set fecha = fecha - 40 where id = ${antigua.id} returning fecha::text as desde`;
+    const id = await nuevoEmbarque();
+    for (const r of [antigua, reciente]) expect((await bodega('POST', `/api/embarques/${id}/lotes`, { loteId: r.lote.id, kilos: 40 })).estado).toBe(200);
+    expect((await gerencia('POST', `/api/embarques/${id}/cierre`)).estado).toBe(200);
+
+    const periodo = { from: desde, to: reciente.fecha };
+    expect((await embarque(id)).origenes[0]!.periodo).toEqual(periodo);
+    const expediente = (await consulta('GET', `/api/embarques/${id}/expediente`)).cuerpo;
+    expect(expediente.fincas[0].productionPeriod).toEqual(periodo);
+    expect(expediente.producto.productionPeriod).toEqual(periodo);
+    expect((await consulta('GET', `/api/embarques/${id}/geojson`)).cuerpo.features[0].properties.productionPeriod).toEqual(periodo);
+  });
 });
 
 describe('rastro', () => {

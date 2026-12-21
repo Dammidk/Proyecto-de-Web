@@ -21,8 +21,9 @@ export function rutasOrigen(app: FastifyInstance, base: Base) {
   ruta('PUT', '/api/fincas/:id/trazado', { accion: editar, cuerpo: casos.DatosTrazado }, (c, { cuerpo, parametros }) => casos.trazarFinca(c, parametros.id!, cuerpo));
   ruta('POST', '/api/fincas/:id/revisiones', { accion: 'origen.evaluar', cuerpo: casos.DatosRevisionBosque, estado: 201 }, (c, { cuerpo, parametros }) => casos.revisarBosque(c, parametros.id!, cuerpo));
 
-  ruta('POST', '/api/fincas/:id/documentos', { accion: editar, cuerpo: z.instanceof(Buffer, { error: 'Adjunta un PDF, JPG o PNG.' }), consulta: z.object({ nombre: z.string().min(1).max(200) }), estado: 201 },
-    (c, { cuerpo, consulta, parametros }) => casos.adjuntarDocumento(c, parametros.id!, consulta.nombre, cuerpo));
+  const consultaDocumento = z.object({ nombre: z.string().min(1).max(200), clase: z.enum(['TENENCIA', 'OTRO']).default('OTRO') });
+  ruta('POST', '/api/fincas/:id/documentos', { accion: editar, cuerpo: z.instanceof(Buffer, { error: 'Adjunta un PDF, JPG o PNG.' }), consulta: consultaDocumento, estado: 201 },
+    (c, { cuerpo, consulta, parametros }) => casos.adjuntarDocumento(c, parametros.id!, consulta.nombre, cuerpo, consulta.clase));
   ruta('GET', '/api/documentos/:id', { accion: 'ver.documentos', limite: 'pesadas' }, async (c, { parametros, respuesta }) => {
     const [d] = await c.sql<{ nombre: string; tipoMime: string; contenido: Buffer }[]>`
       select nombre, tipo_mime, contenido from documentos where id = ${parametros.id!} and organizacion_id = ${c.org}`;

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import {
   hectareas as textoHectareas, areaHectareas, caja, CANTONES, FUENTES_BOSQUE, hectareasComunes, identificacionValida, leerGeometria, normalizar,
   PATRON_COORDENADA, ReglaIncumplida, revisarPrecision, revisarTrazado, TENENCIAS, VARIEDADES,
-  type FuenteBosque, type Geometria, type GeometriaEscrita, type Tenencia, type Variedad,
+  type ClaseDocumento, type FuenteBosque, type Geometria, type GeometriaEscrita, type Tenencia, type Variedad,
 } from '@tendal/nucleo';
 import { hoy, siguienteCodigo, type Contexto } from '../../plataforma/base.ts';
 import { ErrorHttp, noExiste } from '../../plataforma/http.ts';
@@ -134,16 +134,20 @@ const FIRMAS: [tipo: string, prueba: (b: Buffer) => boolean][] = [
   ['image/jpeg', (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff],
 ];
 
-/** El tipo se decide por el contenido real del archivo, nunca por lo que declara el navegador. */
-export async function adjuntarDocumento(c: Contexto, id: string, nombre: string, contenido: Buffer) {
+/**
+ * El tipo se decide por el contenido real del archivo, nunca por lo que declara el navegador.
+ * La clase dice si es el documento de tenencia, el único que cuenta para habilitar la finca.
+ */
+export async function adjuntarDocumento(c: Contexto, id: string, nombre: string, contenido: Buffer, clase: ClaseDocumento = 'OTRO') {
   const tipoMime = FIRMAS.find(([, prueba]) => prueba(contenido))?.[0];
   if (!tipoMime) throw new ErrorHttp(415, 'ARCHIVO_NO_ADMITIDO', 'Adjunta un PDF, JPG o PNG.');
   const f = await bloquearFinca(c, id);
   const huella = huellaDe(contenido);
   const limpio = nombre.replace(/[^\p{L}\p{N} ._()-]/gu, '').trim().slice(0, 120) || 'documento';
   const [doc] = await c.sql<{ id: string }[]>`
-    insert into documentos (organizacion_id, finca_id, nombre, tipo_mime, contenido, huella, usuario_id)
-    values (${c.org}, ${id}, ${limpio}, ${tipoMime}, ${contenido}, ${huella}, ${c.usuario.id}) returning id`;
-  await registrar(c, { tipo: 'finca.documento', entidad: 'finca', entidadId: id, resumen: `Adjuntó "${limpio}" a la finca ${f.codigo}`, datos: { documento: doc!.id, huella } });
+    insert into documentos (organizacion_id, finca_id, nombre, clase, tipo_mime, contenido, huella, usuario_id)
+    values (${c.org}, ${id}, ${limpio}, ${clase}, ${tipoMime}, ${contenido}, ${huella}, ${c.usuario.id}) returning id`;
+  const que = clase === 'TENENCIA' ? 'el documento de tenencia' : 'el documento';
+  await registrar(c, { tipo: 'finca.documento', entidad: 'finca', entidadId: id, resumen: `Adjuntó ${que} "${limpio}" a la finca ${f.codigo}`, datos: { documento: doc!.id, clase, huella } });
   return { id: doc!.id };
 }

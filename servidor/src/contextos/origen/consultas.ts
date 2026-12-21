@@ -9,7 +9,7 @@ import { cargarRecepciones } from '../acopio/consultas.ts';
 type FilaFinca = {
   id: string; codigo: string; nombre: string; canton: string; sector: string; variedad: Variedad; hectareas: number;
   geometria: Geometria | null; versionTrazado: number; tenencia: string | null; referenciaTenencia: string | null;
-  productorId: string; productor: string; productorCodigo: string; entregado: number;
+  productorId: string; productor: string; productorCodigo: string; entregado: number; documentosTenencia: number;
   evaluacion: DatosFinca['evaluacion']; solapes: DatosFinca['solapes'];
 };
 
@@ -25,6 +25,7 @@ export async function cargarFincas(c: Contexto, filtro: { ids?: string[]; produc
       (select coalesce(json_agg(json_build_object('codigo', v.codigo, 'proporcion', s.hectareas / least(f.hectareas, v.hectareas))), '[]')
         from solapes s join fincas v on v.id = case when s.finca_a = f.id then s.finca_b else s.finca_a end
         where f.id in (s.finca_a, s.finca_b)) as solapes,
+      (select count(*)::int from documentos d where d.finca_id = f.id and d.clase = 'TENENCIA') as documentos_tenencia,
       (select coalesce(sum(x.equivalente_seco_g), 0)::bigint from recepciones x
         where x.finca_id = f.id and x.estado_pago <> 'ANULADA' and x.fecha between ${campana.desde} and ${campana.hasta}) as entregado
     from fincas f join productores p on p.id = f.productor_id
@@ -55,7 +56,7 @@ export async function detalleFinca(c: Contexto, id: string): Promise<FincaDetall
     from revisiones_bosque r join usuarios u on u.id = r.usuario_id
     where r.finca_id = ${id} and r.organizacion_id = ${c.org} order by r.creada_en desc`;
   const documentos = !puede(c.usuario.rol, 'ver.documentos') ? null : await c.sql<NonNullable<FincaDetalle['documentos']>>`
-    select id, nombre, tipo_mime, length(contenido) as bytes, huella, creado_en
+    select id, nombre, clase, tipo_mime, length(contenido) as bytes, huella, creado_en
     from documentos where finca_id = ${id} and organizacion_id = ${c.org} order by creado_en desc`;
   const vecinas = await c.sql<FincaDetalle['vecinas']>`
     select v.id, v.codigo, v.geometria, s.hectareas, s.hectareas / least(v.hectareas, ${resumen.hectareas}) as proporcion

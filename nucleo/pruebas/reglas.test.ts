@@ -128,7 +128,7 @@ describe('cupo por finca', () => {
 
 describe('habilitación de la finca', () => {
   const buena: DatosFinca = {
-    tipoGeometria: 'Polygon', hectareas: 6, versionTrazado: 2, tenencia: 'ESCRITURA', referenciaTenencia: 'Notaría 2, 1450',
+    tipoGeometria: 'Polygon', hectareas: 6, versionTrazado: 2, tenencia: 'ESCRITURA', referenciaTenencia: 'Notaría 2, 1450', documentosTenencia: 1,
     evaluacion: { resultado: 'SIN_DEFORESTACION', versionTrazado: 2 }, solapes: [{ codigo: 'F-0009', proporcion: 0.02 }],
   };
   it('habilita cuando todo está en regla, con tolerancia de GPS', () => expect(evaluarFinca(buena)).toEqual({ estado: 'HABILITADA', motivos: [] }));
@@ -140,6 +140,13 @@ describe('habilitación de la finca', () => {
     expect(evaluarFinca({ ...buena, versionTrazado: 3 }).motivos[0]?.requisito).toBe('BOSQUE'));
   it('la deforestación bloquea aunque haya cambiado el lindero', () =>
     expect(evaluarFinca({ ...buena, versionTrazado: 9, evaluacion: { resultado: 'CON_DEFORESTACION', versionTrazado: 2 } }).estado).toBe('BLOQUEADA'));
+  it('para Europa la tenencia necesita tipo, referencia y archivo', () => {
+    const tenencia = (d: Partial<DatosFinca>) => evaluarFinca({ ...buena, ...d }).motivos.filter((m) => m.requisito === 'TENENCIA').map((m) => m.mensaje);
+    expect(tenencia({ documentosTenencia: 0 })).toEqual([expect.stringContaining('adjuntar el documento')]);
+    expect(evaluarFinca({ ...buena, documentosTenencia: 0 }).estado).toBe('PENDIENTE');
+    expect(tenencia({ tenencia: null, documentosTenencia: 0 })).toHaveLength(2);
+    expect(tenencia({ referenciaTenencia: null })).toEqual([expect.stringContaining('referencia')]);
+  });
   it('reúne todos los pendientes', () =>
     expect(evaluarFinca({ ...buena, evaluacion: null, referenciaTenencia: ' ', solapes: [{ codigo: 'F-0009', proporcion: 0.4 }] }).motivos.map((m) => m.requisito))
       .toEqual(['BOSQUE', 'TENENCIA', 'LINDEROS']));

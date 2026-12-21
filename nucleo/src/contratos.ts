@@ -1,7 +1,7 @@
 /** Formas de los datos que viajan entre el servidor y la web. Fechas en texto ISO, masa en gramos, dinero en centavos. */
 import type { PasoPendiente, ResultadoAcceso, SegundoFactor } from './acceso.ts';
 import type { AnalisisCalidad, Grado } from './calidad.ts';
-import type { FuenteBosque, MetodoPago, Tenencia } from './catalogos.ts';
+import type { ClaseDocumento, FuenteBosque, MetodoPago, Tenencia } from './catalogos.ts';
 import type { NivelCupo, Variedad } from './cupo.ts';
 import type { Comprobacion, EstadoEmbarque } from './embarque.ts';
 import type { PeriodoDeProduccion } from './expediente.ts';
@@ -42,7 +42,7 @@ export type RevisionBosque = {
   id: string; resultado: ResultadoEvaluacion; fuente: FuenteBosque; detalle: string;
   versionTrazado: number; usuario: string; creadaEn: string;
 };
-export type DocumentoFinca = { id: string; nombre: string; tipoMime: string; bytes: number; huella: string; creadoEn: string };
+export type DocumentoFinca = { id: string; nombre: string; clase: ClaseDocumento; tipoMime: string; bytes: number; huella: string; creadoEn: string };
 
 export type FincaDetalle = FincaResumen & {
   anioSiembra: number | null;

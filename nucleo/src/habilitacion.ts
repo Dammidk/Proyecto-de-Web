@@ -15,6 +15,8 @@ export type DatosFinca = {
   versionTrazado: number;
   tenencia: string | null;
   referenciaTenencia: string | null;
+  /** Archivos adjuntos marcados como documento de tenencia. */
+  documentosTenencia: number;
   evaluacion: { resultado: ResultadoEvaluacion; versionTrazado: number } | null;
   solapes: { codigo: string; proporcion: number }[];
 };
@@ -41,8 +43,11 @@ export function evaluarFinca(f: DatosFinca): Habilitacion {
     agregar('BOSQUE', 'La última revisión de bosque no fue concluyente. Hace falta una visita.');
   }
 
-  if (!f.tenencia) agregar('TENENCIA', 'Falta el documento que respalda la tenencia de la tierra.');
+  // El art. 9.1.h pide información verificable sobre el derecho a usar la tierra: el tipo y la referencia se declaran,
+  // y el archivo permite comprobarlos.
+  if (!f.tenencia) agregar('TENENCIA', 'Falta indicar qué documento respalda la tenencia: escritura, adjudicación, arriendo, posesión o certificado comunal.');
   else if (!f.referenciaTenencia?.trim()) agregar('TENENCIA', 'Falta el número o la referencia del documento de tenencia.');
+  if (f.documentosTenencia === 0) agregar('TENENCIA', 'Falta adjuntar el documento de tenencia escaneado o fotografiado.');
 
   for (const s of f.solapes) {
     if (s.proporcion > TOLERANCIA_SOLAPE) {

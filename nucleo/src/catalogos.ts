@@ -11,6 +11,10 @@ export const TENENCIAS = {
 } as const;
 export type Tenencia = keyof typeof TENENCIAS;
 
+/** El de tenencia es el que cuenta para habilitar la finca. Los demás acompañan: fotos de la visita, actas, permisos. */
+export const CLASES_DOCUMENTO = { TENENCIA: 'Documento de tenencia', OTRO: 'Otro documento' } as const;
+export type ClaseDocumento = keyof typeof CLASES_DOCUMENTO;
+
 export const FUENTES_BOSQUE = {
   SATELITE: 'Imagen satelital',
   MAPA_OFICIAL: 'Mapa oficial de cobertura',

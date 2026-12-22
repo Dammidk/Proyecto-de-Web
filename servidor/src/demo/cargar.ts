@@ -41,10 +41,12 @@ const entero = (a: number, b: number) => Math.floor(entre(a, b + 1));
 const elegir = <T>(lista: readonly T[]): T => lista[Math.floor(azar() * lista.length)]!;
 
 const DIA = 86_400_000;
+const HORA = 3_600_000;
 const fin = new Date();
-const inicio = new Date(fin.getTime() - 82 * DIA);
-const momento = (dia: number, hora: number) => new Date(inicio.getTime() - (inicio.getTime() % DIA) + dia * DIA + (hora + 5) * 3_600_000);
-const ultimoDia = Math.floor((fin.getTime() - momento(0, 0).getTime()) / DIA);
+const ultimoDia = 82;
+/** Medianoche de hoy en Ecuador, cinco horas detrás de UTC. La campaña termina hoy, sea la hora que sea. */
+const medianoche = Math.floor((fin.getTime() - 5 * HORA) / DIA) * DIA + 5 * HORA;
+const momento = (dia: number, hora: number) => new Date(medianoche + (dia - ultimoDia) * DIA + hora * HORA);
 
 // La misma para los seis usuarios y en cada carga, para enseñar la demostración sin buscarla.
 // Si la demostración queda a la vista de otros, cámbiala con CLAVE_DEMO.
@@ -62,7 +64,7 @@ for (const [rol, nombre] of [['CAMPO', 'Wilson Angulo'], ['ACOPIO', 'Yadira Mina
 }
 const politica = POLITICA_INICIAL;
 /** El reloj de la demostración solo avanza: así el historial queda en orden, como en la vida real. */
-let reloj = inicio.getTime();
+let reloj = momento(0, 0).getTime();
 const como = <T>(rol: Rol, cuando: Date, caso: (c: Contexto) => Promise<T>) => {
   reloj = Math.min(Math.max(cuando.getTime(), reloj + 60_000), fin.getTime());
   return base.begin((sql) => caso({ sql, org, politica, usuario: equipo[rol], ahora: new Date(reloj) })) as Promise<T>;
@@ -264,10 +266,12 @@ async function embarcar(dia: number, variedad: Variedad, datos: { comprador: str
   } });
 }
 
-const domingo = (dia: number) => momento(dia, 12).getUTCDay() === 0;
+/** Un día de descanso por semana, siempre en el mismo punto de la campaña y no en el domingo del calendario:
+    así la demostración sale con los mismos códigos cualquier día que se cargue. */
+const descanso = (dia: number) => dia % 7 === 4;
 const pequena = fincas[4]!;
 for (let dia = 8; dia <= ultimoDia; dia++) {
-  if (domingo(dia)) continue;
+  if (descanso(dia)) continue;
   if (dia % 7 === 0) await fijarPrecios(dia);
   const esHoy = dia === ultimoDia;
 
@@ -289,7 +293,7 @@ for (let dia = 8; dia <= ultimoDia; dia++) {
 
   const compras = esHoy ? 3 : entero(2, 5);
   for (let i = 0; i < compras; i++) await comprar(sortear(), dia, 8 + i * 1.6 + azar());
-  if ([14, 25, 39, 53].includes(dia) || (domingo(14) && dia === 15)) await comprar(pequena, dia, 14, entre(215, 235));
+  if (dia === 14) await comprar(pequena, dia, 14, entre(215, 235));
   if (dia === 66) await comprar(pequena, dia, 14, 260, 'Incluye cosecha represada de septiembre, comprobada en visita del 2 de diciembre.');
 
   for (const [i, p] of porPagar.filter((x) => dia - x.dia >= 3).entries()) {
